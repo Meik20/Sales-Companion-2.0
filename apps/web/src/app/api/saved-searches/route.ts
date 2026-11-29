@@ -1,4 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
+import { parseJsonBody } from '@/lib/api-validation'
+
+const saveSearchSchema = z.object({
+  label: z.string().trim().min(1, 'label est requis').max(200),
+  filters: z.record(z.string(), z.unknown()),
+  resultCount: z.number().int().min(0).optional()
+})
 
 export const dynamic = 'force-dynamic'
 async function getAdminModules() {
@@ -67,16 +75,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: 'Token invalide' }, { status: 401 })
     }
 
-    const body = await request.json().catch(() => ({}))
-    const { label, filters, resultCount } = body as {
-      label?: string
-      filters?: Record<string, unknown>
-      resultCount?: number
-    }
-
-    if (!label || !filters) {
-      return NextResponse.json({ message: 'label et filters sont requis' }, { status: 400 })
-    }
+    const parsed = await parseJsonBody(request, saveSearchSchema, 'label et filters sont requis')
+    if (!parsed.ok) return parsed.response
+    const { label, filters, resultCount } = parsed.data
 
     const docRef = await adminDb.collection('saved_searches').add({
       userId,

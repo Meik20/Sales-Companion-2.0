@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { adminDb, adminAuth } from '@/lib/firebase-admin'
-import { hasActivePaidManagerAccess, verifyAndSyncManagerAccess } from '@/lib/manager-access'
+import { verifyAndSyncManagerAccess } from '@/lib/manager-access'
 import { getCurrentCycleContext, getMonthPeriodInfo, getOrgMonthPeriod } from '@/lib/monthly-cycle'
 import { normalizePipelineStatus as normalizeStatus } from '@/lib/pipeline-metrics'
 

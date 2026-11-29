@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { hasActivePaidManagerAccess } from '@/lib/manager-access'
 import { getCurrentCycleContext, getMonthPeriodInfo, getOrgMonthPeriod } from '@/lib/monthly-cycle'
 import { normalizePipelineStatus as normalizeStatus, calculateAttainmentRate } from '@/lib/pipeline-metrics'
 import { resolveCallerSegmentAccess, matchesOrgSegment } from '@/lib/org-scope'

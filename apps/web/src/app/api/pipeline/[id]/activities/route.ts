@@ -183,6 +183,14 @@ export async function POST(
     }
 
     const { type, title, summary, outcome, nextFollowUpDate, location } = parsed.data
+    const rawIdempotencyKey =
+      request.headers.get('x-idempotency-key')?.trim() ||
+      (typeof body?.mutationId === 'string' ? body.mutationId.trim() : '')
+    const idempotencyKey =
+      rawIdempotencyKey && /^[a-zA-Z0-9_-]{8,128}$/.test(rawIdempotencyKey)
+        ? rawIdempotencyKey
+        : null
+
     const authorName =
       userData.name ||
       userData.displayName ||
@@ -201,16 +209,14 @@ export async function POST(
       performedByName: authorName,
       performedByRole: authorRole,
       nextFollowUpDate: nextFollowUpDate || null,
+      ...(idempotencyKey ? { mutationId: idempotencyKey } : {}),
       createdAt: now
     }
 
-    const docRef = await itemRef.collection('activities').add(newActivity)
-
     // Mise à jour de la fiche parente
-    const parentUpdates: Record<string, any> = {
+    const parentUpdates: Record<string, unknown> = {
       updatedAt: now
     }
-    // Si premier contact terrain sur cette opportunité, marquer firstActionAt
     if (!itemData.firstActionAt) {
       parentUpdates.firstActionAt = now.toISOString()
     }
@@ -224,11 +230,40 @@ export async function POST(
       }
     }
 
-    await itemRef.update(parentUpdates)
+    let createdActivityId: string
+    if (idempotencyKey) {
+      // Idempotence transactionnelle pour les replays offline
+      const actDocRef = itemRef.collection('activities').doc(idempotencyKey)
+      const txResult = await adminDb.runTransaction(async (tx) => {
+        const existingSnap = await tx.get(actDocRef)
+        if (existingSnap.exists) {
+          return { deduplicated: true, data: existingSnap.data() }
+        }
+        tx.set(actDocRef, newActivity)
+        tx.update(itemRef, parentUpdates)
+        return { deduplicated: false, data: newActivity }
+      })
+
+      if (txResult.deduplicated) {
+        return NextResponse.json(
+          {
+            id: idempotencyKey,
+            ...txResult.data,
+            deduplicated: true
+          },
+          { status: 200 }
+        )
+      }
+      createdActivityId = idempotencyKey
+    } else {
+      const docRef = await itemRef.collection('activities').add(newActivity)
+      await itemRef.update(parentUpdates)
+      createdActivityId = docRef.id
+    }
 
     return NextResponse.json(
       {
-        id: docRef.id,
+        id: createdActivityId,
         ...newActivity,
         createdAt: now.toISOString()
       },

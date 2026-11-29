@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { adminDb, adminAuth } from '@/lib/firebase-admin'
 import { campayGetTransaction } from '@/lib/campay'
 import { FieldValue } from 'firebase-admin/firestore'
-import { PLANS, lookupPlan } from '@/lib/payment-plans'
+import { lookupPlan } from '@/lib/payment-plans'
 import { PLAN_LIMITS } from '@sales-companion/shared'
 
 /**

@@ -1,9 +1,7 @@
-import { calculatePipelineStats } from '@/lib/pipeline-metrics'
 import { getOrgMonthPeriod } from '@/lib/monthly-cycle'
 
 export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
-import { hasActivePaidManagerAccess } from '@/lib/manager-access'
 
 async function getAdminModules() {
   const { adminDb, adminAuth } = await import('@/lib/firebase-admin')

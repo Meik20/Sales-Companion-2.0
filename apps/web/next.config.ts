@@ -26,6 +26,8 @@ const nextConfig: NextConfig = {
         headers: [
           // Anti-clickjacking
           { key: 'X-Frame-Options', value: 'DENY' },
+          // Enforce HTTPS (HSTS - 2 years, includeSubDomains)
+          { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
           // Prevent MIME sniffing
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           // XSS protection (legacy browsers)

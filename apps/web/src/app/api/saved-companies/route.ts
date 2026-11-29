@@ -1,4 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
+import { parseJsonBody } from '@/lib/api-validation'
+
+const saveCompanySchema = z.object({
+  companyId: z.string().trim().min(1).max(200).optional(),
+  raisonSociale: z.string().trim().min(1, 'raisonSociale est requis').max(300),
+  sector: z.string().trim().max(200).optional().nullable(),
+  region: z.string().trim().max(150).optional().nullable(),
+  city: z.string().trim().max(150).optional().nullable(),
+  telephone: z.string().trim().max(60).optional().nullable(),
+  email: z.string().trim().max(200).optional().nullable()
+})
 
 async function getAdminModules() {
   const { adminDb, adminAuth } = await import('@/lib/firebase-admin')
@@ -77,20 +89,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: 'Token invalide' }, { status: 401 })
     }
 
-    const body = await request.json().catch(() => ({}))
-    const { companyId, raisonSociale, sector, region, city, telephone, email } = body as {
-      companyId?: string
-      raisonSociale?: string
-      sector?: string
-      region?: string
-      city?: string
-      telephone?: string
-      email?: string
-    }
-
-    if (!raisonSociale) {
-      return NextResponse.json({ message: 'raisonSociale est requis' }, { status: 400 })
-    }
+    const parsed = await parseJsonBody(request, saveCompanySchema, 'raisonSociale est requis')
+    if (!parsed.ok) return parsed.response
+    const { companyId, raisonSociale, sector, region, city, telephone, email } = parsed.data
 
     // Avoid duplicates: check if already saved
     const existing = await adminDb

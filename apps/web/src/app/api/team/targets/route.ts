@@ -1,7 +1,17 @@
 export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
 import { hasActivePaidManagerAccess } from '@/lib/manager-access'
 import { isTargetPeriodExpired, getOrgMonthPeriod } from '@/lib/monthly-cycle'
+import { parseJsonBody } from '@/lib/api-validation'
+
+const teamTargetUpsertSchema = z.object({
+  memberId: z.string().trim().min(1, 'memberId requis').max(200),
+  memberName: z.string().trim().max(200).optional().nullable(),
+  targetVolume: z.number().finite().min(0).optional().nullable(),
+  targetValue: z.number().finite().min(0).optional().nullable(),
+  period: z.string().trim().regex(/^\d{4}-(0[1-9]|1[0-2]|Q[1-4]|S[12])$/).optional()
+})
 
 async function getAdmin() {
   const { adminDb, adminAuth } = await import('@/lib/firebase-admin')
@@ -217,12 +227,9 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const body = await request.json()
-    const { memberId, memberName, targetVolume, targetValue, period } = body
-
-    if (!memberId) {
-      return NextResponse.json({ message: 'memberId requis' }, { status: 400 })
-    }
+    const parsed = await parseJsonBody(request, teamTargetUpsertSchema, 'memberId requis')
+    if (!parsed.ok) return parsed.response
+    const { memberId, memberName, targetVolume, targetValue, period } = parsed.data
 
     // Garantir une période mensuelle valide par défaut dans le fuseau horaire de l'organisation
     const callerCountry = callerDoc.data()?.country || null

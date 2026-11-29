@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createHmac, timingSafeEqual } from 'crypto'
 import { adminDb } from '@/lib/firebase-admin'
 import { FieldValue } from 'firebase-admin/firestore'
-import { PLANS, lookupPlan } from '@/lib/payment-plans'
+import { lookupPlan } from '@/lib/payment-plans'
 import { PLAN_LIMITS } from '@sales-companion/shared'
 import { syncTeamMemberPlans } from '@/lib/sync-team-plan'
 
