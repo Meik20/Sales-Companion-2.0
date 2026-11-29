@@ -876,7 +876,7 @@ export const fr = {
     profileUpdateErrorToast: 'Erreur lors de la mise à jour du profil.',
     requestChangeViaSupportBtn: 'Demander une modification au support',
     managerProfileLockedNotice:
-      "Pour des raisons de gouvernance et de sécurité d'entreprise, les informations du compte Manager sont modifiées sur validation du support.",
+      "Pour des raisons de gouvernance et de sécurité d'entreprise, les informations de ce compte d'entreprise sont modifiées sur validation du support.",
     memberProfileLockedNotice:
       'Vos informations de profil sont gérées et synchronisées par votre segment.',
     supportSubjectProfileChange: "Demande de modification des informations d'entreprise",

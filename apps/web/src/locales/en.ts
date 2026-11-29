@@ -867,7 +867,7 @@ export const en = {
     profileUpdateErrorToast: 'Error updating profile.',
     requestChangeViaSupportBtn: 'Request changes via Support',
     managerProfileLockedNotice:
-      'For enterprise security and governance, Manager account details are updated upon verification by support.',
+      'For enterprise security and governance, enterprise account details are updated upon verification by support.',
     memberProfileLockedNotice:
       'Your profile information is managed and synchronized by your segment.',
     supportSubjectProfileChange: 'Request for Company Profile Update',

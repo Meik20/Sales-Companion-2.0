@@ -26,20 +26,13 @@ import {
 } from 'lucide-react'
 import { CountryFlag } from '@/components/ui/CountrySelect'
 import { getSubscriptionStatus } from '@/lib/subscriptionStatus'
+import { getRoleDisplayLabel, getRoleBadgeStyle } from '@/lib/role-labels'
 
 const planBadge: Record<string, 'default' | 'info' | 'success' | 'gold'> = {
   free: 'default',
   starter: 'info',
   pro: 'info',
   enterprise: 'gold'
-}
-
-const roleLabelKeys: Record<string, string> = {
-  admin: 'profile.roles.admin',
-  manager: 'profile.roles.manager',
-  member: 'profile.roles.member',
-  independent: 'profile.roles.independent',
-  support_agent: 'profile.roles.support_agent'
 }
 
 export function ProfileCard() {
@@ -339,6 +332,13 @@ export function ProfileCard() {
   )
 
   const subStatus = getSubscriptionStatus(user.subscriptionExpiresAt, user.plan)
+  const roleLabel = getRoleDisplayLabel({
+    role: user.role,
+    orgRole: user.orgRole,
+    lang,
+    customRoleLabel: user.customRoleLabel
+  })
+  const roleBadgeStyle = getRoleBadgeStyle(user.role, user.orgRole)
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -486,15 +486,34 @@ export function ProfileCard() {
             <p style={{ margin: 0, fontSize: 13, color: 'var(--muted-foreground, #94a3b8)' }}>
               {user.email}
             </p>
-            <p
-              style={{
-                margin: '4px 0 12px',
-                fontSize: 12,
-                color: 'var(--muted-foreground, #64748b)'
-              }}
-            >
-              {t(roleLabelKeys[user.role] as any) || user.role}
-            </p>
+            <div style={{ margin: '6px 0 12px', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '3px 10px',
+                  borderRadius: 9999,
+                  fontSize: 11,
+                  fontWeight: 700,
+                  letterSpacing: '0.03em',
+                  textTransform: 'uppercase',
+                  background: roleBadgeStyle.bg,
+                  color: roleBadgeStyle.color
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: '50%',
+                    backgroundColor: roleBadgeStyle.color
+                  }}
+                />
+                {roleLabel}
+              </span>
+            </div>
 
             {/* Badges Entreprise, Secteur, Région & Téléphone */}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 8 }}>

@@ -7,6 +7,7 @@ import { useTranslation } from '@/providers/I18nProvider'
 import { useToast } from '@/hooks/useToast'
 import { ContactUserModal } from './ContactUserModal'
 import { getSubscriptionStatus } from '@/lib/subscriptionStatus'
+import { getRoleDisplayLabel } from '@/lib/role-labels'
 import {
   User,
   Shield,
@@ -35,6 +36,7 @@ type UserWithId = UserDoc & {
   managerId?: string | null
   subscriptionExpiresAt?: string | null
   orgRole?: string | null
+  customRoleLabel?: string | null
   seniorManagerUid?: string | null
 }
 
@@ -210,10 +212,27 @@ export function AdminUsersTable({ users, onDelete, onUpdate }: Props) {
                       (user.role === 'manager' && user.orgRole === 'senior_manager')
                     const isTeamManager =
                       user.role === 'manager' && user.orgRole === 'team_manager'
+                    const isExecutive =
+                      user.role === 'manager' && user.orgRole === 'executive'
+                    const displayRole =
+                      isSenior || isTeamManager || isExecutive || user.role === 'manager'
+                        ? getRoleDisplayLabel({
+                            role: isSenior ? 'manager' : user.role,
+                            orgRole: isSenior ? 'senior_manager' : user.orgRole,
+                            lang: 'fr',
+                            customRoleLabel: user.customRoleLabel
+                          })
+                        : user.role
                     return (
                       <Badge
                         variant={
-                          isSenior ? 'gold' : isTeamManager ? 'success' : (roleBadge[user.role] ?? 'default')
+                          isSenior
+                            ? 'gold'
+                            : isTeamManager
+                              ? 'success'
+                              : isExecutive
+                                ? 'info'
+                                : (roleBadge[user.role] ?? 'default')
                         }
                         style={{
                           fontSize: 10,
@@ -230,10 +249,16 @@ export function AdminUsersTable({ users, onDelete, onUpdate }: Props) {
                                   color: '#34d399',
                                   border: '1px solid rgba(16, 185, 129, 0.3)'
                                 }
-                              : {})
+                              : isExecutive
+                                ? {
+                                    background: 'rgba(59, 130, 246, 0.15)',
+                                    color: '#60a5fa',
+                                    border: '1px solid rgba(59, 130, 246, 0.3)'
+                                  }
+                                : {})
                         }}
                       >
-                        {isSenior ? 'Coordinateur' : isTeamManager ? 'Superviseur' : user.role}
+                        {displayRole}
                       </Badge>
                     )
                   })()}

@@ -101,4 +101,26 @@ describe('AdminUsersTable', () => {
     // Quota should have an editable input
     expect(screen.getByRole('spinbutton')).toBeInTheDocument()
   })
+
+  it('renders customRoleLabel or Direction Générale for an executive user instead of generic manager', () => {
+    const mockExec: UserRow = {
+      uid: 'exec-1',
+      email: 'exec@company.com',
+      name: 'Exec One',
+      role: 'manager',
+      orgRole: 'executive',
+      customRoleLabel: 'Directeur Général',
+      plan: 'enterprise',
+      dailyUsed: 0,
+      dailyLimit: 50,
+      active: true,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    }
+
+    render(<AdminUsersTable users={[mockExec]} onDelete={() => { }} onUpdate={() => { }} />)
+
+    expect(screen.getByText('Directeur Général')).toBeInTheDocument()
+    expect(screen.queryByText(/^manager$/i)).toBeNull()
+  })
 })
