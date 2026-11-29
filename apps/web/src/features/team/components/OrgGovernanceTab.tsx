@@ -1785,24 +1785,26 @@ export function OrgGovernanceTab() {
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <span className="font-bold text-[13.5px] text-foreground flex items-center gap-2">
                           <Briefcase size={16} className="text-primary shrink-0" />
-                          <span>Inviter un Responsable Exécutif</span>
+                          <span>{lang === 'en' ? 'Invite an Executive Manager' : 'Inviter un Responsable Exécutif'}</span>
                         </span>
                         <span className="text-[11px] font-bold text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-md">
-                          Option Enterprise · Lecture Seule
+                          {lang === 'en' ? 'Enterprise Option · Read-Only' : 'Option Enterprise · Lecture Seule'}
                         </span>
                       </div>
                       <p className="mt-1.5 mb-0 text-[12px] text-muted-foreground leading-relaxed">
-                        Génère un lien d'accès sécurisé pour un responsable de haut niveau (DG, DAF, Président, Auditeur…). Donne accès au tableau de bord consolidé en lecture seule et aux super-exports.
+                        {lang === 'en'
+                          ? 'Generates a secure access link for a senior executive (CEO, CFO, Chair, Auditor…). Grants read-only access to the consolidated dashboard and super-exports.'
+                          : "Génère un lien d'accès sécurisé pour un responsable de haut niveau (DG, DAF, Président, Auditeur…). Donne accès au tableau de bord consolidé en lecture seule et aux super-exports."}
                       </p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
                         {/* Champ : Titre / Fonction personnalisée */}
                         <div>
                           <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                            Titre / Fonction de la personne invitée
+                            {lang === 'en' ? 'Title / Role of the invited person' : 'Titre / Fonction de la personne invitée'}
                           </label>
                           <input
                             type="text"
-                            placeholder="ex: Directeur Général, Président, DAF, Associé…"
+                            placeholder={lang === 'en' ? 'e.g. CEO, Chair, CFO, Partner…' : 'ex: Directeur Général, Président, DAF, Associé…'}
                             value={executiveCustomLabel}
                             onChange={(e) => setExecutiveCustomLabel(e.target.value)}
                             maxLength={60}
@@ -1926,10 +1928,14 @@ export function OrgGovernanceTab() {
                     >
                       {copiedExecutiveInvite ? <Check size={14} className="text-emerald-300" /> : <Link2 size={14} className="shrink-0" />}
                       {copiedExecutiveInvite
-                        ? `Lien ${executiveCustomLabel.trim() || 'Exécutif'} copié !`
+                        ? (lang === 'en'
+                            ? `${executiveCustomLabel.trim() || 'Executive'} link copied!`
+                            : `Lien ${executiveCustomLabel.trim() || 'Exécutif'} copié !`)
                         : generatingInvite === 'executive'
                           ? t('team.orgGovernance.generating')
-                          : `Générer le lien – ${executiveCustomLabel.trim() || 'Responsable Exécutif'}`}
+                          : (lang === 'en'
+                              ? `Generate link – ${executiveCustomLabel.trim() || 'Executive Manager'}`
+                              : `Générer le lien – ${executiveCustomLabel.trim() || 'Responsable Exécutif'}`)}
                     </button>
 
                     {/* Gestion des segments des Responsables Exécutifs existants (SM1 uniquement) */}
