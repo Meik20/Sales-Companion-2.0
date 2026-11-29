@@ -535,7 +535,7 @@ export function TeamManagerPerformanceCard({
             </span>
           </div>
           <div
-            style={{ fontSize: 10.5, color: 'var(--muted-foreground, #64748b)', fontWeight: 500, lineHeight: 1.25, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+            style={{ fontSize: 10.5, color: 'var(--muted-foreground, #64748b)', fontWeight: 500, lineHeight: 1.3, overflowWrap: 'anywhere' }}
             title={`${stats.prospectionCount} ${t('pipeline.inProspection')} · ${stats.negociationCount} ${t('pipeline.inNegotiation')}`}
           >
             {stats.prospectionCount} {t('pipeline.inProspection')} · {stats.negociationCount} {t('pipeline.inNegotiation')}
@@ -586,7 +586,7 @@ export function TeamManagerPerformanceCard({
             </span>
           </div>
           <div
-            style={{ fontSize: 10.5, color: 'var(--muted-foreground, #64748b)', fontWeight: 500, lineHeight: 1.25, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+            style={{ fontSize: 10.5, color: 'var(--muted-foreground, #64748b)', fontWeight: 500, lineHeight: 1.3, overflowWrap: 'anywhere' }}
             title={`${stats.prospectionCount} ${t('pipeline.inProspection')} · ${stats.negociationCount} ${t('pipeline.inNegotiation')}`}
           >
             {stats.prospectionCount} {t('pipeline.inProspection')} · {stats.negociationCount} {t('pipeline.inNegotiation')}
@@ -679,7 +679,7 @@ export function TeamManagerPerformanceCard({
           >
             {stats.overdueCount > 0 || stats.stagnantCount > 0 ? (
               <>
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 13 }}>
+                <span style={{ fontSize: 13, lineHeight: 1.25, overflowWrap: 'anywhere' }}>
                   {stats.overdueCount > 0 ? `${stats.overdueCount} ${t('pipeline.overdueAlert')}` : ''}
                   {stats.overdueCount > 0 && stats.stagnantCount > 0 ? ' · ' : ''}
                   {stats.stagnantCount > 0 ? `${stats.stagnantCount} ${lang === 'en' ? 'stagnant' : 'stagnant(s)'}` : ''}
@@ -725,7 +725,7 @@ export function TeamManagerPerformanceCard({
               </>
             )}
           </div>
-          <div style={{ fontSize: 10.5, color: 'var(--muted-foreground, #94a3b8)', lineHeight: 1.25, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <div style={{ fontSize: 10.5, color: 'var(--muted-foreground, #94a3b8)', lineHeight: 1.3, overflowWrap: 'anywhere' }}>
             {stats.overdueCount > 0 || stats.stagnantCount > 0
               ? (isGlobal && !isTeamContext
                 ? (lang === 'en' ? 'Follow-ups or stagnant leads requiring action' : 'Relances ou leads stagnants nécessitant attention')

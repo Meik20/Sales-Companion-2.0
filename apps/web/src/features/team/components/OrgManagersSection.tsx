@@ -73,21 +73,15 @@ interface OrgManagersSectionProps {
 
 /** Affiche les stats pipeline d'un manager en les croisant avec l'org pipeline query */
 function ManagerStatsRow({
-  manager,
+  manager: _manager,
   stats
 }: {
   manager: OrgManager
   stats?: OrgManagerStats['stats']
 }) {
-  const { t, lang } = useTranslation()
+  const { t } = useTranslation()
   return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(4, 1fr)',
-        gap: 8
-      }}
-    >
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
       {[
         { label: t('pipeline.prospection'), value: stats?.prospection ?? 'N/D', color: '#60a5fa' },
         { label: t('pipeline.negotiation'), value: stats?.negociation ?? 'N/D', color: '#fbbf24' },
@@ -1235,165 +1229,172 @@ function ManagerCard({
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        style={{
-          width: '100%',
-          background: 'transparent',
-          border: 'none',
-          cursor: 'pointer',
-          padding: '14px 16px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-          textAlign: 'left'
-        }}
+        className="w-full bg-transparent border-0 cursor-pointer p-3.5 sm:px-4 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 text-left"
       >
-        {/* Avatar */}
-        <div
-          style={{
-            width: 40,
-            height: 40,
-            borderRadius: '50%',
-            background: manager.isSenior ? 'var(--primary, #6366f1)' : 'var(--secondary, #1e293b)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0
-          }}
-        >
-          {manager.isSenior ? (
-            <Crown size={18} color="#fff" />
-          ) : (
-            <User2 size={18} color="var(--muted-foreground)" />
-          )}
-        </div>
+        {/* Ligne supérieure : Avatar + Nom complet + Badges + Email */}
+        <div className="flex items-start sm:items-center gap-3 flex-1 min-w-0 w-full">
+          {/* Avatar */}
+          <div
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: '50%',
+              background: manager.isSenior ? 'var(--primary, #6366f1)' : 'var(--secondary, #1e293b)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0
+            }}
+          >
+            {manager.isSenior ? (
+              <Crown size={18} color="#fff" />
+            ) : (
+              <User2 size={18} color="var(--muted-foreground)" />
+            )}
+          </div>
 
-        {/* Infos principales */}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <span
+          {/* Infos principales (sans troncature du nom sur mobile) */}
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span
+                style={{
+                  fontSize: 14,
+                  fontWeight: 700,
+                  color: 'var(--foreground)',
+                  wordBreak: 'break-word',
+                  lineHeight: 1.3
+                }}
+              >
+                {manager.name || manager.email}
+              </span>
+              {manager.isSenior && <Badge variant="info">{lang === 'en' ? 'Coordinator' : 'Coordinateur'}</Badge>}
+              {!manager.isSenior && <Badge variant="default">{lang === 'en' ? 'Supervisor' : 'Superviseur'}</Badge>}
+              {manager.segment && (
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    borderRadius: 6,
+                    background: 'rgba(99, 102, 241, 0.12)',
+                    border: '1px solid rgba(99, 102, 241, 0.25)',
+                    padding: '2px 8px',
+                    fontSize: 11,
+                    fontWeight: 600,
+                    color: 'var(--primary, #6366f1)'
+                  }}
+                >
+                  <Tag size={11} style={{ marginRight: 2, flexShrink: 0 }} />
+                  {(manager as any).displaySegment || manager.segment}
+                </span>
+              )}
+              {manager.isCurrent && (
+                <span style={{ fontSize: 11, color: 'var(--muted-foreground)', fontStyle: 'italic' }}>
+                  ({t('common.you')})
+                </span>
+              )}
+            </div>
+            <div
               style={{
-                fontSize: 14,
-                fontWeight: 700,
-                color: 'var(--foreground)',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis'
+                fontSize: 12,
+                color: 'var(--muted-foreground)',
+                marginTop: 2,
+                overflowWrap: 'anywhere'
               }}
             >
-              {manager.name || manager.email}
-            </span>
-            {manager.isSenior && <Badge variant="info">{lang === 'en' ? 'Coordinator' : 'Coordinateur'}</Badge>}
-            {!manager.isSenior && <Badge variant="default">{lang === 'en' ? 'Supervisor' : 'Superviseur'}</Badge>}
-            {manager.segment && (
-              <span
+              {manager.email}
+            </div>
+          </div>
+
+          {/* Chevron mobile en haut à droite */}
+          <div className="sm:hidden shrink-0 pt-1" style={{ color: 'var(--muted-foreground)' }}>
+            {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          </div>
+        </div>
+
+        {/* Compteur total pipeline + Actions + Chevron desktop */}
+        <div className="flex items-center justify-between sm:justify-end gap-2.5 w-full sm:w-auto pl-[52px] sm:pl-0 shrink-0">
+          {orgStats && (
+            <div className="flex items-baseline gap-1.5 sm:block sm:text-right shrink-0">
+              <div
+                style={{
+                  fontSize: 18,
+                  fontWeight: 800,
+                  color: '#a78bfa',
+                  fontFamily: "'Syne',sans-serif",
+                  lineHeight: 1.1
+                }}
+              >
+                {orgStats.stats.total}
+              </div>
+              <div style={{ fontSize: 10.5, color: 'var(--muted-foreground)' }}>{t('pipeline.opportunities')}</div>
+            </div>
+          )}
+
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Bouton Révoquer si c'est un Team Manager sous supervision */}
+            {!manager.isSenior && !manager.isCurrent && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onRevoke(manager)
+                }}
+                title={t('team.orgGovernance.revokeTmTitle')}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: 4,
+                  gap: 5,
+                  padding: '5px 9px',
                   borderRadius: 6,
-                  background: 'rgba(99, 102, 241, 0.12)',
-                  border: '1px solid rgba(99, 102, 241, 0.25)',
-                  padding: '2px 8px',
+                  background: 'rgba(239, 68, 68, 0.1)',
+                  border: '1px solid rgba(239, 68, 68, 0.25)',
+                  color: '#ef4444',
                   fontSize: 11,
                   fontWeight: 600,
-                  color: 'var(--primary, #6366f1)'
+                  cursor: 'pointer',
+                  flexShrink: 0
                 }}
               >
-                <Tag size={11} style={{ marginRight: 2, flexShrink: 0 }} />
-                {(manager as any).displaySegment || manager.segment}
-              </span>
+                <UserMinus size={13} />
+                <span className="hidden sm:inline">{t('team.orgGovernance.revokeTmBtn')}</span>
+              </button>
             )}
-            {manager.isCurrent && (
-              <span style={{ fontSize: 11, color: 'var(--muted-foreground)', fontStyle: 'italic' }}>
-                ({t('common.you')})
-              </span>
-            )}
-          </div>
-          <div style={{ fontSize: 12, color: 'var(--muted-foreground)', marginTop: 2 }}>
-            {manager.email}
-          </div>
-        </div>
 
-        {/* Compteur total pipeline */}
-        {orgStats && (
-          <div style={{ textAlign: 'right', flexShrink: 0 }}>
-            <div
-              style={{
-                fontSize: 20,
-                fontWeight: 800,
-                color: '#a78bfa',
-                fontFamily: "'Syne',sans-serif"
-              }}
-            >
-              {orgStats.stats.total}
+            {/* Bouton Demande au Support si c'est un autre Senior Manager */}
+            {manager.isSenior && !manager.isCurrent && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onRequestSmRevocation(manager)
+                }}
+                title={t('team.orgGovernance.requestSmRevocationTitle')}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  padding: '5px 9px',
+                  borderRadius: 6,
+                  background: 'rgba(245, 158, 11, 0.1)',
+                  border: '1px solid rgba(245, 158, 11, 0.3)',
+                  color: '#d97706',
+                  fontSize: 11,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  flexShrink: 0
+                }}
+              >
+                <ShieldAlert size={13} />
+                <span className="hidden sm:inline">{t('team.orgGovernance.requestSmRevocationBtn')}</span>
+              </button>
+            )}
+
+            {/* Chevron desktop */}
+            <div className="hidden sm:block shrink-0" style={{ color: 'var(--muted-foreground)' }}>
+              {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
             </div>
-            <div style={{ fontSize: 10, color: 'var(--muted-foreground)' }}>{t('pipeline.opportunities')}</div>
           </div>
-        )}
-
-        {/* Bouton Révoquer si c'est un Team Manager sous supervision */}
-        {!manager.isSenior && !manager.isCurrent && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation()
-              onRevoke(manager)
-            }}
-            title={t('team.orgGovernance.revokeTmTitle')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              padding: '5px 9px',
-              borderRadius: 6,
-              background: 'rgba(239, 68, 68, 0.1)',
-              border: '1px solid rgba(239, 68, 68, 0.25)',
-              color: '#ef4444',
-              fontSize: 11,
-              fontWeight: 600,
-              cursor: 'pointer',
-              flexShrink: 0,
-              marginLeft: 4
-            }}
-          >
-            <UserMinus size={13} />
-            <span className="hidden sm:inline">{t('team.orgGovernance.revokeTmBtn')}</span>
-          </button>
-        )}
-
-        {/* Bouton Demande au Support si c'est un autre Senior Manager */}
-        {manager.isSenior && !manager.isCurrent && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation()
-              onRequestSmRevocation(manager)
-            }}
-            title={t('team.orgGovernance.requestSmRevocationTitle')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              padding: '5px 9px',
-              borderRadius: 6,
-              background: 'rgba(245, 158, 11, 0.1)',
-              border: '1px solid rgba(245, 158, 11, 0.3)',
-              color: '#d97706',
-              fontSize: 11,
-              fontWeight: 600,
-              cursor: 'pointer',
-              flexShrink: 0,
-              marginLeft: 4
-            }}
-          >
-            <ShieldAlert size={13} />
-            <span className="hidden sm:inline">{t('team.orgGovernance.requestSmRevocationBtn')}</span>
-          </button>
-        )}
-
-        {/* Chevron */}
-        <div style={{ color: 'var(--muted-foreground)', flexShrink: 0 }}>
-          {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </div>
       </button>
 
@@ -1514,35 +1515,30 @@ function ManagerCard({
                   return (
                     <div
                       key={rep.id}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        padding: '8px 12px',
-                        background: 'var(--background)',
-                        borderRadius: 8,
-                        fontSize: 13
-                      }}
+                      className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 p-2.5 sm:px-3 rounded-lg text-[13px]"
+                      style={{ background: 'var(--background)' }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                        <User2 size={14} style={{ color: 'var(--muted-foreground)', flexShrink: 0 }} />
-                        <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          <span style={{ fontWeight: 600, color: 'var(--foreground)' }}>{repName}</span>
+                      <div className="flex items-start sm:items-center gap-2 min-w-0 flex-1">
+                        <User2 size={14} className="shrink-0 mt-0.5 sm:mt-0" style={{ color: 'var(--muted-foreground)' }} />
+                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0 flex-1">
+                          <span style={{ fontWeight: 600, color: 'var(--foreground)', wordBreak: 'break-word' }}>
+                            {repName}
+                          </span>
                           {rep.email && rep.email !== repName && (
-                            <span style={{ fontSize: 11, color: 'var(--muted-foreground)', marginLeft: 6 }}>
+                            <span style={{ fontSize: 11, color: 'var(--muted-foreground)', overflowWrap: 'anywhere' }}>
                               ({rep.email})
                             </span>
                           )}
+                          {rep.status === 'active' || rep.activated ? (
+                            <Badge variant="success">{lang === 'en' ? 'Active' : 'Actif'}</Badge>
+                          ) : (
+                            <Badge variant="warning">{lang === 'en' ? 'Invited' : 'Invité'}</Badge>
+                          )}
                         </div>
-                        {rep.status === 'active' || rep.activated ? (
-                          <Badge variant="success">{lang === 'en' ? 'Active' : 'Actif'}</Badge>
-                        ) : (
-                          <Badge variant="warning">{lang === 'en' ? 'Invited' : 'Invité'}</Badge>
-                        )}
                       </div>
 
                       {/* Actions sur le commercial : Transférer ou Promouvoir */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                      <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto shrink-0">
                         {availableTransferManagers.length > 0 && (
                           <button
                             type="button"
@@ -1703,15 +1699,8 @@ export function OrgManagersSection({ managers, orgCode, onRefresh }: OrgManagers
       {/* KPI résumé */}
       {orgCounts && (
         <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, 1fr)',
-            gap: 10,
-            padding: '14px 16px',
-            background: 'var(--card, #131c2e)',
-            border: '1px solid var(--border)',
-            borderRadius: 12
-          }}
+          className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3.5 sm:px-4 rounded-xl border border-border"
+          style={{ background: 'var(--card, #131c2e)' }}
         >
           {[
             {

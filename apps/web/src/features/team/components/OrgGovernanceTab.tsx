@@ -1307,10 +1307,10 @@ export function OrgGovernanceTab() {
                                       className="w-full flex items-center justify-between gap-2.5 rounded-lg p-2 text-left hover:bg-secondary cursor-pointer transition-colors"
                                     >
                                       <div className="min-w-0 flex-1">
-                                        <div className="text-[12px] font-bold text-foreground truncate">
+                                        <div className="text-[12px] font-bold text-foreground break-words">
                                           {coord.name}
                                         </div>
-                                        <div className="text-[10.5px] text-muted-foreground truncate">{coord.email}</div>
+                                        <div className="text-[10.5px] text-muted-foreground break-all">{coord.email}</div>
                                       </div>
                                       <span className="shrink-0 text-[10px] px-2 py-0.5 rounded-full border border-border bg-secondary text-foreground font-semibold">
                                         {coord.displaySegment || coord.segment || 'N/D'}
@@ -1972,7 +1972,7 @@ export function OrgGovernanceTab() {
                               >
                                 <div className="flex items-center justify-between gap-2 flex-wrap">
                                   <div className="min-w-0">
-                                    <div className="font-semibold text-foreground truncate">
+                                    <div className="font-semibold text-foreground break-words">
                                       {exec.name}
                                       {exec.customRoleLabel && (
                                         <span className="ml-1.5 text-[10.5px] font-bold text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-500/20 px-1.5 py-0.5 rounded">
@@ -1980,7 +1980,7 @@ export function OrgGovernanceTab() {
                                         </span>
                                       )}
                                     </div>
-                                    <div className="text-[11px] text-muted-foreground truncate">
+                                    <div className="text-[11px] text-muted-foreground break-all">
                                       {exec.email} · <span className="font-medium text-foreground">{currentLabel}</span>
                                     </div>
                                   </div>
