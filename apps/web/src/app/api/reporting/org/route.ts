@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { hasActivePaidManagerAccess } from '@/lib/manager-access'
-import { getCurrentCycleContext, getMonthPeriodInfo } from '@/lib/monthly-cycle'
+import { getCurrentCycleContext, getMonthPeriodInfo, getOrgMonthPeriod } from '@/lib/monthly-cycle'
 import { normalizePipelineStatus as normalizeStatus, calculateAttainmentRate } from '@/lib/pipeline-metrics'
 import { resolveCallerSegmentAccess, matchesOrgSegment } from '@/lib/org-scope'
 
@@ -43,13 +43,23 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Aucun code organisation trouvé' }, { status: 404 })
     }
 
+    // Résolution du pays de l'organisation pour le calcul correct du mois (fuseau horaire local)
+    let orgCountry: string | null = callerData.country || null
+    if (!orgCountry) {
+      try {
+        const orgDoc = await adminDb.collection('organisations').doc(orgCode).get()
+        orgCountry = (orgDoc.data()?.country as string) || null
+      } catch { /* ignore */ }
+    }
+
     const { searchParams } = new URL(request.url)
     const reqPeriod = searchParams.get('period')
     const reqFrom = searchParams.get('from')
     const reqTo = searchParams.get('to')
     const reqSegment = searchParams.get('segment')
 
-    let activeMonthPeriod = reqPeriod || new Date().toISOString().slice(0, 7)
+    // Période par défaut : mois de l'organisation dans son fuseau horaire (jamais UTC brut)
+    let activeMonthPeriod = reqPeriod || getOrgMonthPeriod(orgCountry)
     let periodBounds: { start: Date; end: Date } | null = null
 
     if (reqFrom || reqTo) {
@@ -184,7 +194,7 @@ export async function GET(request: NextRequest) {
     filteredManagersDocs.forEach((d) => {
       const m = d.data()
       managersMap[d.id] = {
-        name: m.displayName || m.name || m.email || d.id,
+        name: m.displayName || m.name || m.email || (m.orgRole === 'senior_manager' ? 'Coordinateur' : 'Superviseur'),
         email: m.email || '',
         orgRole: m.orgRole || 'team_manager',
         isSenior: m.orgRole === 'senior_manager',
@@ -529,7 +539,7 @@ export async function GET(request: NextRequest) {
         id: i.id,
         companyName: i.companyName || i.name || 'Prospect',
         managerUid: i.managerUid,
-        managerName: managersMap[i.managerUid]?.name ?? 'Team Manager',
+        managerName: managersMap[i.managerUid]?.name ?? 'Superviseur',
         memberName: resolvedName,
         updatedAt: i.updatedAt?.toDate?.()?.toISOString?.() ?? i.updatedAt ?? null
       }

@@ -56,7 +56,7 @@ export function Toast({ toast, onDismiss }: Props) {
   return (
     <div
       onClick={() => onDismiss(toast.id)}
-      className={`flex min-w-[300px] max-w-[420px] cursor-pointer items-start gap-3 rounded-xl border bg-card/95 backdrop-blur-md px-4 py-3.5 shadow-elevation-4 transition-all duration-150 hover:shadow-elevation-5 hover:scale-[1.01] active:scale-[0.99] animate-scale-in ${s.wrapper}`}
+      className={`flex min-w-[300px] max-w-[420px] cursor-pointer items-start gap-3 rounded-xl border bg-card px-4 py-3.5 shadow-elevation-4 transition-all duration-150 hover:shadow-elevation-5 hover:scale-[1.01] active:scale-[0.99] animate-scale-in ${s.wrapper}`}
     >
       <span
         className={`mt-px flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${s.iconWrapper} ${s.iconColor}`}

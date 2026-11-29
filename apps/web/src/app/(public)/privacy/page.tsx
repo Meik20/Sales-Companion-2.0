@@ -1,5 +1,6 @@
-﻿import Link from 'next/link'
+import Link from 'next/link'
 import { Metadata } from 'next'
+import { Lock, Mail, ShieldCheck } from 'lucide-react'
 import { ScIcon } from '@/components/ui/ScIcon'
 import '@/features/landing/styles/landing.css'
 
@@ -163,7 +164,8 @@ export default function PrivacyPage() {
           className="hero-title"
           style={{ fontSize: 'clamp(32px, 5vw, 56px)', marginBottom: '20px' }}
         >
-          🔒 Politique de <em>Confidentialité</em>
+          <Lock size={36} className="inline-block mr-2 align-middle text-[#1B7A3E]" />
+          Politique de <em>Confidentialité</em>
         </h1>
         <p className="hero-sub" style={{ maxWidth: '640px', margin: '0 auto', fontSize: '1rem' }}>
           Vos données sont précieuses. Nous vous expliquons de manière transparente comment nous les
@@ -221,7 +223,7 @@ export default function PrivacyPage() {
             flexWrap: 'wrap'
           }}
         >
-          <span style={{ fontSize: '2rem' }}>🛡️</span>
+          <ShieldCheck size={28} className="shrink-0 text-[#1B7A3E]" />
           <div>
             <p style={{ margin: 0, fontWeight: 700, color: 'var(--tx)', fontSize: '15px' }}>
               Engagement de Sales Companion 2.0
@@ -340,8 +342,8 @@ export default function PrivacyPage() {
             protection de vos données personnelles.
           </p>
           <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
-            <a href="mailto:privacy@salescompanion2-0.com" className="btn btn-primary btn-md">
-              ✉️ Contacter le DPO
+            <a href="mailto:privacy@salescompanion2-0.com" className="btn btn-primary btn-md inline-flex items-center gap-2">
+              <Mail size={16} /> Contacter le DPO
             </a>
             <Link href="/terms" className="btn btn-outline btn-md">
               Voir les CGU →

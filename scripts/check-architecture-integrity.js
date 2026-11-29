@@ -717,6 +717,53 @@ try {
   errors.push("Erreur lors du contrôle de blocage pré-modification : " + e.message)
 }
 
+// 18. Garde-fou structurel post-audit : zéro fallback UID, zéro mois UTC, zéro translucidité sur UI critique
+try {
+  const projectRoot = path.resolve(__dirname, '..')
+  const uidFallbackFiles = [
+    'apps/web/src/server/services/pipeline-org.service.ts',
+    'apps/web/src/app/api/reporting/org/route.ts'
+  ]
+  for (const rel of uidFallbackFiles) {
+    const content = fs.readFileSync(path.resolve(projectRoot, rel), 'utf8')
+    if (/name\s*:[^\n]*\|\|\s*d\.id\s*(?:,|$)/m.test(content)) {
+      errors.push(`❌ RÈGLE 13 VIOLÉE : Fallback d'UID brut ("|| d.id") détecté sur un champ name dans ${rel}.`)
+    }
+  }
+
+  const utcMonthFiles = [
+    'apps/web/src/app/api/reporting/org/route.ts',
+    'apps/web/src/app/api/reporting/route.ts',
+    'apps/web/src/app/api/pipeline/stats/route.ts',
+    'apps/web/src/app/api/team/targets/route.ts'
+  ]
+  for (const rel of utcMonthFiles) {
+    const content = fs.readFileSync(path.resolve(projectRoot, rel), 'utf8')
+    if (content.includes('new Date().toISOString().slice(0, 7)')) {
+      errors.push(`❌ RÈGLE 16 VIOLÉE : Calcul mensuel UTC ("new Date().toISOString().slice(0, 7)") détecté dans ${rel}. Utiliser getOrgMonthPeriod().`)
+    }
+  }
+
+  const opaqueUiFiles = [
+    'apps/web/src/components/feedback/Toast.tsx',
+    'apps/web/src/components/ui/Button.tsx',
+    'apps/web/src/components/ui/index.tsx',
+    'apps/web/src/components/layout/MobileNav.tsx'
+  ]
+  for (const rel of opaqueUiFiles) {
+    const content = fs.readFileSync(path.resolve(projectRoot, rel), 'utf8')
+    if (/bg-(card|popover|background)\/\d+/.test(content) || content.includes('backdrop-blur')) {
+      errors.push(`❌ RÈGLE 8 VIOLÉE : Opacité partielle ou backdrop-blur détecté dans ${rel}.`)
+    }
+  }
+
+  if (!errors.some((e) => e.includes('RÈGLE 13') || e.includes('RÈGLE 16') || e.includes('RÈGLE 8'))) {
+    console.log('✅ Garde-fous structurels post-audit conformes (R13 zéro UID, R16 fuseau org, R8 opacité UI 100%)')
+  }
+} catch (e) {
+  errors.push('Erreur lors du contrôle structurel post-audit : ' + e.message)
+}
+
 // Affichage du bilan
 if (warnings.length > 0) {
   console.warn("\n⚠️ AVERTISSEMENTS D'INTÉGRITÉ :")

@@ -300,7 +300,7 @@ export function MobileNav() {
       <style dangerouslySetInnerHTML={{ __html: NAV_STYLES }} />
       <nav
         ref={swipeRef}
-        className={`fixed bottom-0 left-0 right-0 z-[1000] flex items-stretch justify-around overflow-hidden border-t border-border/80 bg-background/80 pb-[env(safe-area-inset-bottom,0px)] shadow-elevation-4 backdrop-blur-xl transition-all duration-300 ease-in-out ${
+        className={`fixed bottom-0 left-0 right-0 z-[1000] flex items-stretch justify-around overflow-hidden border-t border-border/80 bg-background pb-[env(safe-area-inset-bottom,0px)] shadow-elevation-4 transition-all duration-300 ease-in-out ${
           isVisible
             ? 'translate-y-0 opacity-100 pointer-events-auto'
             : 'translate-y-full opacity-0 pointer-events-none'

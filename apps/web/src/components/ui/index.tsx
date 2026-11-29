@@ -88,7 +88,7 @@ export function PillBadge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-2 rounded-full border border-border/80 bg-card/85 backdrop-blur-md px-3.5 py-1 text-xs font-medium text-muted-foreground shadow-elevation-1 hover:border-primary/40 hover:shadow-elevation-2 transition-all duration-200 ${className}`}
+      className={`inline-flex items-center gap-2 rounded-full border border-border/80 bg-card px-3.5 py-1 text-xs font-medium text-muted-foreground shadow-elevation-1 hover:border-primary/40 hover:shadow-elevation-2 transition-all duration-200 ${className}`}
     >
       <span className="relative flex h-2 w-2">
         {ping && (
@@ -126,7 +126,7 @@ export function GlassCard({
 }: PropsWithChildren<{ className?: string; style?: CSSProperties }>) {
   return (
     <div
-      className={`backdrop-blur-md bg-card/85 border border-border/60 rounded-xl p-5 shadow-elevation-1 hover:border-primary/30 hover:shadow-elevation-2 hover:-translate-y-0.5 transition-all duration-200 ease-smooth ${className}`}
+      className={`bg-card border border-border/60 rounded-xl p-5 shadow-elevation-1 hover:border-primary/30 hover:shadow-elevation-2 hover:-translate-y-0.5 transition-all duration-200 ease-smooth ${className}`}
       style={style}
     >
       {children}

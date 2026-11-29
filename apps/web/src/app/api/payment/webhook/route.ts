@@ -1,4 +1,4 @@
-﻿import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { createHmac, timingSafeEqual } from 'crypto'
 import { adminDb } from '@/lib/firebase-admin'
 import { FieldValue } from 'firebase-admin/firestore'
@@ -144,6 +144,8 @@ export async function POST(request: NextRequest) {
       }
 
       // ── CONCORDANCE DU MONTANT : vérifier que le montant reçu est valide, fini et correspond au montant attendu ──
+      // Tolérance documentée : tout montant inférieur est rejeté (fraude/erreur).
+      // Tout surplus (frais opérateur ou arrondi Mobile Money) est explicitement journalisé avec l'écart.
       const expectedAmount = Number(paymentData.amount)
       const receivedAmount = Number(amount)
       if (
@@ -169,6 +171,16 @@ export async function POST(request: NextRequest) {
         )
       }
 
+      const amountDiscrepancy = receivedAmount - expectedAmount
+      if (amountDiscrepancy > 0) {
+        console.warn('[webhook/campay] ⚠️ Surpaiement / écart de frais opérateur détecté:', {
+          external_reference,
+          expectedAmount,
+          receivedAmount,
+          amountDiscrepancy
+        })
+      }
+
       const { calculateSubscriptionExpiry } = await import('@/lib/subscription')
       const expiresAt = calculateSubscriptionExpiry()
 
@@ -191,6 +203,7 @@ export async function POST(request: NextRequest) {
         campayRef: reference,
         operator: operator ?? paymentData.operator,
         amountPaid: amount,
+        ...(amountDiscrepancy > 0 ? { amountDiscrepancy } : {}),
         activatedAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp()
       })

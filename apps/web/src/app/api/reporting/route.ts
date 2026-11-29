@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { adminDb, adminAuth } from '@/lib/firebase-admin'
 import { hasActivePaidManagerAccess, verifyAndSyncManagerAccess } from '@/lib/manager-access'
-import { getCurrentCycleContext, getMonthPeriodInfo } from '@/lib/monthly-cycle'
+import { getCurrentCycleContext, getMonthPeriodInfo, getOrgMonthPeriod } from '@/lib/monthly-cycle'
 import { normalizePipelineStatus as normalizeStatus } from '@/lib/pipeline-metrics'
 
 function getMonthKey(date: Date): string {
@@ -77,10 +77,11 @@ export async function GET(request: NextRequest) {
       activeMemberIds.add(d.id)
     })
 
-    // Parse optional period query param (defaults to current month YYYY-MM)
+    // Parse optional period query param — défaut : mois dans le fuseau de l'organisation
     const { searchParams } = new URL(request.url)
     const reqPeriod = searchParams.get('period')
-    const activeMonthPeriod = reqPeriod || new Date().toISOString().slice(0, 7)
+    const managerCountry = managerDoc.data()?.country || null
+    const activeMonthPeriod = reqPeriod || getOrgMonthPeriod(managerCountry)
 
     let periodBounds: { start: Date; end: Date } | null = null
     if (activeMonthPeriod) {

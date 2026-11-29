@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import { hasActivePaidManagerAccess } from '@/lib/manager-access'
-import { isTargetPeriodExpired } from '@/lib/monthly-cycle'
+import { isTargetPeriodExpired, getOrgMonthPeriod } from '@/lib/monthly-cycle'
 
 async function getAdmin() {
   const { adminDb, adminAuth } = await import('@/lib/firebase-admin')
@@ -224,8 +224,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: 'memberId requis' }, { status: 400 })
     }
 
-    // Garantir une période mensuelle valide par défaut (mois civil en cours YYYY-MM)
-    const currentMonthPeriod = new Date().toISOString().slice(0, 7)
+    // Garantir une période mensuelle valide par défaut dans le fuseau horaire de l'organisation
+    const callerCountry = callerDoc.data()?.country || null
+    const currentMonthPeriod = getOrgMonthPeriod(callerCountry)
     const activePeriod = period || currentMonthPeriod
 
     // Upsert : on crée un doc dont l'id est unique par managerUid + memberId + period

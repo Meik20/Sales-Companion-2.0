@@ -1,4 +1,5 @@
 import { calculatePipelineStats } from '@/lib/pipeline-metrics'
+import { getOrgMonthPeriod } from '@/lib/monthly-cycle'
 
 export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
@@ -100,10 +101,11 @@ export async function GET(request: NextRequest) {
     // Exclure les leads archivés des statistiques du pipeline actif
     docs = docs.filter((doc) => doc.data().archived !== true)
 
-    // Résolution des bornes de la période mensuelle pour le calcul exact des affaires conclues
+    // Résolution des bornes de la période mensuelle — fuseau horaire de l'organisation
     const { searchParams } = new URL(request.url)
     const reqPeriod = searchParams.get('period')
-    const activePeriod = reqPeriod || new Date().toISOString().slice(0, 7)
+    const userCountry = userData?.country || null
+    const activePeriod = reqPeriod || getOrgMonthPeriod(userCountry)
     const [pYear, pMonth] = activePeriod.split('-').map(Number)
     const periodBounds =
       pYear && pMonth

@@ -9,33 +9,36 @@ const memoryStore = new Map<string, RateLimitStore>()
 
 // Helper to get client IP safely and prevent header spoofing
 export function getClientIp(request: NextRequest): string {
-  // 1. Headers de proxy de confiance (Vercel, Cloudflare, reverse proxy frontal)
-  const realIp = request.headers.get('x-real-ip')
-  if (realIp && realIp.trim()) {
-    return realIp.trim()
-  }
-
-  const cfIp = request.headers.get('cf-connecting-ip')
-  if (cfIp && cfIp.trim()) {
-    return cfIp.trim()
-  }
-
+  // Priorité 1 : en-tête injecté par Vercel (non contrôlable par le client)
+  // x-vercel-forwarded-for est valorisé par l'infrastructure Vercel, pas par le navigateur
   const vercelIp = request.headers.get('x-vercel-forwarded-for')
   if (vercelIp && vercelIp.trim()) {
-    return vercelIp.trim()
+    // Prendre la première IP (côté client originel dans la chaîne Vercel)
+    const first = vercelIp.split(',')[0]?.trim()
+    if (first) return first
   }
 
-  // 2. Si seul x-forwarded-for est disponible, prendre l'IP de confiance
+  // Priorité 2 : x-forwarded-for — dernier proxy de confiance (injecté par Cloudflare/reverse-proxy)
+  // On prend la dernière IP de la chaîne (ajoutée par le proxy le plus proche du serveur)
   const xff = request.headers.get('x-forwarded-for')
   if (xff) {
     const parts = xff
       .split(',')
       .map((p) => p.trim())
       .filter(Boolean)
+    // La dernière entrée est ajoutée par le premier proxy de confiance (Vercel edge)
     if (parts.length > 0) {
       return parts[parts.length - 1] ?? '127.0.0.1'
     }
   }
+
+  // Fallback : en-têtes plateforme (cf-connecting-ip = Cloudflare, x-real-ip = Nginx)
+  // Ces en-têtes sont fiables UNIQUEMENT si le WAF/CDN amont les injecte et les protège
+  const cfIp = request.headers.get('cf-connecting-ip')
+  if (cfIp && cfIp.trim()) return cfIp.trim()
+
+  const realIp = request.headers.get('x-real-ip')
+  if (realIp && realIp.trim()) return realIp.trim()
 
   return '127.0.0.1'
 }

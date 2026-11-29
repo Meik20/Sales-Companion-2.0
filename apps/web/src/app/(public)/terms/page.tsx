@@ -1,5 +1,6 @@
-﻿import Link from 'next/link'
+import Link from 'next/link'
 import { Metadata } from 'next'
+import { FileText, Mail, Scale } from 'lucide-react'
 import { ScIcon } from '@/components/ui/ScIcon'
 import '@/features/landing/styles/landing.css'
 
@@ -171,7 +172,8 @@ export default function TermsPage() {
           className="hero-title"
           style={{ fontSize: 'clamp(32px, 5vw, 56px)', marginBottom: '20px' }}
         >
-          📋 Conditions Générales <em>d&apos;Utilisation</em>
+          <FileText size={36} className="inline-block mr-2 align-middle text-[#1B7A3E]" />
+          Conditions Générales <em>d&apos;Utilisation</em>
         </h1>
         <p className="hero-sub" style={{ maxWidth: '640px', margin: '0 auto', fontSize: '1rem' }}>
           Lisez attentivement les présentes conditions qui régissent votre utilisation de la
@@ -236,7 +238,7 @@ export default function TermsPage() {
             flexWrap: 'wrap'
           }}
         >
-          <span style={{ fontSize: '2rem' }}>⚖️</span>
+          <Scale size={28} className="shrink-0 text-amber-500 mt-0.5" />
           <div>
             <p style={{ margin: 0, fontWeight: 700, color: 'var(--tx)', fontSize: '15px' }}>
               Accord contractuel
@@ -415,8 +417,8 @@ export default function TermsPage() {
             de ces conditions.
           </p>
           <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
-            <a href="mailto:support@salescompanion2-0.com" className="btn btn-primary btn-md">
-              ✉️ Nous contacter
+            <a href="mailto:support@salescompanion2-0.com" className="btn btn-primary btn-md inline-flex items-center gap-2">
+              <Mail size={16} /> Nous contacter
             </a>
             <Link href="/privacy" className="btn btn-outline btn-md">
               Politique de confidentialité →

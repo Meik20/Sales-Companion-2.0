@@ -17,7 +17,7 @@ const variantClasses: Record<Variant, string> = {
   ghost:
     'bg-transparent text-muted-foreground hover:bg-secondary/70 hover:text-foreground hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]',
   outline:
-    'bg-card/90 backdrop-blur-sm text-foreground border border-border/80 shadow-elevation-1 hover:bg-secondary/70 hover:border-primary/40 hover:shadow-elevation-2 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-primary/40',
+    'bg-card text-foreground border border-border/80 shadow-elevation-1 hover:bg-secondary/70 hover:border-primary/40 hover:shadow-elevation-2 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-primary/40',
   danger:
     'bg-destructive/15 text-destructive border border-destructive/30 hover:bg-destructive/25 hover:shadow-elevation-1 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-destructive/40'
 }

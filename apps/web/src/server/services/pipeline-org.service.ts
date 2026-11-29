@@ -96,7 +96,7 @@ export async function fetchOrgConsolidatedPipeline(
     const data = d.data()
     const entry = {
       uid: d.id,
-      name: data.displayName || data.name || data.email || d.id,
+      name: data.displayName || data.name || data.email || 'Manager',
       orgRole: data.orgRole || 'team_manager',
       segment: data.segment || null,
       seniorManagerUid: data.seniorManagerUid || null
@@ -453,7 +453,7 @@ export async function fetchOrgConsolidatedPipeline(
 
     return {
       uid: d.id,
-      name: data.displayName || data.name || data.email || d.id,
+      name: data.displayName || data.name || data.email || (data.orgRole === 'senior_manager' ? 'Coordinateur' : 'Superviseur'),
       email: data.email || '',
       orgRole: mRole,
       segment: data.segment || null,

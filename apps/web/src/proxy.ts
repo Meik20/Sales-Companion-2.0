@@ -62,15 +62,14 @@ const SEARCH_RATE_LIMIT = 30 // ← augmenté (était 10)
 const SEARCH_RATE_WINDOW = 10_000 // 10 secondes
 
 function getClientIp(req: NextRequest): string {
-  const realIp = req.headers.get('x-real-ip')
-  if (realIp && realIp.trim()) return realIp.trim()
-
-  const cfIp = req.headers.get('cf-connecting-ip')
-  if (cfIp && cfIp.trim()) return cfIp.trim()
-
+  // Priorité 1 : en-tête injecté par la plateforme Vercel (non falsifiable par le client)
   const vercelIp = req.headers.get('x-vercel-forwarded-for')
-  if (vercelIp && vercelIp.trim()) return vercelIp.trim()
+  if (vercelIp && vercelIp.trim()) {
+    const first = vercelIp.split(',')[0]?.trim()
+    if (first) return first
+  }
 
+  // Priorité 2 : dernier saut de x-forwarded-for (ajouté par le proxy de confiance)
   const xff = req.headers.get('x-forwarded-for')
   if (xff) {
     const parts = xff
@@ -79,6 +78,13 @@ function getClientIp(req: NextRequest): string {
       .filter(Boolean)
     if (parts.length > 0) return parts[parts.length - 1] ?? 'unknown'
   }
+
+  // Fallback : en-têtes plateforme (Cloudflare / Nginx amont)
+  const cfIp = req.headers.get('cf-connecting-ip')
+  if (cfIp && cfIp.trim()) return cfIp.trim()
+
+  const realIp = req.headers.get('x-real-ip')
+  if (realIp && realIp.trim()) return realIp.trim()
 
   return 'unknown'
 }

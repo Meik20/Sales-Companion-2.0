@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getClientIp, checkRateLimit } from '@/lib/rate-limit'
+import { COUNTRY_NAMES } from '@sales-companion/shared'
 
 /**
  * POST /api/auth/google
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'idToken manquant.' }, { status: 400 })
     }
 
-    const { idToken } = body as { idToken: string }
+    const { idToken, country: bodyCountry } = body as { idToken: string; country?: string }
 
     // Lazy import — keeps Firebase Admin out of the client bundle
     const { adminAuth } = await import('@/lib/firebase-admin')
@@ -37,6 +38,11 @@ export async function POST(request: NextRequest) {
     if (decoded.firebase?.sign_in_provider !== 'google.com' || decoded.email_verified !== true) {
       return NextResponse.json({ error: 'Connexion Google vérifiée requise.' }, { status: 403 })
     }
+
+    const cookieCountry = request.cookies.get('sc_country')?.value?.toUpperCase()
+    const candidateCountry = bodyCountry?.toUpperCase() || cookieCountry
+    const resolvedCountry =
+      candidateCountry && candidateCountry in COUNTRY_NAMES ? candidateCountry : null
 
     const { adminDb } = await import('@/lib/firebase-admin')
     const userRef = adminDb.collection('users').doc(decoded.uid)
@@ -47,7 +53,9 @@ export async function POST(request: NextRequest) {
         displayName: decoded.name ?? '',
         name: decoded.name ?? '',
         role: 'independent',
-        country: 'CM',
+        // Pays : fourni par le client ou le cookie sc_country validé, sinon null
+        // Ne pas figer CM en défaut — le pays sera défini lors de l'onboarding
+        country: resolvedCountry,
         phone: null,
         plan: 'free',
         dailyLimit: 10,

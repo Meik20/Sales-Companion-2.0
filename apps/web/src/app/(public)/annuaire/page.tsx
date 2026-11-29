@@ -1,5 +1,16 @@
-﻿import { Metadata } from 'next'
+import { Metadata } from 'next'
 import Link from 'next/link'
+import {
+  Building2,
+  HardHat,
+  HelpCircle,
+  Landmark,
+  Laptop,
+  MapPin,
+  ShoppingCart,
+  Truck,
+  Wheat
+} from 'lucide-react'
 import { PublicNav } from '@/components/landing/PublicNav'
 import { PublicFooter } from '@/components/landing/PublicFooter'
 import { getServerProspectingCountry } from '@/lib/country-server'
@@ -108,12 +119,12 @@ export default async function AnnuaireHub() {
   ]
 
   const secteurs = [
-    { name: 'Bâtiment & Travaux Publics (BTP)', slug: 'btp', icon: '🏗️' },
-    { name: "Technologies de l'Information (Tech)", slug: 'tech', icon: '💻' },
-    { name: 'Banque, Finance & Assurance', slug: 'finance', icon: '🏦' },
-    { name: 'Logistique & Transport', slug: 'logistique', icon: '🚚' },
-    { name: 'Agroalimentaire & Agriculture', slug: 'agro', icon: '🌾' },
-    { name: 'Commerce & Distribution', slug: 'commerce', icon: '🛒' }
+    { name: 'Bâtiment & Travaux Publics (BTP)', slug: 'btp', Icon: HardHat },
+    { name: "Technologies de l'Information (Tech)", slug: 'tech', Icon: Laptop },
+    { name: 'Banque, Finance & Assurance', slug: 'finance', Icon: Landmark },
+    { name: 'Logistique & Transport', slug: 'logistique', Icon: Truck },
+    { name: 'Agroalimentaire & Agriculture', slug: 'agro', Icon: Wheat },
+    { name: 'Commerce & Distribution', slug: 'commerce', Icon: ShoppingCart }
   ]
 
   const STATS = [
@@ -173,7 +184,8 @@ export default async function AnnuaireHub() {
         {/* Régions Grid */}
         <section>
           <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground mb-6 flex items-center gap-2">
-            📍 Parcourir par Région / Ville
+            <MapPin size={22} className="text-[#1B7A3E] shrink-0" />
+            Parcourir par Région / Ville
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {regions.map((region) => (
@@ -196,21 +208,25 @@ export default async function AnnuaireHub() {
         {/* Secteurs Grid */}
         <section>
           <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground mb-6 flex items-center gap-2">
-            🏢 Parcourir par Secteur d&apos;Activité
+            <Building2 size={22} className="text-[#1B7A3E] shrink-0" />
+            Parcourir par Secteur d&apos;Activité
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {secteurs.map((secteur) => (
-              <Link
-                key={secteur.slug}
-                href={`/annuaire/${secteur.slug}`}
-                className="group flex items-center gap-4 rounded-xl border border-border bg-card p-5 shadow-sm transition-all hover:border-[#1B7A3E]/40 hover:shadow-md"
-              >
-                <span className="text-3xl">{secteur.icon}</span>
-                <span className="font-heading text-sm font-semibold text-foreground group-hover:text-[#1B7A3E] transition-colors">
-                  {secteur.name}
-                </span>
-              </Link>
-            ))}
+            {secteurs.map((secteur) => {
+              const SectorIcon = secteur.Icon
+              return (
+                <Link
+                  key={secteur.slug}
+                  href={`/annuaire/${secteur.slug}`}
+                  className="group flex items-center gap-4 rounded-xl border border-border bg-card p-5 shadow-sm transition-all hover:border-[#1B7A3E]/40 hover:shadow-md"
+                >
+                  <SectorIcon size={24} className="text-[#1B7A3E] shrink-0" />
+                  <span className="font-heading text-sm font-semibold text-foreground group-hover:text-[#1B7A3E] transition-colors">
+                    {secteur.name}
+                  </span>
+                </Link>
+              )
+            })}
           </div>
         </section>
 
@@ -248,8 +264,9 @@ export default async function AnnuaireHub() {
 
         {/* FAQ Section */}
         <section>
-          <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground mb-6">
-            ❓ Questions fréquentes sur notre base de données
+          <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground mb-6 flex items-center gap-2">
+            <HelpCircle size={22} className="text-[#1B7A3E] shrink-0" />
+            Questions fréquentes sur notre base de données
           </h2>
           <div className="space-y-4">
             {FAQ_ITEMS.map((item, i) => (

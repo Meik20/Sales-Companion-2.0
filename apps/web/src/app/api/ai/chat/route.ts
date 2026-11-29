@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { adminAuth, adminDb } from '@/lib/firebase-admin'
-import { ensureDailyReset } from '@/lib/quota-utils'
 import { getClientIp, checkRateLimit, checkRateLimitByUser } from '@/lib/rate-limit'
 import { GEMINI_TOOLS, GROQ_TOOLS, executeAITool } from '@/lib/ai-tools'
 import { searchCompanies, type CompanyRecord } from '@/lib/company-search'
@@ -276,17 +275,43 @@ export async function POST(request: NextRequest) {
           )
         }
 
-        // Lire le profil utilisateur pour le contexte ET vérifier les crédits
+        // Lire le profil utilisateur et consommer le crédit dans une transaction atomique
         const userRef = adminDb.collection('users').doc(userId)
-        const userSnap = await userRef.get()
-        if (userSnap.exists) {
-          const data = userSnap.data() ?? {}
-          userCountry = String(data.country || 'CM').toUpperCase()
-          if (!COUNTRY_NAMES[userCountry]) userCountry = 'CM'
+        const txResult = await adminDb.runTransaction(async (tx) => {
+          const snap = await tx.get(userRef)
+          if (!snap.exists) {
+            return { exists: false as const }
+          }
+          const data = snap.data() ?? {}
           const plan = (data.plan || 'free') as keyof typeof PLAN_LIMITS
           const dailyLimit = PLAN_LIMITS[plan] ?? 10
 
           if (plan === 'free') {
+            return { exists: true as const, status: 'free_plan' as const, data, dailyLimit }
+          }
+
+          const today = new Date().toISOString().slice(0, 10)
+          const lastReset = data.lastResetDate
+          const currentDailyUsed = lastReset !== today ? 0 : Number(data.dailyUsed ?? 0)
+
+          if (currentDailyUsed >= dailyLimit) {
+            return { exists: true as const, status: 'quota_exceeded' as const, data, dailyLimit }
+          }
+
+          tx.update(userRef, {
+            dailyUsed: currentDailyUsed + 1,
+            ...(lastReset !== today ? { lastResetDate: today } : {})
+          })
+
+          return { exists: true as const, status: 'ok' as const, data, dailyLimit }
+        })
+
+        if (txResult.exists) {
+          const { data, dailyLimit } = txResult
+          userCountry = String(data.country || 'CM').toUpperCase()
+          if (!COUNTRY_NAMES[userCountry]) userCountry = 'CM'
+
+          if (txResult.status === 'free_plan') {
             return NextResponse.json(
               {
                 error: "L'assistant IA n'est pas disponible pour le plan gratuit.",
@@ -296,17 +321,13 @@ export async function POST(request: NextRequest) {
             )
           }
 
-          // Vérification et reset si nouveau jour (Lazy Reset)
-          const currentDailyUsed = await ensureDailyReset(userRef, data)
-
-          if (currentDailyUsed >= dailyLimit) {
+          if (txResult.status === 'quota_exceeded') {
             const quotaMessage = `Quota journalier épuisé (${dailyLimit} crédits). Votre compteur sera réinitialisé demain.`
             return NextResponse.json(
               { error: quotaMessage, message: quotaMessage },
               { status: 429 }
             )
           }
-          await userRef.update({ dailyUsed: currentDailyUsed + 1 })
 
           userContext = {
             sector: data.sector ?? data.industry ?? data.activite ?? null,
