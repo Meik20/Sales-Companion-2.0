@@ -142,6 +142,9 @@ try {
 
   for (const file of files) {
     if (file.endsWith('firebase-admin.ts')) continue
+    // Les tests emulator instancient leur propre app Admin SDK ciblant l'émulateur —
+    // ils sont exemptés du check d'import statique (code applicatif uniquement).
+    if (file.includes(`${path.sep}emulator${path.sep}`)) continue
     const content = fs.readFileSync(file, 'utf8')
     if (
       content.includes("from 'firebase-admin/firestore'") &&

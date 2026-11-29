@@ -15,6 +15,7 @@ export default defineConfig({
     testTimeout: 15000,
     hookTimeout: 15000,
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+    exclude: ['src/**/*.emulator.test.ts'],
     setupFiles: ['src/test/setup.ts']
   }
 })

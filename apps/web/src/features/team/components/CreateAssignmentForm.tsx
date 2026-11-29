@@ -1,23 +1,16 @@
-﻿'use client'
+'use client'
 
-import { FormField } from '@/components/forms/FormField'
 import { Button } from '@/components/ui/Button'
 import { SectionCard } from './SectionCard'
 import { useCreateAssignmentForm } from '../hooks/useCreateAssignmentForm'
 import type { Prospect } from '@/features/imports/components/ManagerProspectsList'
 import { useTranslation } from '@/providers/I18nProvider'
 import {
-  Users,
-  Building2,
   UserPlus,
   CheckCircle2,
-  AlertCircle,
   ChevronDown,
-  ListFilter,
-  Trash2,
   Building,
   MapPin,
-  Search,
   Clock
 } from 'lucide-react'
 
@@ -26,17 +19,6 @@ type Props = {
   selectedProspects?: Prospect[]
   /** Called after all assignments have been created */
   onAssigned?: () => void
-}
-
-type PipelineItem = {
-  id: string
-  companyName: string
-  status: string
-  assignedTo?: string | null
-  memberName?: string | null
-  userId?: string | null
-  managerUid?: string | null
-  sourceProspectId?: string | null
 }
 
 const SELECT_STYLE: React.CSSProperties = {

@@ -1,5 +1,3 @@
-import type { CountryCode } from '@sales-companion/shared'
-
 export interface UserAccessProfile {
   role?: string | null
   plan?: string | null

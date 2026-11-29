@@ -3,7 +3,6 @@
 import { AppShell } from '@/components/layout/AppShell'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { LoadingState, ErrorState } from '@/components/feedback/index'
-import { AdminStatsCards } from '@/features/admin/components/AdminStatsCards'
 import { useAdminStats } from '@/features/admin/hooks/useAdminStats'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useTranslation } from '@/providers/I18nProvider'
@@ -14,10 +13,7 @@ import {
   Search,
   TrendingUp,
   Activity,
-  BarChart3,
   PieChart,
-  Clock,
-  ArrowUpRight,
   UserPlus,
   Globe
 } from 'lucide-react'

@@ -6,9 +6,7 @@ import { useProspectingCountry } from '@/hooks/useProspectingCountry'
 import { useTranslation } from '@/providers/I18nProvider'
 import {
   COUNTRY_FRENCH_IN,
-  COUNTRY_FRENCH_MARKET_ADJECTIVE,
-  getCountryName,
-  type CountryCode
+  COUNTRY_FRENCH_MARKET_ADJECTIVE
 } from '@sales-companion/shared'
 import { Loader2, RotateCcw, Bot, Zap } from 'lucide-react'
 import {
@@ -34,9 +32,8 @@ interface Message {
 
 export default function AIAssistantPage() {
   const { user } = useCurrentUser()
-  const { lang, t } = useTranslation()
+  const { lang } = useTranslation()
   const countryCode = useProspectingCountry()
-  const countryName = getCountryName(countryCode, lang)
   const countryIn = COUNTRY_FRENCH_IN[countryCode] || 'au Cameroun'
   const countryAdjective = COUNTRY_FRENCH_MARKET_ADJECTIVE[countryCode] || 'camerounais'
   const [messages, setMessages] = useState<Message[]>([])

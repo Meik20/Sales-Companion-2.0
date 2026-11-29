@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { renderHook, waitFor } from '@testing-library/react'
+import { renderHook } from '@testing-library/react'
 import { useCurrentUser } from '../useCurrentUser'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 

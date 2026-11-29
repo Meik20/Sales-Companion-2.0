@@ -36,10 +36,19 @@ jobs:
         run: npm run typecheck
 
       - name: ESLint Check
-        run: npm run lint -- --max-warnings 240
+        run: npm run lint -- --max-warnings 190
 
       - name: Unit Tests
         run: npm run test:web
+
+      - name: Setup Java 21 for Firebase Emulators
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Firestore Rules & Concurrency Emulator Tests
+        run: npx --yes firebase-tools emulators:exec --only firestore,auth "npm --workspace apps/web run test:emulator"
 
       - name: Build Web Application
         run: npm run build:web

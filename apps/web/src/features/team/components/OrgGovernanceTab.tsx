@@ -19,7 +19,6 @@ import {
   Check,
   Building2,
   ArrowRightLeft,
-  AlertCircle,
   Users2,
   Crown,
   Link2,
@@ -30,8 +29,6 @@ import {
   MapPin,
   Phone,
   Briefcase,
-  Calendar,
-  Filter,
   RefreshCw,
   Clock,
   ChevronDown

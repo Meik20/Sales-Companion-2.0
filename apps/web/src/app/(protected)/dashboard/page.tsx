@@ -15,7 +15,6 @@ import { useTranslation } from '@/providers/I18nProvider'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useRef, useMemo } from 'react'
 import {
-  Crown,
   Users2,
   TrendingUp,
   Filter,
@@ -23,13 +22,10 @@ import {
   BarChart3,
   Trophy,
   Clock,
-  Building2,
   RefreshCw,
   Medal,
   Download,
   Target,
-  Banknote,
-  ArrowUpRight,
   ChevronDown,
   FileSpreadsheet,
   FileText,

@@ -119,10 +119,30 @@ function isSensitiveEndpoint(pathname: string): boolean {
   return SENSITIVE_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix))
 }
 
+const redisDegradationMetrics = {
+  fallbackCount: 0,
+  lastFallbackAt: 0
+}
+
+function recordRedisDegradation(reason: string, key: string, sensitive: boolean): void {
+  redisDegradationMetrics.fallbackCount += 1
+  redisDegradationMetrics.lastFallbackAt = Date.now()
+  console.warn(
+    JSON.stringify({
+      event: 'ratelimit_redis_fallback',
+      reason,
+      keyScope: key.includes(':search') ? 'search' : 'api',
+      sensitive,
+      fallbackCount: redisDegradationMetrics.fallbackCount,
+      timestamp: new Date().toISOString()
+    })
+  )
+}
+
 /**
- * Distributed rate limiter via Upstash Redis REST API (Vercel Edge compatible).
+ * Distributed sliding-window rate limiter via Upstash Redis REST API (ZSET, Vercel Edge compatible).
  * Falls back to in-memory `ipStore` in local development or when Redis env vars are absent.
- * On sensitive endpoints, applies a stricter fallback limit if Redis fails.
+ * On sensitive endpoints, applies a stricter fallback limit and emits structured degradation telemetry.
  */
 async function checkRateLimit(
   key: string,
@@ -137,8 +157,10 @@ async function checkRateLimit(
     return checkInMemoryRateLimit(key, limit, windowMs)
   }
 
-  const windowSec = Math.max(1, Math.ceil(windowMs / 1000))
-  const redisKey = `rl:${key}:${Math.floor(Date.now() / windowMs)}`
+  const now = Date.now()
+  const windowStart = now - windowMs
+  const redisKey = `rl:sw:${key}`
+  const member = `${now}:${Math.random().toString(36).slice(2, 10)}`
   const fallbackLimit = sensitive ? Math.max(5, Math.floor(limit / 3)) : limit
 
   try {
@@ -149,24 +171,23 @@ async function checkRateLimit(
         'Content-Type': 'application/json'
       },
       body: JSON.stringify([
-        ['INCR', redisKey],
-        ['EXPIRE', redisKey, windowSec, 'NX']
+        ['ZREMRANGEBYSCORE', redisKey, 0, windowStart],
+        ['ZADD', redisKey, now, member],
+        ['ZCARD', redisKey],
+        ['PEXPIRE', redisKey, windowMs]
       ])
     })
 
     if (!res.ok) {
-      console.warn('[proxy/ratelimit] Redis non-OK response, using fallback limiter:', res.status)
+      recordRedisDegradation(`http_${res.status}`, key, sensitive)
       return checkInMemoryRateLimit(key, fallbackLimit, windowMs)
     }
 
     const data = (await res.json()) as Array<{ result?: number }>
-    const count = Number(data?.[0]?.result ?? 1)
+    const count = Number(data?.[2]?.result ?? 1)
     return count <= limit
   } catch (err) {
-    console.warn(
-      '[proxy/ratelimit] Redis unreachable, using fallback limiter:',
-      err instanceof Error ? err.message : 'unknown'
-    )
+    recordRedisDegradation(err instanceof Error ? err.message : 'unknown', key, sensitive)
     return checkInMemoryRateLimit(key, fallbackLimit, windowMs)
   }
 }

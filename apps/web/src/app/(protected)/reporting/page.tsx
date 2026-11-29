@@ -31,7 +31,7 @@ export default function ReportingPage() {
   }, [isSeniorManager, isExecutive, router])
 
   const [selectedPeriod, setSelectedPeriod] = useState<string>('')
-  const { data, isLoading, isError, error, refetch, isFetching } = useReportingData(selectedPeriod || undefined)
+  const { data, isLoading, isError, refetch, isFetching } = useReportingData(selectedPeriod || undefined)
 
   if (isSeniorManager || isExecutive) {
     return (

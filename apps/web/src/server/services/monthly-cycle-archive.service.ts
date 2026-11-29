@@ -5,7 +5,7 @@
 
 import type { Firestore } from 'firebase-admin/firestore'
 import { Timestamp } from 'firebase-admin/firestore'
-import { archivePipelineDealAtomically, archiveLostDealAtomically } from '../../lib/clients-sync'
+import { archivePipelineDealAtomically } from '../../lib/clients-sync'
 import { isEligibleForAutoArchive, getMaxEligibleConcludedDate, isTargetPeriodExpired } from '../../lib/monthly-cycle'
 
 export interface ArchiveCycleCursors {

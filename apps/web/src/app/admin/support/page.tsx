@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useState, useEffect, useRef } from 'react'
 import { AppShell } from '@/components/layout/AppShell'
@@ -14,7 +14,6 @@ import {
   doc,
   updateDoc,
   deleteDoc,
-  addDoc,
   serverTimestamp,
   Timestamp,
   onSnapshot

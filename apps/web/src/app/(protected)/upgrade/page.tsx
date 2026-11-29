@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useState, useEffect, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -109,7 +109,7 @@ const PLANS = [
 export default function UpgradePage() {
   const { user, loading: userLoading } = useCurrentUser()
   const { pushToast } = useToast()
-  const { t, lang } = useTranslation()
+  const { lang } = useTranslation()
   const router = useRouter()
   const searchParams = useSearchParams()
   const prevPlanRef = useRef<string | null>(null)

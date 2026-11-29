@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
@@ -11,18 +11,13 @@ import {
   Building2,
   Phone,
   Mail,
-  MapPin,
   Calendar,
   DollarSign,
   TrendingUp,
   Download,
-  Filter,
   UserCheck,
-  Briefcase,
-  ExternalLink,
   ChevronRight,
-  X,
-  AlertCircle
+  X
 } from 'lucide-react'
 import type { ClientDoc } from '@sales-companion/shared'
 

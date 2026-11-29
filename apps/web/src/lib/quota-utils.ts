@@ -1,4 +1,3 @@
-import { adminDb } from './firebase-admin'
 import { DocumentReference } from 'firebase-admin/firestore'
 
 /**

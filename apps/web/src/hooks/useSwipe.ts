@@ -2,8 +2,6 @@
 
 import { useEffect, useRef } from 'react'
 
-type SwipeDirection = 'left' | 'right' | 'up' | 'down'
-
 interface UseSwipeOptions {
   onSwipeLeft?: () => void
   onSwipeRight?: () => void

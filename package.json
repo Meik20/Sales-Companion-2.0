@@ -21,6 +21,7 @@
     "format": "prettier . --write",
     "format:check": "prettier . --check",
     "test:web": "npm --workspace apps/web run test",
+    "test:emulator": "firebase emulators:exec --only firestore,auth \"npm --workspace apps/web run test:emulator\"",
     "test:e2e": "npm --workspace apps/web run test:e2e",
     "theme:lint": "designmd lint THEME.md",
     "theme:export": "designmd export --format tailwind THEME.md > tailwind.theme.json"

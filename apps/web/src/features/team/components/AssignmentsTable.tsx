@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -8,15 +8,9 @@ import { SectionCard } from './SectionCard'
 import { useTranslation } from '@/providers/I18nProvider'
 import {
   Wrench,
-  CheckCircle2,
-  AlertCircle,
   User,
   Building2,
   Calendar,
-  MapPin,
-  ArrowRight,
-  ShieldCheck,
-  History,
   Clock
 } from 'lucide-react'
 import { DeadlineBadge } from '@/components/ui/DeadlineBadge'
