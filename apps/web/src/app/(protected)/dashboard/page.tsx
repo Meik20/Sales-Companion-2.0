@@ -35,7 +35,7 @@ import {
 import { useExportTeamPerformance } from '@/features/pipeline/hooks/useExportTeamPerformance'
 import { formatCompactAmount } from '@/lib/formatters'
 import { useProspectingCountryDetails } from '@/hooks/useProspectingCountry'
-import { getMonthPeriodLabel } from '@/lib/monthly-cycle'
+import { getMonthPeriodLabel, getOrgMonthPeriod } from '@/lib/monthly-cycle'
 import { exportDashboardPdf } from '@/features/pipeline/utils/exportDashboardPdf'
 
 // ── KPI Card ────────────────────────────────────────────────────────────────
@@ -386,7 +386,7 @@ export default function DashboardPage() {
   const data = orgReportQuery.data
 
   const activePeriodKey =
-    selectedPeriod || data?.monthlyCycle?.currentPeriod?.key || new Date().toISOString().slice(0, 7)
+    selectedPeriod || data?.monthlyCycle?.currentPeriod?.key || getOrgMonthPeriod(user?.country)
 
   const handleExportPdf = () => {
     if (!data) return
@@ -768,7 +768,7 @@ export default function DashboardPage() {
                 >
                   {(data?.monthlyCycle?.availablePeriods || []).map((p) => (
                     <option key={p.key} value={p.key} style={{ background: '#ffffff', color: '#0f172a' }}>
-                      {lang === 'en' ? p.labelEn : p.labelFr} {p.key === new Date().toISOString().slice(0, 7) ? (lang === 'en' ? '(Current)' : '(En cours)') : ''}
+                      {lang === 'en' ? p.labelEn : p.labelFr} {p.key === getOrgMonthPeriod(user?.country) ? (lang === 'en' ? '(Current)' : '(En cours)') : ''}
                     </option>
                   ))}
                 </select>

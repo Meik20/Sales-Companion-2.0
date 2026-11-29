@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useState, useRef, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
@@ -7,7 +7,7 @@ import { useTranslation } from '@/providers/I18nProvider'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useProspectingCountryDetails } from '@/hooks/useProspectingCountry'
 import { exportTeamDashboardPdf } from '../utils/exportTeamDashboardPdf'
-import { getMonthPeriodLabel } from '@/lib/monthly-cycle'
+import { getMonthPeriodLabel, getOrgMonthPeriod } from '@/lib/monthly-cycle'
 import {
   Target,
   Handshake,
@@ -2241,7 +2241,7 @@ export function ReportingDashboard({
     }
   }, [exportMenuOpen])
 
-  const activePeriodKey = selectedPeriod || data.monthlyCycle?.currentPeriod?.key || new Date().toISOString().slice(0, 7)
+  const activePeriodKey = selectedPeriod || data.monthlyCycle?.currentPeriod?.key || getOrgMonthPeriod(user?.country)
 
   const handleExportPdf = () => {
     setExportMenuOpen(false)
@@ -2593,7 +2593,7 @@ export function ReportingDashboard({
                 >
                   {(data.monthlyCycle?.availablePeriods || []).map((p) => (
                     <option key={p.key} value={p.key} style={{ background: '#ffffff', color: '#0f172a' }}>
-                      {lang === 'en' ? p.labelEn : p.labelFr} {p.key === new Date().toISOString().slice(0, 7) ? (lang === 'en' ? '(Current)' : '(En cours)') : ''}
+                      {lang === 'en' ? p.labelEn : p.labelFr} {p.key === getOrgMonthPeriod(user?.country) ? (lang === 'en' ? '(Current)' : '(En cours)') : ''}
                     </option>
                   ))}
                 </select>

@@ -20,7 +20,7 @@ import { useArchiveLeads } from '@/features/pipeline/hooks/useArchivePipeline'
 import { ArchivesDrawer } from '@/features/pipeline/components/ArchivesDrawer'
 import { FieldVisitsDrawer } from '@/features/pipeline/components/FieldVisitsDrawer'
 import { useTransferConcludedDeals } from '@/features/pipeline/hooks/useTransferConcludedDeals'
-import { isPendingMigrationDeal } from '@/lib/monthly-cycle'
+import { isPendingMigrationDeal, getOrgMonthPeriod } from '@/lib/monthly-cycle'
 import {
   Building2,
   MapPin,
@@ -769,8 +769,8 @@ function TargetsButton({ members }: { members?: Member[] }) {
   const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([])
   const [dropdownOpen, setDropdownOpen] = useState(false)
 
-  // Période mois courant par défaut (format YYYY-MM)
-  const currentMonth = new Date().toISOString().slice(0, 7) // ex: "2026-11"
+  // Période mois courant par défaut dans le fuseau de l'organisation (format YYYY-MM)
+  const currentMonth = getOrgMonthPeriod() // ex: "2026-11"
   const [period, setPeriod] = useState(currentMonth)
   const [targetVolume, setTargetVolume] = useState('')
   const [targetValue, setTargetValue] = useState('')

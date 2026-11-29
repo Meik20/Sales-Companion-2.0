@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server'
+import { logger } from '@/lib/logger'
 
 interface RateLimitStore {
   timestamps: number[]
@@ -176,8 +177,16 @@ export async function checkRateLimit(
     return redisResult
   }
 
-  // Fallback to in-memory store
-  return checkMemoryRateLimit(key, options)
+  // Fallback en mémoire avec télémétrie structurée et durcissement en production
+  const isProd = process.env.NODE_ENV === 'production'
+  logger.warn('ratelimit_redis_fallback', {
+    scope: 'ip',
+    env: process.env.NODE_ENV || 'development'
+  })
+  const fallbackOptions = isProd
+    ? { ...options, limit: Math.max(3, Math.floor(options.limit / 3)) }
+    : options
+  return checkMemoryRateLimit(key, fallbackOptions)
 }
 
 /**
@@ -194,6 +203,14 @@ export async function checkRateLimitByUser(
     return redisResult
   }
 
-  // Fallback to in-memory store
-  return checkMemoryRateLimit(key, options)
+  // Fallback en mémoire avec télémétrie structurée et durcissement en production
+  const isProd = process.env.NODE_ENV === 'production'
+  logger.warn('ratelimit_redis_fallback', {
+    scope: 'user',
+    env: process.env.NODE_ENV || 'development'
+  })
+  const fallbackOptions = isProd
+    ? { ...options, limit: Math.max(3, Math.floor(options.limit / 3)) }
+    : options
+  return checkMemoryRateLimit(key, fallbackOptions)
 }

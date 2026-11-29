@@ -717,29 +717,22 @@ try {
   errors.push("Erreur lors du contrôle de blocage pré-modification : " + e.message)
 }
 
-// 18. Garde-fou structurel post-audit : zéro fallback UID, zéro mois UTC, zéro translucidité sur UI critique
+// 18. Garde-fou structurel global : scan complet de apps/web/src (zéro fallback UID, zéro mois UTC, zéro translucidité UI, CSP prod sans unsafe-eval)
 try {
   const projectRoot = path.resolve(__dirname, '..')
-  const uidFallbackFiles = [
-    'apps/web/src/server/services/pipeline-org.service.ts',
-    'apps/web/src/app/api/reporting/org/route.ts'
-  ]
-  for (const rel of uidFallbackFiles) {
-    const content = fs.readFileSync(path.resolve(projectRoot, rel), 'utf8')
-    if (/name\s*:[^\n]*\|\|\s*d\.id\s*(?:,|$)/m.test(content)) {
-      errors.push(`❌ RÈGLE 13 VIOLÉE : Fallback d'UID brut ("|| d.id") détecté sur un champ name dans ${rel}.`)
-    }
-  }
+  const allSrcFiles = walkSync(path.resolve(projectRoot, 'apps/web/src')).filter(
+    (f) => !f.includes(`${path.sep}__tests__${path.sep}`) && !f.includes(`${path.sep}emulator${path.sep}`)
+  )
 
-  const utcMonthFiles = [
-    'apps/web/src/app/api/reporting/org/route.ts',
-    'apps/web/src/app/api/reporting/route.ts',
-    'apps/web/src/app/api/pipeline/stats/route.ts',
-    'apps/web/src/app/api/team/targets/route.ts'
-  ]
-  for (const rel of utcMonthFiles) {
-    const content = fs.readFileSync(path.resolve(projectRoot, rel), 'utf8')
-    if (content.includes('new Date().toISOString().slice(0, 7)')) {
+  for (const file of allSrcFiles) {
+    const rel = path.relative(projectRoot, file)
+    const content = fs.readFileSync(file, 'utf8')
+
+    if (/name\s*:[^\n]*\|\|\s*(?:d|doc)\.id\s*(?:,|$)/m.test(content)) {
+      errors.push(`❌ RÈGLE 13 VIOLÉE : Fallback d'UID brut ("|| d.id / doc.id") détecté sur un champ name dans ${rel}.`)
+    }
+
+    if (!file.endsWith('monthly-cycle.ts') && content.includes('new Date().toISOString().slice(0, 7)')) {
       errors.push(`❌ RÈGLE 16 VIOLÉE : Calcul mensuel UTC ("new Date().toISOString().slice(0, 7)") détecté dans ${rel}. Utiliser getOrgMonthPeriod().`)
     }
   }
@@ -757,11 +750,16 @@ try {
     }
   }
 
-  if (!errors.some((e) => e.includes('RÈGLE 13') || e.includes('RÈGLE 16') || e.includes('RÈGLE 8'))) {
-    console.log('✅ Garde-fous structurels post-audit conformes (R13 zéro UID, R16 fuseau org, R8 opacité UI 100%)')
+  const nextConfigContent = fs.readFileSync(path.resolve(projectRoot, 'apps/web/next.config.ts'), 'utf8')
+  if (/script-src[^`]*'unsafe-eval'/.test(nextConfigContent)) {
+    errors.push("❌ SÉCURITÉ CSP : 'unsafe-eval' ne doit jamais être inclus sans condition NODE_ENV dans script-src de apps/web/next.config.ts.")
+  }
+
+  if (!errors.some((e) => e.includes('RÈGLE 13') || e.includes('RÈGLE 16') || e.includes('RÈGLE 8') || e.includes('SÉCURITÉ CSP'))) {
+    console.log(`✅ Garde-fous structurels globaux conformes (${allSrcFiles.length} fichiers scannés : R13 zéro UID, R16 fuseau org, R8 opacité UI, CSP prod)`)
   }
 } catch (e) {
-  errors.push('Erreur lors du contrôle structurel post-audit : ' + e.message)
+  errors.push('Erreur lors du contrôle structurel global : ' + e.message)
 }
 
 // Affichage du bilan

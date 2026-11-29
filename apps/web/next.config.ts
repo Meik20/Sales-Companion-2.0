@@ -2,6 +2,9 @@ import type { NextConfig } from 'next'
 import path from 'path'
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://salescompanion2-0.com'
+const IS_PROD = process.env.NODE_ENV === 'production'
+// 'unsafe-eval' est uniquement autorisé en développement (HMR webpack). Interdit en production.
+const SCRIPT_EVAL_DIRECTIVE = IS_PROD ? '' : " 'unsafe-eval'"
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -47,7 +50,7 @@ const nextConfig: NextConfig = {
             key: 'Content-Security-Policy',
             value: [
               `default-src 'self'`,
-              `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://maps.googleapis.com https://apis.google.com https://www.googleadservices.com https://googleads.g.doubleclick.net`,
+              `script-src 'self' 'unsafe-inline'${SCRIPT_EVAL_DIRECTIVE} https://www.googletagmanager.com https://www.google-analytics.com https://maps.googleapis.com https://apis.google.com https://www.googleadservices.com https://googleads.g.doubleclick.net`,
               `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`,
               `font-src 'self' https://fonts.gstatic.com`,
               `img-src 'self' data: blob: https://maps.googleapis.com https://maps.gstatic.com https://api.qrserver.com https://www.google-analytics.com https://www.googletagmanager.com https://*.google.com https://*.google.cm https://*.googleadservices.com https://*.doubleclick.net`,

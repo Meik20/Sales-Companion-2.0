@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import { hasActivePaidManagerAccess } from '@/lib/manager-access'
+import { getOrgMonthPeriod } from '@/lib/monthly-cycle'
 import {
   resolveCallerSegmentAccess,
   resolveScopedOrgManagers,
@@ -519,7 +520,7 @@ export async function GET(request: NextRequest) {
 
         if (!membersMap.has(doc.id)) {
           membersMap.set(doc.id, {
-            name: d.name || d.email || doc.id,
+            name: d.name || d.email || 'Commercial',
             accessId: isValidAccessId(d.accessId) ? d.accessId : ''
           })
         }
@@ -667,7 +668,7 @@ export async function GET(request: NextRequest) {
       ? rawFrom.slice(0, 7)
       : rawTo
         ? rawTo.slice(0, 7)
-        : new Date().toISOString().slice(0, 7)
+        : getOrgMonthPeriod(callerData?.country || null)
 
     const targetsMap = new Map<string, MemberTarget>()
     for (const chunk of chunkArray(orgManagerUids, 30)) {

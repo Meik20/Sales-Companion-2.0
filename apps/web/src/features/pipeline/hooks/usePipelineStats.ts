@@ -6,6 +6,7 @@ import { firestore } from '@/services/firebase/client'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { getDocsWithOfflineFallback } from '@/lib/firestore-offline'
 import { calculatePipelineStats } from '@/lib/pipeline-metrics'
+import { getOrgMonthPeriod } from '@/lib/monthly-cycle'
 import { usePipelineRealtimeSync } from './usePipelineRealtimeSync'
 
 export type PipelineStats = {
@@ -48,7 +49,7 @@ export function usePipelineStats() {
       // ── Senior Manager & Direction : statistiques consolidées de l'organisation ──────────
       if (hasOrgAccess) {
         const token = await user.getIdToken()
-        const currentPeriod = new Date().toISOString().slice(0, 7)
+        const currentPeriod = getOrgMonthPeriod(user.country)
         const res = await fetch(`/api/pipeline/org?period=${currentPeriod}`, {
           headers: { Authorization: `Bearer ${token}` }
         })
@@ -88,7 +89,7 @@ export function usePipelineStats() {
       if (user.role === 'manager' && !isSeniorManager) {
         try {
           const token = await user.getIdToken()
-          const currentPeriod = new Date().toISOString().slice(0, 7)
+          const currentPeriod = getOrgMonthPeriod(user.country)
           const res = await fetch(`/api/pipeline/stats?period=${currentPeriod}`, {
             headers: { Authorization: `Bearer ${token}` }
           })
@@ -162,7 +163,7 @@ export function usePipelineStats() {
         }
       }
 
-      const currentPeriod = new Date().toISOString().slice(0, 7)
+      const currentPeriod = getOrgMonthPeriod(user.country)
       const [pYear, pMonth] = currentPeriod.split('-').map(Number)
       const periodBounds = pYear && pMonth ? {
         start: new Date(pYear, pMonth - 1, 1, 0, 0, 0, 0),
