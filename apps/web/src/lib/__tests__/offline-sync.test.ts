@@ -169,4 +169,42 @@ describe('Offline Mutation Queue (offline-sync.ts)', () => {
     expect(getQueuedMutations()).toHaveLength(1)
     expect(getFailedMutations()).toHaveLength(0)
   })
+
+  it('gère un stockage saturé (QuotaExceededError) sans planter et isole les conflits 409 en DLQ', async () => {
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('QuotaExceededError', 'QuotaExceededError')
+    })
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    const queued = enqueueOfflineMutation({
+      type: 'add_activity',
+      endpoint: '/api/pipeline/deal-1/activities',
+      method: 'POST',
+      payload: { summary: 'Storage full' },
+      description: 'Storage full'
+    })
+    expect(queued.mutationId).toMatch(/^mut_/)
+    expect(warnSpy).toHaveBeenCalled()
+
+    setItemSpy.mockRestore()
+
+    const conflictItem = enqueueOfflineMutation({
+      type: 'add_activity',
+      endpoint: '/api/pipeline/deal-1/activities',
+      method: 'POST',
+      payload: { summary: 'Conflit distant' },
+      description: 'Conflit 409'
+    })
+
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 409,
+      json: async () => ({ message: 'Conflit de version' })
+    })
+
+    const result = await processOfflineQueue('fake-token')
+    expect(result.movedToFailed).toBe(1)
+    const failed = getFailedMutations()
+    expect(failed.some((f) => f.id === conflictItem.id && f.lastStatus === 409)).toBe(true)
+  })
 })

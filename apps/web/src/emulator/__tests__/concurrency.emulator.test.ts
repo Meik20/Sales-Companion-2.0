@@ -133,4 +133,89 @@ describe('Firestore Transactional Concurrency (Emulator)', () => {
       .get()
     expect(clientsSnap.size).toBe(1)
   })
+
+  it('prevents concurrent double-activation of the same team_accesses link', async () => {
+    const accessRef = db.collection('team_accesses').doc('acc-conc-1')
+    await accessRef.set({
+      managerUid: 'tm-1',
+      role: 'member',
+      activated: false,
+      firebaseUid: null
+    })
+
+    const activateLink = (uid: string) =>
+      db.runTransaction(async (tx) => {
+        const snap = await tx.get(accessRef)
+        const data = snap.data()
+        if (!data || data.activated) {
+          throw new Error('ALREADY_ACTIVATED')
+        }
+        tx.update(accessRef, { activated: true, firebaseUid: uid })
+        return uid
+      })
+
+    const results = await Promise.allSettled([activateLink('rep-1'), activateLink('rep-2')])
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+    expect(results.filter((r) => r.status === 'rejected')).toHaveLength(1)
+  })
+
+  it('enforces strict daily AI quota cap under 5 concurrent requests', async () => {
+    const userRef = db.collection('users').doc('ai-user-1')
+    const dailyLimit = 10
+    await userRef.set({ uid: 'ai-user-1', plan: 'pro', dailyUsed: 9, dailyLimit })
+
+    const consumeAiCredit = () =>
+      db.runTransaction(async (tx) => {
+        const snap = await tx.get(userRef)
+        const current = Number(snap.data()?.dailyUsed ?? 0)
+        if (current >= dailyLimit) {
+          throw new Error('QUOTA_EXCEEDED')
+        }
+        tx.update(userRef, { dailyUsed: current + 1 })
+        return current + 1
+      })
+
+    const results = await Promise.allSettled([
+      consumeAiCredit(),
+      consumeAiCredit(),
+      consumeAiCredit(),
+      consumeAiCredit(),
+      consumeAiCredit()
+    ])
+
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+    expect(results.filter((r) => r.status === 'rejected')).toHaveLength(4)
+
+    const finalSnap = await userRef.get()
+    expect(finalSnap.data()?.dailyUsed).toBe(10)
+  })
+
+  it('prevents concurrent double-promotion of the same team member', async () => {
+    const memberRef = db.collection('users').doc('member-conc-1')
+    await memberRef.set({
+      uid: 'member-conc-1',
+      role: 'member',
+      orgRole: null,
+      managerUid: 'tm-1'
+    })
+
+    const promoteMember = (smUid: string) =>
+      db.runTransaction(async (tx) => {
+        const snap = await tx.get(memberRef)
+        const data = snap.data()
+        if (!data || data.role === 'manager') {
+          throw new Error('ALREADY_PROMOTED')
+        }
+        tx.update(memberRef, {
+          role: 'manager',
+          orgRole: 'team_manager',
+          seniorManagerUid: smUid
+        })
+        return smUid
+      })
+
+    const results = await Promise.allSettled([promoteMember('sm-1'), promoteMember('sm-2')])
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+    expect(results.filter((r) => r.status === 'rejected')).toHaveLength(1)
+  })
 })

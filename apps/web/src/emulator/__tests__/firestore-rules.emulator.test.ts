@@ -195,5 +195,142 @@ describe('Firestore Security Rules (Emulator)', () => {
     await assertSucceeds(getDoc(doc(supADb, 'pipeline', 'deal-a-conclue')))
     await assertFails(getDoc(doc(supADb, 'pipeline', 'deal-a-prosp')))
     await assertFails(getDoc(doc(supADb, 'pipeline', 'deal-b-conclue')))
+
+    // Support agent A CANNOT create, update, or delete pipeline documents
+    await assertFails(
+      setDoc(doc(supADb, 'pipeline', 'deal-sup-new'), {
+        userId: 'sup-a',
+        managerUid: 'tm-a',
+        status: 'prospection'
+      })
+    )
+    await assertFails(updateDoc(doc(supADb, 'pipeline', 'deal-a-conclue'), { status: 'perdue' }))
+    await assertFails(deleteDoc(doc(supADb, 'pipeline', 'deal-a-conclue')))
+  })
+
+  it('enforces team_accesses isolation and blocks privilege escalation or client-side activation', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const adminDb = ctx.firestore()
+      await setDoc(doc(adminDb, 'users', 'tm-1'), {
+        uid: 'tm-1',
+        role: 'manager',
+        orgRole: 'team_manager',
+        orgCode: 'SC-CM-ORG1',
+        plan: 'pro',
+        active: true,
+        subscriptionExpired: false
+      })
+      await setDoc(doc(adminDb, 'users', 'tm-2'), {
+        uid: 'tm-2',
+        role: 'manager',
+        orgRole: 'team_manager',
+        orgCode: 'SC-CM-ORG2',
+        plan: 'pro',
+        active: true,
+        subscriptionExpired: false
+      })
+      await setDoc(doc(adminDb, 'users', 'rep-1'), {
+        uid: 'rep-1',
+        role: 'member',
+        managerUid: 'tm-1',
+        orgCode: 'SC-CM-ORG1',
+        active: true
+      })
+      await setDoc(doc(adminDb, 'team_accesses', 'acc-tm1'), {
+        managerUid: 'tm-1',
+        role: 'member',
+        activated: false
+      })
+    })
+
+    const tm1Db = testEnv.authenticatedContext('tm-1').firestore()
+    const tm2Db = testEnv.authenticatedContext('tm-2').firestore()
+    const rep1Db = testEnv.authenticatedContext('rep-1').firestore()
+
+    // TM 1 can read own team_accesses, TM 2 and Rep 1 CANNOT
+    await assertSucceeds(getDoc(doc(tm1Db, 'team_accesses', 'acc-tm1')))
+    await assertFails(getDoc(doc(tm2Db, 'team_accesses', 'acc-tm1')))
+    await assertFails(getDoc(doc(rep1Db, 'team_accesses', 'acc-tm1')))
+
+    // TM 1 CANNOT create an admin access or pre-activated access
+    await assertFails(
+      setDoc(doc(tm1Db, 'team_accesses', 'acc-admin'), {
+        managerUid: 'tm-1',
+        role: 'admin'
+      })
+    )
+    await assertFails(
+      setDoc(doc(tm1Db, 'team_accesses', 'acc-preact'), {
+        managerUid: 'tm-1',
+        role: 'member',
+        activated: true
+      })
+    )
+
+    // TM 1 CANNOT mutate activated/firebaseUid fields directly
+    await assertFails(updateDoc(doc(tm1Db, 'team_accesses', 'acc-tm1'), { activated: true }))
+    await assertFails(updateDoc(doc(tm1Db, 'team_accesses', 'acc-tm1'), { firebaseUid: 'hacked' }))
+
+    // Member profile update is locked on users/{uid}
+    await assertFails(updateDoc(doc(rep1Db, 'users', 'rep-1'), { name: 'Hacked Name' }))
+  })
+
+  it('prevents cross-org reads on clients and crm_clients and protects pipeline ownership invariants', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const adminDb = ctx.firestore()
+      await setDoc(doc(adminDb, 'users', 'tm-org1'), {
+        uid: 'tm-org1',
+        role: 'manager',
+        orgRole: 'team_manager',
+        orgCode: 'SC-CM-O1',
+        plan: 'pro',
+        active: true
+      })
+      await setDoc(doc(adminDb, 'users', 'tm-org2'), {
+        uid: 'tm-org2',
+        role: 'manager',
+        orgRole: 'team_manager',
+        orgCode: 'SC-CM-O2',
+        plan: 'pro',
+        active: true
+      })
+      await setDoc(doc(adminDb, 'users', 'rep-org1'), {
+        uid: 'rep-org1',
+        role: 'member',
+        managerUid: 'tm-org1',
+        orgCode: 'SC-CM-O1',
+        active: true
+      })
+      await setDoc(doc(adminDb, 'clients', 'cl-org1'), {
+        managerUid: 'tm-org1',
+        orgCode: 'SC-CM-O1',
+        companyName: 'Client Org 1'
+      })
+      await setDoc(doc(adminDb, 'crm_clients', 'crm-org1'), {
+        managerUid: 'tm-org1',
+        orgCode: 'SC-CM-O1',
+        companyName: 'CRM Org 1'
+      })
+      await setDoc(doc(adminDb, 'pipeline', 'deal-org1'), {
+        userId: 'rep-org1',
+        managerUid: 'tm-org1',
+        orgCode: 'SC-CM-O1',
+        status: 'prospection'
+      })
+    })
+
+    const tm1Db = testEnv.authenticatedContext('tm-org1').firestore()
+    const tm2Db = testEnv.authenticatedContext('tm-org2').firestore()
+    const rep1Db = testEnv.authenticatedContext('rep-org1').firestore()
+
+    // Cross-org reads on clients & crm_clients blocked
+    await assertSucceeds(getDoc(doc(tm1Db, 'clients', 'cl-org1')))
+    await assertFails(getDoc(doc(tm2Db, 'clients', 'cl-org1')))
+    await assertSucceeds(getDoc(doc(tm1Db, 'crm_clients', 'crm-org1')))
+    await assertFails(getDoc(doc(tm2Db, 'crm_clients', 'crm-org1')))
+
+    // Rep cannot hijack managerUid or orgCode on pipeline deal
+    await assertFails(updateDoc(doc(rep1Db, 'pipeline', 'deal-org1'), { managerUid: 'tm-org2' }))
+    await assertFails(updateDoc(doc(rep1Db, 'pipeline', 'deal-org1'), { orgCode: 'SC-CM-O2' }))
   })
 })
