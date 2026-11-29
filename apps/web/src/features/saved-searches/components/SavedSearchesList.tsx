@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/Button'
-import { Badge } from '@/components/ui/index'
-import { Search, History, Trash2, Filter, RotateCcw, Bookmark } from 'lucide-react'
+import { Badge, CardActionsMenu } from '@/components/ui/index'
+import { Search, History, Filter, RotateCcw, Bookmark } from 'lucide-react'
 
 type SavedSearch = {
   id: string
@@ -116,14 +116,10 @@ export function SavedSearchesList({ items, onRestore, onDelete }: Props) {
                 <RotateCcw size={14} style={{ marginRight: 6 }} />
                 Relancer
               </Button>
-              <Button
-                size="sm"
-                variant="danger"
-                onClick={() => onDelete(item.id)}
-                style={{ borderRadius: 10, padding: '8px 12px' }}
-              >
-                <Trash2 size={14} />
-              </Button>
+              <CardActionsMenu
+                onDelete={() => onDelete(item.id)}
+                itemName={item.label}
+              />
             </div>
           </div>
         )

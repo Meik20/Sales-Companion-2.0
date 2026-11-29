@@ -324,6 +324,8 @@ export function PageGrid({ children }: PropsWithChildren) {
 
 export { ConfirmDialog } from './ConfirmDialog'
 export type { ConfirmDialogProps, ConfirmDialogVariant } from './ConfirmDialog'
+export { CardActionsMenu } from './CardActionsMenu'
+export type { CardActionsMenuProps, CardActionItem } from './CardActionsMenu'
 export { DeadlineBadge } from './DeadlineBadge'
 export { ScOpportunityCard } from './ScOpportunityCard'
 export type { ScOpportunityCardProps } from './ScOpportunityCard'

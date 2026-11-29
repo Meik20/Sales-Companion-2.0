@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
@@ -7,6 +7,7 @@ import { CRM_STATUS_CONFIG } from '../types'
 import { CrmStatusBadge } from './CrmStatusBadge'
 import { SupportContactModal } from './SupportContactModal'
 import { EmptyState } from '@/components/feedback'
+import { CardActionsMenu } from '@/components/ui/index'
 import { useTranslation } from '@/providers/I18nProvider'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import {
@@ -14,7 +15,6 @@ import {
   PhoneCall,
   Mail,
   Eye,
-  Trash2,
   Plus,
   Check,
   X,
@@ -400,11 +400,11 @@ export function CrmTable({
                           </button>
                         </div>
                       ) : (
-                        <ActionBtn
-                          icon={<Trash2 size={14} strokeWidth={1.8} />}
-                          label={t('crm.table.delete')}
-                          color="#ef4444"
-                          onClick={() => setConfirmDelete(client.id)}
+                        <CardActionsMenu
+                          onDelete={() => setConfirmDelete(client.id)}
+                          itemName={client.companyName}
+                          deleteLabel={t('crm.table.delete')}
+                          skipBuiltInConfirm
                         />
                       ))}
                   </div>

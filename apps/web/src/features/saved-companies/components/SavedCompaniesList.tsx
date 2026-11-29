@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/Button'
-import { Badge } from '@/components/ui/index'
+import { Badge, CardActionsMenu } from '@/components/ui/index'
 import { SavedCompany } from '../hooks/useSavedCompanies'
-import { Building2, MapPin, Trash2, Briefcase, Hash, ExternalLink } from 'lucide-react'
+import { Building2, MapPin, Briefcase, Hash, ExternalLink } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 
 type Props = {
@@ -118,14 +118,10 @@ export function SavedCompaniesList({ items, onDelete }: Props) {
                 <ExternalLink size={14} style={{ marginRight: 6 }} />
                 Voir
               </Button>
-              <Button
-                size="sm"
-                variant="danger"
-                onClick={() => onDelete(item.id)}
-                style={{ borderRadius: 10, padding: '8px 12px' }}
-              >
-                <Trash2 size={14} />
-              </Button>
+              <CardActionsMenu
+                onDelete={() => onDelete(item.id)}
+                itemName={item.companyName}
+              />
             </div>
           </div>
         )

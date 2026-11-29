@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo, useEffect, useCallback } from 'react'
-import { Badge, ConfirmDialog, DeadlineBadge } from '@/components/ui/index'
+import { Badge, ConfirmDialog, DeadlineBadge, CardActionsMenu } from '@/components/ui/index'
 import { Button } from '@/components/ui/Button'
 import { ProfileFilterDropdown } from '@/components/ui/ProfileFilterDropdown'
 import { useDeletePipelineItem } from '@/features/pipeline/hooks/useDeletePipelineItem'
@@ -39,7 +39,6 @@ import {
   Globe,
   BarChart3,
   Banknote,
-  Trash2,
   ChevronDown,
   Clock,
   CheckCircle2,
@@ -3406,19 +3405,14 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                             </svg>
                           </button>
                         )}
-                        <Button
-                          size="sm"
-                          variant="danger"
-                          loading={deletingId === item.id}
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            setItemToDelete({ id: item.id, name: item.companyName })
-                          }}
-                          style={{ flexShrink: 0, padding: '0 8px', minHeight: 28 }}
-                          title={lang === 'en' ? 'Delete' : 'Supprimer'}
-                        >
-                          <Trash2 size={13} />
-                        </Button>
+                        <CardActionsMenu
+                          onDelete={() => setItemToDelete({ id: item.id, name: item.companyName })}
+                          itemName={item.companyName}
+                          isDeleting={deletingId === item.id}
+                          skipBuiltInConfirm
+                          lang={lang}
+                          deleteLabel={lang === 'en' ? 'Delete' : 'Supprimer'}
+                        />
                       </div>
                     </div>
                   </div>

@@ -1,11 +1,11 @@
-﻿'use client'
+'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useTranslation } from '@/providers/I18nProvider'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useToast } from '@/hooks/useToast'
 import { EmptyState } from '@/components/feedback'
-import { ConfirmDialog } from '@/components/ui/index'
+import { ConfirmDialog, CardActionsMenu } from '@/components/ui/index'
 import { RotateCw, Loader2, Trash2, Check, X, ArrowRightLeft, Users, Clock } from 'lucide-react'
 import { DeadlineBadge } from '@/components/ui/DeadlineBadge'
 import { firestore } from '@/services/firebase/client'
@@ -1595,25 +1595,12 @@ export function ManagerProspectsList({
                           </button>
                         </div>
                       ) : (
-                        <button
-                          onClick={() => setConfirmDeleteId(p.id)}
-                          title={t('team.deleteProspect')}
-                          style={{
-                            width: 28,
-                            height: 28,
-                            borderRadius: 6,
-                            border: 'none',
-                            background: 'rgba(239,68,68,0.08)',
-                            color: '#ef4444',
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            transition: 'all 150ms ease'
-                          }}
-                        >
-                          <Trash2 size={13} strokeWidth={1.8} />
-                        </button>
+                        <CardActionsMenu
+                          onDelete={() => setConfirmDeleteId(p.id)}
+                          itemName={p.name}
+                          deleteLabel={t('team.deleteProspect')}
+                          skipBuiltInConfirm
+                        />
                       )}
                     </td>
                   </tr>

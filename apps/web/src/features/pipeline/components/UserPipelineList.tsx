@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo } from 'react'
-import { Badge, ConfirmDialog } from '@/components/ui/index'
+import { Badge, ConfirmDialog, CardActionsMenu } from '@/components/ui/index'
 import { Button } from '@/components/ui/Button'
 import { useDeletePipelineItem } from '@/features/pipeline/hooks/useDeletePipelineItem'
 import { useUpdatePipelineItem } from '@/features/pipeline/hooks/useUpdatePipelineItem'
@@ -33,7 +33,6 @@ import {
   TrendingUp,
   Banknote,
   Check,
-  Trash2,
   Clock,
   CheckCircle2,
   XCircle,
@@ -1307,19 +1306,14 @@ export function UserPipelineList({ items, onStatusChange, activeStage }: Props) 
                     size={16}
                     style={{ color: 'var(--muted-foreground, #64748b)', opacity: 0.5 }}
                   />
-                  <Button
-                    size="sm"
-                    variant="danger"
-                    loading={deletingId === item.id}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      setItemToDelete({ id: item.id, name: item.companyName })
-                    }}
-                    style={{ padding: '0 8px', minHeight: 30 }}
-                    title={lang === 'en' ? 'Delete' : 'Supprimer'}
-                  >
-                    <Trash2 size={13} />
-                  </Button>
+                  <CardActionsMenu
+                    onDelete={() => setItemToDelete({ id: item.id, name: item.companyName })}
+                    itemName={item.companyName}
+                    isDeleting={deletingId === item.id}
+                    skipBuiltInConfirm
+                    lang={lang}
+                    deleteLabel={lang === 'en' ? 'Delete' : 'Supprimer'}
+                  />
                 </div>
               </div>
             )
