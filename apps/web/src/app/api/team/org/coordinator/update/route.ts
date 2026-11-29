@@ -56,7 +56,7 @@ export async function PATCH(request: NextRequest) {
 
     const isPrimarySeniorManager =
       callerData.isPrimarySeniorManager !== false &&
-      !Boolean(callerData.invitedByUid) &&
+      !callerData.invitedByUid &&
       (!primarySmUid || primarySmUid === callerUid)
 
     if (!isPrimarySeniorManager) {

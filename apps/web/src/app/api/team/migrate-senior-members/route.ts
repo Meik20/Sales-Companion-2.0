@@ -218,7 +218,7 @@ export async function POST(request: NextRequest) {
     const targetManagerEmail = targetData.email || ''
 
     // Récupérer les items à transférer (pipeline et manager_prospects)
-    let prospectDocsToTransfer: FirebaseFirestore.DocumentSnapshot[] = []
+    const prospectDocsToTransfer: FirebaseFirestore.DocumentSnapshot[] = []
 
     const [byManagerSnap, byUserSnap, byManagerProspectsSnap] = await Promise.all([
       adminDb.collection('pipeline').where('managerUid', '==', callerUid).get(),

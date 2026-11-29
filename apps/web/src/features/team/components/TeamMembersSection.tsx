@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useTeamMembers, TeamMember } from '../hooks/useTeamMembers'
 import { SectionCard } from './SectionCard'

@@ -8,7 +8,6 @@ import {
   Ticket,
   CheckCircle2,
   FileText,
-  Clock,
   ArrowRight,
   Loader2,
   AlertCircle

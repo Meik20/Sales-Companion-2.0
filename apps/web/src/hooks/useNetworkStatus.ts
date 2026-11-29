@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { isMobileRuntime } from '@/lib/runtime'
 import { getQueuedMutations, processOfflineQueue } from '@/lib/offline-sync'
 
@@ -37,7 +37,9 @@ export function useNetworkStatus(): NetworkStatus {
     if (mobileRuntime && typeof window !== 'undefined') {
       try {
         setIsManualOfflineState(sessionStorage.getItem(MANUAL_OFFLINE_KEY) === 'true')
-      } catch {}
+      } catch {
+        // sessionStorage unavailable
+      }
     }
   }, [mobileRuntime])
 
@@ -173,7 +175,9 @@ export function useNetworkStatus(): NetworkStatus {
     const handleManualOfflineEvent = () => {
       try {
         setIsManualOfflineState(sessionStorage.getItem(MANUAL_OFFLINE_KEY) === 'true')
-      } catch {}
+      } catch {
+        // sessionStorage unavailable
+      }
     }
 
     // Ping every 60 seconds while tab is active.
@@ -219,7 +223,9 @@ export function useNetworkStatus(): NetworkStatus {
         try {
           sessionStorage.setItem(MANUAL_OFFLINE_KEY, val ? 'true' : 'false')
           window.dispatchEvent(new Event('sc_manual_offline_changed'))
-        } catch {}
+        } catch {
+          // sessionStorage unavailable
+        }
       }
       if (!val) {
         setWasOffline(true)

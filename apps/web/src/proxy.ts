@@ -83,7 +83,7 @@ function getClientIp(req: NextRequest): string {
   return 'unknown'
 }
 
-function checkRateLimit(key: string, limit: number, windowMs: number): boolean {
+function checkInMemoryRateLimit(key: string, limit: number, windowMs: number): boolean {
   const now = Date.now()
 
   // Nettoyage périodique pour éviter toute fuite mémoire
@@ -106,7 +106,72 @@ function checkRateLimit(key: string, limit: number, windowMs: number): boolean {
   return true
 }
 
-export function proxy(req: NextRequest) {
+const SENSITIVE_PATH_PREFIXES = [
+  '/api/auth/',
+  '/api/team/activate',
+  '/api/team/org/',
+  '/api/payment/',
+  '/api/support/public',
+  '/api/search/'
+]
+
+function isSensitiveEndpoint(pathname: string): boolean {
+  return SENSITIVE_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+}
+
+/**
+ * Distributed rate limiter via Upstash Redis REST API (Vercel Edge compatible).
+ * Falls back to in-memory `ipStore` in local development or when Redis env vars are absent.
+ * On sensitive endpoints, applies a stricter fallback limit if Redis fails.
+ */
+async function checkRateLimit(
+  key: string,
+  limit: number,
+  windowMs: number,
+  sensitive: boolean
+): Promise<boolean> {
+  const upstashUrl = process.env.UPSTASH_REDIS_REST_URL?.trim()
+  const upstashToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim()
+
+  if (!upstashUrl || !upstashToken) {
+    return checkInMemoryRateLimit(key, limit, windowMs)
+  }
+
+  const windowSec = Math.max(1, Math.ceil(windowMs / 1000))
+  const redisKey = `rl:${key}:${Math.floor(Date.now() / windowMs)}`
+  const fallbackLimit = sensitive ? Math.max(5, Math.floor(limit / 3)) : limit
+
+  try {
+    const res = await fetch(`${upstashUrl}/pipeline`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${upstashToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify([
+        ['INCR', redisKey],
+        ['EXPIRE', redisKey, windowSec, 'NX']
+      ])
+    })
+
+    if (!res.ok) {
+      console.warn('[proxy/ratelimit] Redis non-OK response, using fallback limiter:', res.status)
+      return checkInMemoryRateLimit(key, fallbackLimit, windowMs)
+    }
+
+    const data = (await res.json()) as Array<{ result?: number }>
+    const count = Number(data?.[0]?.result ?? 1)
+    return count <= limit
+  } catch (err) {
+    console.warn(
+      '[proxy/ratelimit] Redis unreachable, using fallback limiter:',
+      err instanceof Error ? err.message : 'unknown'
+    )
+    return checkInMemoryRateLimit(key, fallbackLimit, windowMs)
+  }
+}
+
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
   const ua = req.headers.get('user-agent') ?? ''
   const ip = getClientIp(req)
@@ -144,13 +209,14 @@ export function proxy(req: NextRequest) {
   if (pathname.startsWith('/api/')) {
     // Les webhooks de paiement externes gèrent leur propre validation HMAC
     const isWebhook = pathname.startsWith('/api/payment/webhook')
-    if (!isWebhook) {
+    const isHealthProbe = pathname === '/api/health' || pathname === '/api/ready'
+    if (!isWebhook && !isHealthProbe) {
       const isSearch = pathname.includes('/search')
       const limit = isSearch ? SEARCH_RATE_LIMIT : API_RATE_LIMIT
       const window = isSearch ? SEARCH_RATE_WINDOW : API_RATE_WINDOW
 
       const key = `${ip}:${isSearch ? 'search' : 'api'}`
-      const allowed = checkRateLimit(key, limit, window)
+      const allowed = await checkRateLimit(key, limit, window, isSensitiveEndpoint(pathname))
 
       if (!allowed) {
         return new NextResponse(JSON.stringify({ error: 'Too many requests. Please slow down.' }), {

@@ -35,6 +35,9 @@ jobs:
       - name: TypeScript Typecheck
         run: npm run typecheck
 
+      - name: ESLint Check
+        run: npm run lint -- --max-warnings 240
+
       - name: Unit Tests
         run: npm run test:web
 

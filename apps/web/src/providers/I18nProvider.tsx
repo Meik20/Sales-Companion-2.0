@@ -61,10 +61,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const translations = lang === 'fr' ? fr : en
-
   const t = useCallback(
     (key: string, params?: Record<string, string | number | undefined | null>): string => {
+      const translations = lang === 'fr' ? fr : en
       const keys = key.split('.')
       let val: any = translations
       for (const k of keys) {
@@ -80,7 +79,6 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       return Object.entries(params).reduce((str, [k, v]) => {
         return str.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v ?? ''))
       }, val)
-      // eslint-disable-next-line react-hooks/exhaustive-deps
     },
     [lang]
   )

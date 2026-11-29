@@ -710,7 +710,6 @@ export function AppInstallModal() {
                         display: 'inline-block'
                       }}
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={qrApiUrl}
                         alt="QR Code d'installation mobile"

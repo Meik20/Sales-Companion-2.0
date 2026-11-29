@@ -115,7 +115,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Tri et filtrage côté app
-    let prospects = snapDocs.map((d) => {
+    const prospects = snapDocs.map((d) => {
       const data = d.data()
       return {
         id: d.id,

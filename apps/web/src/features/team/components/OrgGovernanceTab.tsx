@@ -386,7 +386,7 @@ export function OrgGovernanceTab() {
       ? Boolean(orgData.isPrimarySeniorManager)
       : isSeniorManager &&
         (user as any)?.isPrimarySeniorManager !== false &&
-        !Boolean((user as any)?.invitedByUid)
+        !(user as any)?.invitedByUid
   // Seul le Coordinateur principal (SM1) peut modifier les informations de gouvernance.
   // Un Manager exécutif ou un Coordinateur invité est strictement en lecture seule sur ces champs.
   const canEditGovernance = isPrimarySeniorManager && !isExecutive

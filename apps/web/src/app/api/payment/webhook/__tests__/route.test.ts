@@ -270,4 +270,32 @@ describe('POST /api/payment/webhook', () => {
     )
     expect(mocks.mockBatchCommit).not.toHaveBeenCalled()
   })
+
+  it('gère de manière idempotente deux appels webhook concurrents sur une transaction déjà SUCCESSFUL', async () => {
+    mocks.mockDocGet
+      .mockResolvedValueOnce({
+        exists: true,
+        data: () => ({ status: 'SUCCESSFUL', userId: 'user-1', plan: 'pro' })
+      })
+      .mockResolvedValueOnce({
+        exists: true,
+        data: () => ({ status: 'SUCCESSFUL', userId: 'user-1', plan: 'pro' })
+      })
+
+    const payload = {
+      status: 'SUCCESSFUL',
+      reference: 'campay-ref-concurrent',
+      external_reference: 'tx-concurrent-1',
+      operator: 'MTN'
+    }
+
+    const [res1, res2] = await Promise.all([
+      POST(createSignedRequest(payload)),
+      POST(createSignedRequest(payload))
+    ])
+
+    expect(res1.status).toBe(200)
+    expect(res2.status).toBe(200)
+    expect(mocks.mockBatchCommit).not.toHaveBeenCalled()
+  })
 })

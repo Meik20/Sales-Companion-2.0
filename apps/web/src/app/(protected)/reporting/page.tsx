@@ -23,7 +23,7 @@ export default function ReportingPage() {
   // Rediriger le Senior Manager vers le Dashboard Organisation consolidé (/dashboard)
   // Rediriger l'Executive vers le Pipeline consolidé (/pipeline)
   useEffect(() => {
-    if (isSeniorManager || isExecutive) {
+    if (isSeniorManager) {
       router.replace(routes.dashboard)
     } else if (isExecutive) {
       router.replace(routes.pipeline)

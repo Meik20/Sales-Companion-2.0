@@ -6,8 +6,6 @@ import { Button } from '@/components/ui/Button'
 import { InfoTooltip } from '@/components/ui/InfoTooltip'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useToast } from '@/hooks/useToast'
-import { db } from '@/lib/firebase'
-import { doc, updateDoc, serverTimestamp } from 'firebase/firestore'
 import { useTeamMembers } from '@/features/team/hooks/useTeamMembers'
 import { useSupportAgents } from '@/features/team/hooks/useSupportAgents'
 import { useTranslation } from '@/providers/I18nProvider'
@@ -19,11 +17,8 @@ import {
   UserPlus,
   RefreshCw,
   CheckCircle2,
-  Shield,
   Fingerprint,
   Clock,
-  XCircle,
-  ArrowRight,
   UserCheck,
   Mail
 } from 'lucide-react'
