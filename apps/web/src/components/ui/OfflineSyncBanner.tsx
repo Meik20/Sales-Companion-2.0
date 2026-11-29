@@ -1,7 +1,7 @@
 ﻿'use client'
 
 import React from 'react'
-import { WifiOff, RefreshCw, CheckCircle2, Cloud, AlertCircle } from 'lucide-react'
+import { WifiOff, RefreshCw, CheckCircle2, Cloud } from 'lucide-react'
 import { useNetworkStatus } from '@/hooks/useNetworkStatus'
 import { useTranslation } from '@/providers/I18nProvider'
 

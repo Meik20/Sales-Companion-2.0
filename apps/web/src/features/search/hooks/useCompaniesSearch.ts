@@ -131,7 +131,9 @@ export function useCompaniesSearch(filters: SearchFilters & { page?: number; cha
       if ((!token || token.length < 20) && auth.currentUser) {
         try {
           token = await auth.currentUser.getIdToken(true)
-        } catch {}
+        } catch (tokenErr) {
+          console.warn('[useCompaniesSearch] Token refresh failed:', tokenErr)
+        }
       }
 
       try {
@@ -193,7 +195,9 @@ export function useCompaniesSearch(filters: SearchFilters & { page?: number; cha
               }
             }
             if (errData?.message) errMessage = errData.message
-          } catch (e) { }
+          } catch (parseErr) {
+            console.warn('[useCompaniesSearch] Failed to parse error JSON:', parseErr)
+          }
           throw new Error(errMessage)
         }
 

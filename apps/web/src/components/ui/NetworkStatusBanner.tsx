@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { WifiOff, Wifi, CheckCircle2, X } from 'lucide-react'
+import { WifiOff, CheckCircle2, X } from 'lucide-react'
 import { useNetworkStatus } from '@/hooks/useNetworkStatus'
 import { useTranslation } from '@/providers/I18nProvider'
 import { isMobileRuntime } from '@/lib/runtime'

@@ -92,6 +92,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
 import { pipelineStatuses } from '@sales-companion/shared'
 import { z } from 'zod'
+import { parseJsonBody } from '@/lib/api-validation'
+import { executeWithIdempotency } from '@/lib/idempotency'
 
 const pipelineUpdateSchema = z
   .object({
@@ -159,56 +161,56 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.json({ message: 'Accès refusé' }, { status: 403 })
     }
 
-    const rawBody = await request.json().catch(() => ({}))
-    const parseResult = pipelineUpdateSchema.safeParse(rawBody)
-    if (!parseResult.success) {
-      return NextResponse.json(
-        {
-          message: 'Données invalides ou champs non autorisés',
-          errors: parseResult.error.flatten()
-        },
-        { status: 400 }
-      )
-    }
+    const parsedBody = await parseJsonBody(
+      request,
+      pipelineUpdateSchema,
+      'Données invalides ou champs non autorisés'
+    )
+    if (!parsedBody.ok) return parsedBody.response
 
-    const cleanData: Record<string, any> = { ...parseResult.data }
-    const isConcluded = cleanData.status === 'conclue' || cleanData.status === 'conclusion'
-    if (isConcluded && !data.concludedAt) {
-      cleanData.concludedAt = new Date()
-    }
-    const isLost = cleanData.status === 'perdue' || cleanData.status === 'lost'
-    if (isLost && !data.lostAt) {
-      cleanData.lostAt = new Date()
-    }
-
-    await doc.ref.update({ ...cleanData, updatedAt: new Date() })
-
-    // Propagation temps réel vers le Senior Manager :
-    // on met à jour lastPipelineUpdate sur le document organisation.
-    const orgCode = (data.orgCode || userData?.orgCode) as string | undefined
-    if (orgCode) {
-      adminDb
-        .collection('organisations')
-        .doc(orgCode)
-        .update({ lastPipelineUpdate: new Date().toISOString() })
-        .catch((orgErr: unknown) => {
-          console.warn('[pipeline/[id]/PUT] lastPipelineUpdate write failed:', orgErr)
-        })
-    }
-
-    // Si l'opportunité est conclue (ou l'était déjà et qu'on modifie son montant / informations),
-    // on synchronise immédiatement la base clients
-    if (isConcluded || data.status === 'conclue' || data.status === 'conclusion') {
-      try {
-        const { syncPipelineItemToClient } = await import('@/lib/clients-sync')
-        await syncPipelineItemToClient(adminDb, id, { ...data, ...cleanData })
-      } catch (err) {
-        console.error('[pipeline/[id]/PUT] Erreur lors de la synchronisation client:', err)
+    return executeWithIdempotency(adminDb, request, userId, `pipeline_put_${id}`, async () => {
+      const cleanData: Record<string, any> = { ...parsedBody.data }
+      const isConcluded = cleanData.status === 'conclue' || cleanData.status === 'conclusion'
+      if (isConcluded && !data.concludedAt) {
+        cleanData.concludedAt = new Date()
       }
-    }
+      const isLost = cleanData.status === 'perdue' || cleanData.status === 'lost'
+      if (isLost && !data.lostAt) {
+        cleanData.lostAt = new Date()
+      }
 
-    const updated = await doc.ref.get()
-    return NextResponse.json({ id: updated.id, ...updated.data() })
+      await doc.ref.update({ ...cleanData, updatedAt: new Date() })
+
+      // Propagation temps réel vers le Senior Manager :
+      // on met à jour lastPipelineUpdate sur le document organisation.
+      const orgCode = (data.orgCode || userData?.orgCode) as string | undefined
+      if (orgCode) {
+        adminDb
+          .collection('organisations')
+          .doc(orgCode)
+          .update({ lastPipelineUpdate: new Date().toISOString() })
+          .catch((orgErr: unknown) => {
+            console.warn('[pipeline/[id]/PUT] lastPipelineUpdate write failed:', orgErr)
+          })
+      }
+
+      // Si l'opportunité est conclue (ou l'était déjà et qu'on modifie son montant / informations),
+      // on synchronise immédiatement la base clients
+      if (isConcluded || data.status === 'conclue' || data.status === 'conclusion') {
+        try {
+          const { syncPipelineItemToClient } = await import('@/lib/clients-sync')
+          await syncPipelineItemToClient(adminDb, id, { ...data, ...cleanData })
+        } catch (err) {
+          console.error('[pipeline/[id]/PUT] Erreur lors de la synchronisation client:', err)
+        }
+      }
+
+      const updated = await doc.ref.get()
+      return {
+        statusCode: 200,
+        body: { id: updated.id, ...updated.data() }
+      }
+    })
   } catch (error) {
     console.error('[pipeline/[id]/PUT] Error:', error)
     return NextResponse.json({ message: 'Erreur serveur' }, { status: 500 })

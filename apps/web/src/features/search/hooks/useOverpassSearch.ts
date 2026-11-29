@@ -259,50 +259,6 @@ export function buildOverpassQuery(lat: number, lng: number, radiusM: number): s
 out center 60;`
 }
 
-// Mots-clés de recherche selon le secteur demandé
-function getSearchTermsForSector(sector?: string): string[] {
-  if (!sector) {
-    return [
-      'entreprise',
-      'societe',
-      'commerce',
-      'banque',
-      'boutique',
-      'magasin',
-      'hotel',
-      'restaurant',
-      'pharmacie'
-    ]
-  }
-
-  const s = sector.toLowerCase()
-  if (s.includes('btp') || s.includes('construction')) {
-    return ['btp', 'construction', 'quincaillerie', 'materiaux', 'batiment']
-  }
-  if (s.includes('tech') || s.includes('numérique') || s.includes('informatique')) {
-    return ['informatique', 'telecom', 'numerique', 'logiciel', 'technologie']
-  }
-  if (s.includes('commerce') || s.includes('vente')) {
-    return ['commerce', 'magasin', 'boutique', 'supermarche', 'vente']
-  }
-  if (s.includes('santé') || s.includes('pharmacie') || s.includes('medical')) {
-    return ['pharmacie', 'clinique', 'hopital', 'laboratoire', 'cabinet medical']
-  }
-  if (s.includes('finance') || s.includes('banque') || s.includes('assurance')) {
-    return ['banque', 'assurance', 'microfinance', 'credit', 'epargne']
-  }
-  if (s.includes('hotel') || s.includes('restaurant')) {
-    return ['hotel', 'restaurant', 'auberge', 'traiteur']
-  }
-  if (s.includes('transport') || s.includes('logistique')) {
-    return ['transport', 'logistique', 'transit', 'livraison', 'voyage']
-  }
-  if (s.includes('agri') || s.includes('agro')) {
-    return ['agriculture', 'agroalimentaire', 'elevage', 'agricole']
-  }
-  return ['entreprise', 'societe', 'agence', 'bureau', sector]
-}
-
 /**
  * Hook principal — Exécute la recherche géolocalisée OSM (Photon + Overpass)
  * strictement ancrée sur les coordonnées GPS exactes de l'utilisateur.
@@ -346,8 +302,6 @@ export function useOverpassSearch(params: {
 
     // Normalisation : radiusKm doit être en kilomètres (ex: 5 pour 5km)
     const effectiveRadiusKm = radiusKm > 100 ? radiusKm / 1000 : radiusKm
-    const bbox = buildPhotonBbox(userLat, userLng, effectiveRadiusKm)
-    const terms = getSearchTermsForSector(sector)
 
     setState((s) => ({ ...s, isLoading: true, error: null }))
 
@@ -389,7 +343,9 @@ export function useOverpassSearch(params: {
                 }
               }
             }
-          } catch {}
+          } catch (retryErr) {
+            console.warn('[useOverpassSearch] OSM fallback retry failed:', retryErr)
+          }
         }
 
         if (!controller.signal.aborted) {

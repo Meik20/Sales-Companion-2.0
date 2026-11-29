@@ -1,4 +1,4 @@
-import { ButtonHTMLAttributes, CSSProperties } from 'react'
+import { ButtonHTMLAttributes } from 'react'
 
 type Variant = 'primary' | 'ghost' | 'danger' | 'outline' | 'secondary'
 type Size = 'sm' | 'md' | 'lg'

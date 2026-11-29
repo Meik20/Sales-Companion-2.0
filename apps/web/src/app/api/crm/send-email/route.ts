@@ -125,13 +125,6 @@ export async function POST(request: NextRequest) {
 </body>
 </html>`
 
-    // Envoyer l'email (reply-to = adresse de l'agent si disponible)
-    const emailOptions: Parameters<typeof sendEmail>[0] & { replyTo?: string } = {
-      to: clientEmail,
-      subject: trimmedSubject,
-      html: emailHtml
-    }
-
     // On patch sendEmail via options étendues — le replyTo est géré côté Brevo/SendGrid
     // On passe agentEmail dans le body pour que sendEmail puisse l'utiliser si besoin
     const emailResult = await sendEmailWithReplyTo({

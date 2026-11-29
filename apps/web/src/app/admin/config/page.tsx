@@ -98,7 +98,7 @@ export default function AdminConfigPage() {
         const d = await res.json()
         setApiMsg({ type: 'err', text: d.error ?? 'Erreur serveur' })
       }
-    } catch (e) {
+    } catch {
       setApiMsg({ type: 'err', text: 'Erreur réseau' })
     } finally {
       setSaving(false)

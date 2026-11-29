@@ -146,7 +146,6 @@ export async function DELETE(
     }
 
     // 3b. Supprimer les objectifs d'équipe (teamTargets) associés à ce membre chez ce manager
-    let targetsDeleted = 0
     const memberIdsToClean = [accessId]
     if (memberFirebaseUid && !memberIdsToClean.includes(memberFirebaseUid)) {
       memberIdsToClean.push(memberFirebaseUid)
@@ -159,7 +158,6 @@ export async function DELETE(
         .get()
       for (const doc of targetsSnap.docs) {
         await doc.ref.delete()
-        targetsDeleted++
       }
     }
 

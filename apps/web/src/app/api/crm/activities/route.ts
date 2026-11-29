@@ -144,76 +144,94 @@ export async function POST(request: NextRequest) {
     const userData = userDoc.data()
     const userName = userData?.name || userData?.displayName || userData?.email || 'Commercial'
 
-    const body = await request.json()
-    const { clientId, type, title, description } = body
+    const { z } = await import('zod')
+    const { parseJsonBody } = await import('@/lib/api-validation')
+    const { executeWithIdempotency } = await import('@/lib/idempotency')
 
-    if (!clientId || !title) {
-      return NextResponse.json({ message: 'clientId et title requis' }, { status: 400 })
-    }
-
-    const now = Timestamp.now()
-    const actRef = await adminDb.collection('crm_activities').add({
-      clientId,
-      type: type || 'note',
-      title: title.trim(),
-      description: (description ?? '').trim(),
-      performedBy: userUid,
-      performedByName: userName,
-      createdAt: now
+    const crmActivitySchema = z.object({
+      clientId: z.string().trim().min(1, 'clientId requis'),
+      type: z.string().trim().min(1).optional(),
+      title: z.string().trim().min(1, 'title requis'),
+      description: z.string().optional().nullable()
     })
 
-    // Mettre à jour la dernière activité sur le client
-    const clientUpdates = {
-      lastActivityAt: now,
-      lastActivityType: type || 'note',
-      lastActivityTitle: title.trim(),
-      updatedAt: now
-    }
+    const parsedBody = await parseJsonBody(
+      request,
+      crmActivitySchema,
+      'clientId et title requis'
+    )
+    if (!parsedBody.ok) return parsedBody.response
 
-    // Tenter la mise à jour sur la bonne collection
-    try {
-      const crmRef = adminDb.collection('crm_clients').doc(clientId)
-      const crmSnap = await crmRef.get()
-      if (crmSnap.exists) {
-        await crmRef.update(clientUpdates)
-      } else {
-        const pipeRef = adminDb.collection('pipeline').doc(clientId)
-        const pipeSnap = await pipeRef.get()
-        if (pipeSnap.exists) {
-          await pipeRef.update(clientUpdates)
+    const { clientId, type, title, description } = parsedBody.data
+
+    return executeWithIdempotency(adminDb, request, userUid, 'crm_activities_post', async () => {
+      const now = Timestamp.now()
+      const actRef = await adminDb.collection('crm_activities').add({
+        clientId,
+        type: type || 'note',
+        title,
+        description: (description ?? '').trim(),
+        performedBy: userUid,
+        performedByName: userName,
+        createdAt: now
+      })
+
+      // Mettre à jour la dernière activité sur le client
+      const clientUpdates = {
+        lastActivityAt: now,
+        lastActivityType: type || 'note',
+        lastActivityTitle: title,
+        updatedAt: now
+      }
+
+      // Tenter la mise à jour sur la bonne collection
+      try {
+        const crmRef = adminDb.collection('crm_clients').doc(clientId)
+        const crmSnap = await crmRef.get()
+        if (crmSnap.exists) {
+          await crmRef.update(clientUpdates)
         } else {
-          const impRef = adminDb.collection('manager_prospects').doc(clientId)
-          const impSnap = await impRef.get()
-          if (impSnap.exists) {
-            await impRef.update(clientUpdates)
+          const pipeRef = adminDb.collection('pipeline').doc(clientId)
+          const pipeSnap = await pipeRef.get()
+          if (pipeSnap.exists) {
+            await pipeRef.update(clientUpdates)
           } else {
-            // Tenter la mise à jour dans Supabase private_prospects
-            try {
-              const { updatePrivateProspect } = await import('@/lib/supabase-private-prospects')
-              await updatePrivateProspect(
-                clientId,
-                { notes: clientUpdates.lastActivityTitle },
-                { userId: userUid }
-              )
-            } catch (sbErr) {
-              // Non bloquant
+            const impRef = adminDb.collection('manager_prospects').doc(clientId)
+            const impSnap = await impRef.get()
+            if (impSnap.exists) {
+              await impRef.update(clientUpdates)
+            } else {
+              // Tenter la mise à jour dans Supabase private_prospects
+              try {
+                const { updatePrivateProspect } = await import('@/lib/supabase-private-prospects')
+                await updatePrivateProspect(
+                  clientId,
+                  { notes: clientUpdates.lastActivityTitle },
+                  { userId: userUid }
+                )
+              } catch (sbErr) {
+                console.warn('[crm/activities] Supabase mirror update skipped:', sbErr)
+              }
             }
           }
         }
+      } catch (err) {
+        console.error('[update client lastActivity error]', err)
       }
-    } catch (err) {
-      console.error('[update client lastActivity error]', err)
-    }
 
-    return NextResponse.json({
-      id: actRef.id,
-      clientId,
-      type: type || 'note',
-      title: title.trim(),
-      description: (description ?? '').trim(),
-      performedBy: userUid,
-      performedByName: userName,
-      createdAt: now.toDate().toISOString()
+      return {
+        statusCode: 200,
+        body: {
+          id: actRef.id,
+          clientId,
+          type: type || 'note',
+          title,
+          description: (description ?? '').trim(),
+          performedBy: userUid,
+          performedByName: userName,
+          createdAt: now.toDate().toISOString()
+        }
+      }
     })
   } catch (error) {
     console.error('[crm/activities POST]', error)

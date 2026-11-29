@@ -271,7 +271,7 @@ export default function UpgradePage() {
 
       if (!res.ok) throw new Error("Erreur lors de l'envoi")
       setStep('success')
-    } catch (err) {
+    } catch {
       pushToast({
         type: 'error',
         title: 'Erreur',

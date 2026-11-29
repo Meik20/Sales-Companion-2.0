@@ -1,5 +1,8 @@
 export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
+import { parseJsonBody } from '@/lib/api-validation'
+import { executeWithIdempotency, type IdempotentResult } from '@/lib/idempotency'
 import { hasActivePaidManagerAccess } from '@/lib/manager-access'
 import {
   hasCrossCountryAccess,
@@ -70,10 +73,25 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: 'Accès refusé' }, { status: 403 })
     }
 
-    const body = await request.json().catch(() => null)
-    if (!body) {
-      return NextResponse.json({ message: 'Corps invalide' }, { status: 400 })
-    }
+    const pipelineAddSchema = z
+      .object({
+        companyName: z.string().trim().min(1, 'companyName requis'),
+        amount: z.union([z.number(), z.string(), z.null()]).optional(),
+        lastVisitLocation: z
+          .object({
+            latitude: z.number(),
+            longitude: z.number(),
+            accuracy: z.number().optional(),
+            visitedAt: z.string().optional()
+          })
+          .nullable()
+          .optional()
+      })
+      .passthrough()
+
+    const parsedBody = await parseJsonBody(request, pipelineAddSchema, 'companyName requis')
+    if (!parsedBody.ok) return parsedBody.response
+    const body = parsedBody.data
 
     const {
       companyId,
@@ -148,6 +166,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: 'companyName requis' }, { status: 400 })
     }
 
+    return executeWithIdempotency(
+      adminDb,
+      request,
+      userId,
+      'pipeline_add',
+      async (): Promise<IdempotentResult> => {
     let finalPhone = companyPhone
     let finalWebsite = null
 
@@ -475,8 +499,9 @@ export async function POST(request: NextRequest) {
             ? (cData.status || 'prospection')
             : (cData.status === 'assigned' ? 'assigned' : 'new')
 
-        return NextResponse.json(
-          {
+        return {
+          statusCode: 409,
+          body: {
             error: 'prospect_already_assigned',
             code: 'PROSPECT_ALREADY_EXISTS_IN_SEGMENT',
             message: isSameUser
@@ -502,9 +527,8 @@ export async function POST(request: NextRequest) {
                 cData.createdAt?.toDate?.()?.toISOString() ||
                 null
             }
-          },
-          { status: 409 }
-        )
+          }
+        }
       }
     }
 
@@ -557,8 +581,9 @@ export async function POST(request: NextRequest) {
         if (foundIndDoc) {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const dData: Record<string, any> = foundIndDoc.data() ?? {}
-          return NextResponse.json(
-            {
+          return {
+            statusCode: 409,
+            body: {
               error: 'prospect_already_assigned',
               code: 'PROSPECT_ALREADY_EXISTS_IN_SEGMENT',
               message: 'Vous suivez déjà ce prospect dans votre pipeline.',
@@ -576,9 +601,8 @@ export async function POST(request: NextRequest) {
                 isConcluded: dData.status === 'conclue',
                 updatedAt: dData.updatedAt?.toDate?.()?.toISOString() || null
               }
-            },
-            { status: 409 }
-          )
+            }
+          }
         }
       } catch (indErr) {
         console.warn('[pipeline/add] independent duplicate check error:', indErr)
@@ -738,7 +762,7 @@ export async function POST(request: NextRequest) {
         console.warn('[pipeline/add] Non-blocking Supabase sync error:', sbErr)
       }
 
-      return NextResponse.json({ success: true, id: docRef.id, target: 'imports' })
+      return { statusCode: 200, body: { success: true, id: docRef.id, target: 'imports' } }
     }
 
     const docRef = await adminDb.collection('pipeline').add({
@@ -861,7 +885,9 @@ export async function POST(request: NextRequest) {
       console.warn('[pipeline/add] Non-blocking Supabase sync error:', sbErr)
     }
 
-    return NextResponse.json({ success: true, id: docRef.id })
+    return { statusCode: 200, body: { success: true, id: docRef.id } }
+      }
+    )
 
   } catch (error) {
     console.error('[pipeline/add] Error:', error)

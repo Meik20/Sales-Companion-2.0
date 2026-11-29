@@ -108,7 +108,6 @@ export async function PATCH(request: NextRequest) {
     }
 
     const now = new Date()
-    const { FieldValue } = await import('firebase-admin/firestore')
 
     // ── 4. Récupération de tous les utilisateurs du segment (SM + TMs + commerciaux) ─
     // Stratégie : on cible tous les users ayant orgCode + segment ainsi que ceux rattachés hiérarchiquement

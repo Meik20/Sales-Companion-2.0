@@ -17,9 +17,7 @@ import {
   Phone,
   Send,
   CheckCircle2,
-  HelpCircle,
   ArrowLeft,
-  Sparkles,
   ShieldCheck,
   AlertTriangle
 } from 'lucide-react'

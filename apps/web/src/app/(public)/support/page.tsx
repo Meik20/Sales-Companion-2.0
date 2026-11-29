@@ -30,8 +30,7 @@ import {
   X,
   ArrowLeft,
   Headphones,
-  Trash2,
-  HelpCircle
+  Trash2
 } from 'lucide-react'
 
 type Thread = {

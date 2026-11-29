@@ -172,14 +172,6 @@ function KpiCard({
 
 // ── Top Performer Row ──────────────────────────────────────────────────────
 function TopPerformerRow({ rank, manager, lang }: { rank: number; manager: OrgReportManager; lang: string }) {
-  const medalColor =
-    rank === 1
-      ? '#fbbf24'
-      : rank === 2
-        ? '#94a3b8'
-        : rank === 3
-          ? '#cd7c3d'
-          : 'var(--muted-foreground)'
   const medalIcon =
     rank === 1 ? <Medal size={18} style={{ color: '#fbbf24' }} /> :
     rank === 2 ? <Medal size={18} style={{ color: '#94a3b8' }} /> :
