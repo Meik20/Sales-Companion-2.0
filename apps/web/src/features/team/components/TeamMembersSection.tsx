@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useTeamMembers, TeamMember } from '../hooks/useTeamMembers'
 import { SectionCard } from './SectionCard'
@@ -19,7 +19,8 @@ import { EmptyState } from '@/components/feedback'
 
 export function TeamMembersSection() {
   const { data: members, isLoading, isError } = useTeamMembers()
-  const { t } = useTranslation()
+  const { t, lang } = useTranslation()
+  const isEn = lang === 'en'
 
   if (isLoading) {
     return (
@@ -35,7 +36,7 @@ export function TeamMembersSection() {
 
   if (isError) {
     return (
-      <SectionCard title={t('team.teamMembers')} subtitle="Erreur">
+      <SectionCard title={t('team.teamMembers')} subtitle={isEn ? 'Error' : 'Erreur'}>
         <div style={{ textAlign: 'center', color: '#f87171', padding: 20 }}>
           {t('support.errorLoad')}
         </div>
@@ -78,7 +79,7 @@ export function TeamMembersSection() {
                 marginBottom: 4
               }}
             >
-              Activité équipe (aujourd&apos;hui)
+              {isEn ? 'Team activity (today)' : "Activité équipe (aujourd'hui)"}
             </div>
             <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--foreground, #f1f5f9)' }}>
               {totalUsed}
@@ -86,7 +87,7 @@ export function TeamMembersSection() {
                 style={{ fontSize: 13, fontWeight: 400, color: 'var(--muted-foreground, #64748b)' }}
               >
                 {' '}
-                / {totalLimit} recherches
+                / {totalLimit} {isEn ? 'searches' : 'recherches'}
               </span>
             </div>
           </div>
@@ -108,7 +109,7 @@ export function TeamMembersSection() {
             ) : (
               <TrendingDown size={16} />
             )}
-            {teamUsagePercent}% utilisé
+            {teamUsagePercent}% {isEn ? 'used' : 'utilisé'}
           </div>
         </div>
       )}
@@ -137,7 +138,8 @@ export function TeamMembersSection() {
 function MemberCard({ member }: { member: TeamMember }) {
   const usagePercent =
     member.dailyLimit > 0 ? Math.round((member.dailyUsed / member.dailyLimit) * 100) : 0
-  const { t } = useTranslation()
+  const { t, lang } = useTranslation()
+  const isEn = lang === 'en'
 
   // Couleur progressive selon l'usage
   const quotaColor = usagePercent > 80 ? '#f87171' : usagePercent > 50 ? '#fbbf24' : '#818cf8'
@@ -268,10 +270,10 @@ function MemberCard({ member }: { member: TeamMember }) {
               e.currentTarget.style.borderColor = 'var(--border, rgba(255,255,255,0.15))'
               e.currentTarget.style.color = 'var(--foreground, #f1f5f9)'
             }}
-            title="Voir les performances commerciales"
+            title={isEn ? 'View sales performance' : 'Voir les performances commerciales'}
           >
             <BarChart2 size={13} />
-            Activité
+            {isEn ? 'Activity' : 'Activité'}
           </a>
 
           {/* Badge statut */}
@@ -356,7 +358,7 @@ function MemberCard({ member }: { member: TeamMember }) {
             }}
           >
             <AlertTriangle size={12} />
-            <span>Quota journalier épuisé</span>
+            <span>{isEn ? 'Daily quota exhausted' : 'Quota journalier épuisé'}</span>
           </div>
         )}
         {usagePercent >= 80 && usagePercent < 100 && (
@@ -371,7 +373,7 @@ function MemberCard({ member }: { member: TeamMember }) {
             }}
           >
             <Zap size={12} />
-            <span>Proche de la limite</span>
+            <span>{isEn ? 'Near limit' : 'Proche de la limite'}</span>
           </div>
         )}
       </div>

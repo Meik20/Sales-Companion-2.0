@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useState, useRef } from 'react'
 import { useTranslation } from '@/providers/I18nProvider'
@@ -160,7 +160,8 @@ function parseCSV(text: string): ParsedRow[] {
 }
 
 export function ImportProspectsForm({ managerId, onImported }: Props) {
-  const { t } = useTranslation()
+  const { t, lang } = useTranslation()
+  const isEn = lang === 'en'
   const { user } = useCurrentUser()
   const [rows, setRows] = useState<ParsedRow[]>([])
   const [fileName, setFileName] = useState('')
@@ -383,10 +384,18 @@ export function ImportProspectsForm({ managerId, onImported }: Props) {
               placement="top"
               content={
                 <>
-                  <strong className="block mb-1">Formats supportés</strong>
-                  CSV, TSV, TXT, XLSX, XLS, JSON – séparateurs auto-détectés (, ; Tab | ~).
+                  <strong className="block mb-1">
+                    {isEn ? 'Supported formats' : 'Formats supportés'}
+                  </strong>
+                  {isEn
+                    ? 'CSV, TSV, TXT, XLSX, XLS, JSON – auto-detected separators (, ; Tab | ~).'
+                    : 'CSV, TSV, TXT, XLSX, XLS, JSON – séparateurs auto-détectés (, ; Tab | ~).'}
                   <br />
-                  <span className="text-muted-foreground">Colonnes acceptées : Nom entreprise, Téléphone, Email, Ville, Secteur, Notes</span>
+                  <span className="text-muted-foreground">
+                    {isEn
+                      ? 'Accepted columns: Company name, Phone, Email, City, Sector, Notes'
+                      : 'Colonnes acceptées : Nom entreprise, Téléphone, Email, Ville, Secteur, Notes'}
+                  </span>
                 </>
               }
             />

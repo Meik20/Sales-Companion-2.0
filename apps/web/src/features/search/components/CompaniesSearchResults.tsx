@@ -81,7 +81,8 @@ export function CompanyCardSkeleton() {
 }
 
 export function CompaniesSearchResults({ items }: Props) {
-  const { t } = useTranslation()
+  const { t, lang } = useTranslation()
+  const isEn = lang === 'en'
   const [selectedCompany, setSelectedCompany] = useState<Company | null>(null)
 
   if (!items.length) return null
@@ -133,7 +134,7 @@ export function CompaniesSearchResults({ items }: Props) {
                     {company.verified !== false && (
                       <span
                         className="inline-flex items-center justify-center h-4 w-4 rounded-full bg-primary/10 text-primary shrink-0"
-                        title="Vérifié"
+                        title={isEn ? 'Verified' : 'Vérifié'}
                       >
                         <Check size={10} strokeWidth={3} />
                       </span>
@@ -157,7 +158,11 @@ export function CompaniesSearchResults({ items }: Props) {
                     {Boolean(company.distanceFormatted) && (
                       <span
                         className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 dark:text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800/60 shrink-0"
-                        title="Distance par rapport à votre position actuelle"
+                        title={
+                          isEn
+                            ? 'Distance from your current location'
+                            : 'Distance par rapport à votre position actuelle'
+                        }
                       >
                         <MapPin size={10} className="text-emerald-600 dark:text-emerald-400" />
                         <span>{String(company.distanceFormatted)}</span>
@@ -169,7 +174,11 @@ export function CompaniesSearchResults({ items }: Props) {
                     ) && (
                       <span
                         className="inline-flex items-center text-[10px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 px-1.5 py-0.5 rounded border border-blue-200 dark:border-blue-800/40 shrink-0"
-                        title="Établissement découvert en direct sur la carte"
+                        title={
+                          isEn
+                            ? 'Business discovered live on the map'
+                            : 'Établissement découvert en direct sur la carte'
+                        }
                       >
                         Live Map
                       </span>
@@ -178,7 +187,11 @@ export function CompaniesSearchResults({ items }: Props) {
                     {(company._source as string) === 'osm_live' && (
                       <span
                         className="inline-flex items-center gap-0.5 text-[10px] font-bold text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/40 px-1.5 py-0.5 rounded border border-teal-200 dark:border-teal-800/40 shrink-0"
-                        title="Établissement trouvé via OpenStreetMap dans votre rayon"
+                        title={
+                          isEn
+                            ? 'Business found via OpenStreetMap within your radius'
+                            : 'Établissement trouvé via OpenStreetMap dans votre rayon'
+                        }
                       >
                         OSM Live
                       </span>

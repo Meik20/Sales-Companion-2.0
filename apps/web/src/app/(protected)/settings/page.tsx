@@ -237,8 +237,17 @@ export default function SettingsPage() {
                   <div className="flex items-center gap-2 rounded-xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-3.5 py-2 text-[12px] text-amber-900 dark:text-amber-200">
                     <Lock size={13} className="shrink-0 text-amber-700 dark:text-amber-400" />
                     <span>
-                      La gestion de l&apos;abonnement est réservée au{' '}
-                      <strong>{lang === 'en' ? 'Coordinator' : 'Coordinateur'}</strong> de votre organisation.
+                      {lang === 'en' ? (
+                        <>
+                          Subscription management is reserved for your organization&apos;s{' '}
+                          <strong>Coordinator</strong>.
+                        </>
+                      ) : (
+                        <>
+                          La gestion de l&apos;abonnement est réservée au{' '}
+                          <strong>Coordinateur</strong> de votre organisation.
+                        </>
+                      )}
                     </span>
                   </div>
                 ) : null}

@@ -570,13 +570,17 @@ function ProspectModal({
             >
               <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
               <div>
-                <strong style={{ display: 'block', marginBottom: 4 }}>Attention :</strong>
-                Ce prospect a déjà été visité/assigné précédemment à :
+                <strong style={{ display: 'block', marginBottom: 4 }}>
+                  {lang === 'en' ? 'Warning:' : 'Attention :'}
+                </strong>
+                {lang === 'en'
+                  ? 'This prospect was previously visited/assigned to:'
+                  : 'Ce prospect a déjà été visité/assigné précédemment à :'}
                 <ul style={{ margin: '8px 0 0 0', paddingLeft: 16, fontSize: 12, opacity: 0.9 }}>
                   {filteredPreviousAssignees.map((pa, idx) => (
                     <li key={idx} style={{ marginBottom: 4 }}>
-                      <strong>{pa.memberName}</strong> (le{' '}
-                      {new Date(pa.assignedAt).toLocaleDateString()})
+                      <strong>{pa.memberName}</strong> ({lang === 'en' ? 'on' : 'le'}{' '}
+                      {new Date(pa.assignedAt).toLocaleDateString(lang === 'en' ? 'en-US' : 'fr-FR')})
                     </li>
                   ))}
                 </ul>
@@ -2224,7 +2228,9 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
           className="mb-3 px-4 py-3 rounded-xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 flex items-center gap-3 flex-wrap shadow-xs"
         >
           <span className="text-[13px] font-bold text-amber-900 dark:text-amber-300 flex-1">
-            {selectedForArchive.size} lead{selectedForArchive.size > 1 ? 's sélectionnés' : ' sélectionné'} pour archivage
+            {lang === 'en'
+              ? `${selectedForArchive.size} lead${selectedForArchive.size > 1 ? 's' : ''} selected for archiving`
+              : `${selectedForArchive.size} lead${selectedForArchive.size > 1 ? 's sélectionnés' : ' sélectionné'} pour archivage`}
           </span>
           <Button
             size="sm"
@@ -2232,7 +2238,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
             onClick={() => setSelectedForArchive(new Set())}
             style={{ fontSize: 12 }}
           >
-            Annuler
+            {lang === 'en' ? 'Cancel' : 'Annuler'}
           </Button>
           <Button
             size="sm"
@@ -2246,7 +2252,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
               fontWeight: 700
             }}
           >
-            Archiver la sélection
+            {lang === 'en' ? 'Archive selection' : 'Archiver la sélection'}
           </Button>
         </div>
       )}

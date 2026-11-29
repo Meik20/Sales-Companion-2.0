@@ -14,6 +14,7 @@ import {
   AlertCircle
 } from 'lucide-react'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
+import { useTranslation } from '@/providers/I18nProvider'
 import type { SupportAgent } from '../hooks/useSupportAgents'
 
 type Props = {
@@ -67,6 +68,9 @@ type ActivityData = {
 
 export function SupportAgentActivityModal({ agent, onClose }: Props) {
   const { user } = useCurrentUser()
+  const { lang } = useTranslation()
+  const isEn = lang === 'en'
+  const dateLocale = isEn ? 'en-US' : 'fr-FR'
   const router = useRouter()
 
   const [loading, setLoading] = useState(true)
@@ -85,7 +89,10 @@ export function SupportAgentActivityModal({ agent, onClose }: Props) {
       })
       if (!res.ok) {
         const err = await res.json()
-        throw new Error(err.error || "Impossible de charger l'activité de cet agent")
+        throw new Error(
+          err.error ||
+            (isEn ? 'Unable to load this agent activity' : "Impossible de charger l'activité de cet agent")
+        )
       }
       const json = await res.json()
       setData(json)
@@ -94,25 +101,25 @@ export function SupportAgentActivityModal({ agent, onClose }: Props) {
     } finally {
       setLoading(false)
     }
-  }, [user, agent.uid])
+  }, [user, agent.uid, isEn])
 
   useEffect(() => {
     void fetchActivity()
   }, [fetchActivity])
 
   const CALL_STATUS_LABELS: Record<string, { label: string; color: string }> = {
-    connected: { label: 'Décroché', color: '#3b82f6' },
-    no_answer: { label: 'Non joint', color: '#f59e0b' },
-    busy: { label: 'Occupé', color: '#f97316' },
-    voicemail: { label: 'Répondeur', color: '#a78bfa' },
-    failed: { label: 'Échec', color: '#f87171' }
+    connected: { label: isEn ? 'Connected' : 'Décroché', color: '#3b82f6' },
+    no_answer: { label: isEn ? 'No answer' : 'Non joint', color: '#f59e0b' },
+    busy: { label: isEn ? 'Busy' : 'Occupé', color: '#f97316' },
+    voicemail: { label: isEn ? 'Voicemail' : 'Répondeur', color: '#a78bfa' },
+    failed: { label: isEn ? 'Failed' : 'Échec', color: '#f87171' }
   }
 
   const TICKET_STATUS_LABELS: Record<string, { label: string; color: string }> = {
-    open: { label: 'Ouvert', color: '#f87171' },
-    in_progress: { label: 'En cours', color: '#f59e0b' },
-    resolved: { label: 'Résolu', color: '#0284c7' },
-    closed: { label: 'Fermé', color: '#94a3b8' }
+    open: { label: isEn ? 'Open' : 'Ouvert', color: '#f87171' },
+    in_progress: { label: isEn ? 'In progress' : 'En cours', color: '#f59e0b' },
+    resolved: { label: isEn ? 'Resolved' : 'Résolu', color: '#0284c7' },
+    closed: { label: isEn ? 'Closed' : 'Fermé', color: '#94a3b8' }
   }
 
   const handleOpenReporting = () => {
@@ -162,7 +169,9 @@ export function SupportAgentActivityModal({ agent, onClose }: Props) {
             {loading ? (
               <div className="flex flex-col items-center justify-center py-16 text-muted-foreground gap-3">
                 <Loader2 size={24} className="animate-spin text-primary" />
-                <span className="text-xs">Chargement des activités de l'agent…</span>
+                <span className="text-xs">
+                  {isEn ? 'Loading agent activities…' : "Chargement des activités de l'agent…"}
+                </span>
               </div>
             ) : error ? (
               <div className="flex items-center gap-3 rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-xs text-red-500">
@@ -175,12 +184,15 @@ export function SupportAgentActivityModal({ agent, onClose }: Props) {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div className="rounded-xl border border-border bg-secondary/20 p-3 flex flex-col">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-                      <Phone size={11} className="text-blue-600 dark:text-blue-400" /> Appels
+                      <Phone size={11} className="text-blue-600 dark:text-blue-400" />{' '}
+                      {isEn ? 'Calls' : 'Appels'}
                     </span>
                     <span className="text-xl font-black text-blue-600 dark:text-blue-400 mt-1">
                       {data.kpis.callsCount}
                     </span>
-                    <span className="text-[10px] text-muted-foreground">appels enregistrés</span>
+                    <span className="text-[10px] text-muted-foreground">
+                      {isEn ? 'logged calls' : 'appels enregistrés'}
+                    </span>
                   </div>
 
                   <div className="rounded-xl border border-border bg-secondary/20 p-3 flex flex-col">
@@ -191,19 +203,21 @@ export function SupportAgentActivityModal({ agent, onClose }: Props) {
                       {data.kpis.ticketsCount}
                     </span>
                     <span className="text-[10px] text-muted-foreground">
-                      tickets SAV pris en charge
+                      {isEn ? 'support tickets handled' : 'tickets SAV pris en charge'}
                     </span>
                   </div>
 
                   <div className="rounded-xl border border-border bg-secondary/20 p-3 flex flex-col">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-                      <CheckCircle2 size={11} className="text-emerald-600 dark:text-emerald-400" /> Résolus
+                      <CheckCircle2 size={11} className="text-emerald-600 dark:text-emerald-400" />{' '}
+                      {isEn ? 'Resolved' : 'Résolus'}
                     </span>
                     <span className="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
                       {data.kpis.resolutionRate}%
                     </span>
                     <span className="text-[10px] text-muted-foreground">
-                      {data.kpis.resolvedTicketsCount} tickets clôturés
+                      {data.kpis.resolvedTicketsCount}{' '}
+                      {isEn ? 'closed tickets' : 'tickets clôturés'}
                     </span>
                   </div>
 
@@ -214,7 +228,9 @@ export function SupportAgentActivityModal({ agent, onClose }: Props) {
                     <span className="text-xl font-black text-primary mt-1">
                       {data.kpis.crmActivitiesCount}
                     </span>
-                    <span className="text-[10px] text-muted-foreground">notes & actions CRM</span>
+                    <span className="text-[10px] text-muted-foreground">
+                      {isEn ? 'CRM notes & actions' : 'notes & actions CRM'}
+                    </span>
                   </div>
                 </div>
 
@@ -228,7 +244,7 @@ export function SupportAgentActivityModal({ agent, onClose }: Props) {
                         : 'border-transparent text-muted-foreground hover:text-foreground'
                     }`}
                   >
-                    <Phone size={13} /> Appels ({data.recentCalls.length})
+                    <Phone size={13} /> {isEn ? 'Calls' : 'Appels'} ({data.recentCalls.length})
                   </button>
                   <button
                     onClick={() => setActiveTab('tickets')}
@@ -238,7 +254,8 @@ export function SupportAgentActivityModal({ agent, onClose }: Props) {
                         : 'border-transparent text-muted-foreground hover:text-foreground'
                     }`}
                   >
-                    <Ticket size={13} /> Tickets SAV ({data.recentTickets.length})
+                    <Ticket size={13} /> {isEn ? 'Support Tickets' : 'Tickets SAV'} (
+                    {data.recentTickets.length})
                   </button>
                   <button
                     onClick={() => setActiveTab('crm')}
@@ -248,7 +265,8 @@ export function SupportAgentActivityModal({ agent, onClose }: Props) {
                         : 'border-transparent text-muted-foreground hover:text-foreground'
                     }`}
                   >
-                    <FileText size={13} /> Activités CRM ({data.recentCrmActivities.length})
+                    <FileText size={13} /> {isEn ? 'CRM Activities' : 'Activités CRM'} (
+                    {data.recentCrmActivities.length})
                   </button>
                 </div>
 
@@ -259,7 +277,9 @@ export function SupportAgentActivityModal({ agent, onClose }: Props) {
                     <>
                       {data.recentCalls.length === 0 ? (
                         <p className="text-center text-xs text-muted-foreground py-8">
-                          Aucun appel enregistré pour cet agent.
+                          {isEn
+                            ? 'No calls logged for this agent.'
+                            : 'Aucun appel enregistré pour cet agent.'}
                         </p>
                       ) : (
                         data.recentCalls.map((call) => {
@@ -277,7 +297,7 @@ export function SupportAgentActivityModal({ agent, onClose }: Props) {
                                   {call.clientName || 'Client'}
                                 </span>
                                 <span className="text-[11px] text-muted-foreground">
-                                  {new Date(call.createdAt).toLocaleString('fr-FR', {
+                                  {new Date(call.createdAt).toLocaleString(dateLocale, {
                                     day: '2-digit',
                                     month: '2-digit',
                                     hour: '2-digit',
@@ -318,7 +338,9 @@ export function SupportAgentActivityModal({ agent, onClose }: Props) {
                     <>
                       {data.recentTickets.length === 0 ? (
                         <p className="text-center text-xs text-muted-foreground py-8">
-                          Aucun ticket SAV enregistré pour cet agent.
+                          {isEn
+                            ? 'No support tickets logged for this agent.'
+                            : 'Aucun ticket SAV enregistré pour cet agent.'}
                         </p>
                       ) : (
                         data.recentTickets.map((ticket) => {
@@ -354,7 +376,8 @@ export function SupportAgentActivityModal({ agent, onClose }: Props) {
                                 </p>
                               )}
                               <span className="text-[10px] text-muted-foreground">
-                                Créé le {new Date(ticket.createdAt).toLocaleDateString('fr-FR')}
+                                {isEn ? 'Created on' : 'Créé le'}{' '}
+                                {new Date(ticket.createdAt).toLocaleDateString(dateLocale)}
                               </span>
                             </div>
                           )
@@ -368,7 +391,9 @@ export function SupportAgentActivityModal({ agent, onClose }: Props) {
                     <>
                       {data.recentCrmActivities.length === 0 ? (
                         <p className="text-center text-xs text-muted-foreground py-8">
-                          Aucune note ou action CRM directe pour cet agent.
+                          {isEn
+                            ? 'No direct CRM notes or actions for this agent.'
+                            : 'Aucune note ou action CRM directe pour cet agent.'}
                         </p>
                       ) : (
                         data.recentCrmActivities.map((act) => (
@@ -379,7 +404,7 @@ export function SupportAgentActivityModal({ agent, onClose }: Props) {
                             <div className="flex justify-between items-center text-xs">
                               <span className="font-bold text-foreground">{act.title}</span>
                               <span className="text-[10px] text-muted-foreground">
-                                {new Date(act.createdAt).toLocaleDateString('fr-FR')}
+                                {new Date(act.createdAt).toLocaleDateString(dateLocale)}
                               </span>
                             </div>
                             {act.description && (
@@ -401,14 +426,16 @@ export function SupportAgentActivityModal({ agent, onClose }: Props) {
               onClick={handleOpenReporting}
               className="flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline cursor-pointer"
             >
-              <span>Voir dans le tableau de bord complet</span>
+              <span>
+                {isEn ? 'View in full dashboard' : 'Voir dans le tableau de bord complet'}
+              </span>
               <ArrowRight size={13} />
             </button>
             <button
               onClick={onClose}
               className="rounded-lg border border-border bg-secondary px-4 py-1.5 text-xs font-semibold text-foreground hover:bg-secondary/80 transition-colors cursor-pointer"
             >
-              Fermer
+              {isEn ? 'Close' : 'Fermer'}
             </button>
           </div>
         </div>

@@ -102,8 +102,12 @@ export default function ReportingPage() {
           </div>
           <h3 className="mb-2 text-lg font-bold text-foreground">
             {user?.plan === 'free'
-              ? 'Accès au tableau de bord réservé aux forfaits payants'
-              : 'Synchronisation des données en cours'}
+              ? lang === 'en'
+                ? 'Dashboard access reserved for paid plans'
+                : 'Accès au tableau de bord réservé aux forfaits payants'
+              : lang === 'en'
+                ? 'Synchronizing data'
+                : 'Synchronisation des données en cours'}
           </h3>
           <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
             {user?.orgRole === 'team_manager'
@@ -130,7 +134,7 @@ export default function ReportingPage() {
                 size={14}
                 className={isFetching ? 'animate-spin' : ''}
               />
-              Réessayer l&apos;actualisation
+              {lang === 'en' ? 'Retry refresh' : "Réessayer l'actualisation"}
             </Button>
             {user?.orgRole === 'team_manager' ? (
               <Button
@@ -139,7 +143,7 @@ export default function ReportingPage() {
                 onClick={() => router.push(routes.pipeline)}
                 className="flex items-center gap-2"
               >
-                Retourner à mon pipeline
+                {lang === 'en' ? 'Back to my pipeline' : 'Retourner à mon pipeline'}
                 <ArrowRight size={14} />
               </Button>
             ) : user?.plan === 'free' ? (

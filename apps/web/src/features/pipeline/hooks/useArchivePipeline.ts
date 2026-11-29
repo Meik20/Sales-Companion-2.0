@@ -5,12 +5,15 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { auth } from '@/services/firebase/client'
 import { useToast } from '@/hooks/useToast'
+import { useTranslation } from '@/providers/I18nProvider'
 
 /** Archiver une sélection de leads (ids). Réservé aux Team Managers. */
 export function useArchiveLeads() {
   const { user } = useCurrentUser()
   const queryClient = useQueryClient()
   const { pushToast } = useToast()
+  const { lang } = useTranslation()
+  const isEn = lang === 'en'
   const [loading, setLoading] = useState(false)
 
   const archiveLeads = async (ids: string[]) => {
@@ -27,7 +30,9 @@ export function useArchiveLeads() {
         body: JSON.stringify({ action: 'archive', ids })
       })
       const json = await res.json()
-      if (!res.ok) throw new Error(json.message || 'Erreur lors de l\'archivage')
+      if (!res.ok) {
+        throw new Error(json.message || (isEn ? 'Error while archiving' : "Erreur lors de l'archivage"))
+      }
 
       // Invalider immédiatement TOUTES les vues de pipeline pour que le lead disparaisse partout
       await Promise.all([
@@ -42,15 +47,22 @@ export function useArchiveLeads() {
 
       pushToast({
         type: 'success',
-        title: `${json.archived} opportunité${json.archived > 1 ? 's archivées' : ' archivée'}`,
-        description: json.skipped > 0 ? `${json.skipped} ignorée(s) (opportunités conclues)` : undefined
+        title: isEn
+          ? `${json.archived} opportunity${json.archived > 1 ? 'ies' : ''} archived`
+          : `${json.archived} opportunité${json.archived > 1 ? 's archivées' : ' archivée'}`,
+        description:
+          json.skipped > 0
+            ? isEn
+              ? `${json.skipped} skipped (concluded opportunities)`
+              : `${json.skipped} ignorée(s) (opportunités conclues)`
+            : undefined
       })
       return json
     } catch (err) {
       pushToast({
         type: 'error',
-        title: 'Erreur d\'archivage',
-        description: err instanceof Error ? err.message : 'Erreur inconnue'
+        title: isEn ? 'Archiving error' : "Erreur d'archivage",
+        description: err instanceof Error ? err.message : isEn ? 'Unknown error' : 'Erreur inconnue'
       })
       throw err
     } finally {
@@ -66,6 +78,8 @@ export function useRestoreLeads() {
   const { user } = useCurrentUser()
   const queryClient = useQueryClient()
   const { pushToast } = useToast()
+  const { lang } = useTranslation()
+  const isEn = lang === 'en'
   const [loading, setLoading] = useState(false)
 
   const restoreLeads = async (ids: string[]) => {
@@ -82,7 +96,9 @@ export function useRestoreLeads() {
         body: JSON.stringify({ action: 'restore', ids })
       })
       const json = await res.json()
-      if (!res.ok) throw new Error(json.message || 'Erreur lors de la restauration')
+      if (!res.ok) {
+        throw new Error(json.message || (isEn ? 'Error while restoring' : 'Erreur lors de la restauration'))
+      }
 
       // Invalider immédiatement TOUTES les vues de pipeline pour réintégrer le lead partout
       await Promise.all([
@@ -97,14 +113,16 @@ export function useRestoreLeads() {
 
       pushToast({
         type: 'success',
-        title: `${json.archived} opportunité${json.archived > 1 ? 's restaurées' : ' restaurée'}`,
+        title: isEn
+          ? `${json.archived} opportunity${json.archived > 1 ? 'ies' : ''} restored`
+          : `${json.archived} opportunité${json.archived > 1 ? 's restaurées' : ' restaurée'}`
       })
       return json
     } catch (err) {
       pushToast({
         type: 'error',
-        title: 'Erreur de restauration',
-        description: err instanceof Error ? err.message : 'Erreur inconnue'
+        title: isEn ? 'Restore error' : 'Erreur de restauration',
+        description: err instanceof Error ? err.message : isEn ? 'Unknown error' : 'Erreur inconnue'
       })
       throw err
     } finally {

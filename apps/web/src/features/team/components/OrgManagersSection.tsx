@@ -296,7 +296,8 @@ function RevokeManagerModal({
               ))}
               {user && (
                 <option value={user.uid}>
-                  {user.name || user.email || (lang === 'en' ? 'Coordinator' : 'Coordinateur')} (Moi-même – Rapatriement par intérim)
+                  {user.name || user.email || (lang === 'en' ? 'Coordinator' : 'Coordinateur')}{' '}
+                  {lang === 'en' ? '(Myself – Interim repatriation)' : '(Moi-même – Rapatriement par intérim)'}
                 </option>
               )}
             </select>
@@ -330,17 +331,28 @@ function RevokeManagerModal({
           }}
         >
           <div style={{ fontWeight: 600, marginBottom: 8, color: 'var(--muted-foreground)' }}>
-            Éléments transférés automatiquement :
+            {lang === 'en' ? 'Automatically transferred items:' : 'Éléments transférés automatiquement :'}
           </div>
           <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
             <li>
-              <strong>{stats?.total ?? 0} opportunité(s) de pipeline</strong> (Prospection : {stats?.prospection ?? 0}, Négociation : {stats?.negociation ?? 0}, Conclues : {stats?.conclue ?? 0})
+              <strong>
+                {stats?.total ?? 0}{' '}
+                {lang === 'en' ? 'pipeline opportunity(ies)' : 'opportunité(s) de pipeline'}
+              </strong>{' '}
+              ({lang === 'en' ? 'Prospecting' : 'Prospection'}: {stats?.prospection ?? 0},{' '}
+              {lang === 'en' ? 'Negotiation' : 'Négociation'}: {stats?.negociation ?? 0},{' '}
+              {lang === 'en' ? 'Concluded' : 'Conclues'}: {stats?.conclue ?? 0})
             </li>
             <li>
-              <strong>{repsCount} commercial(aux) terrain rattaché(s)</strong>
+              <strong>
+                {repsCount}{' '}
+                {lang === 'en' ? 'assigned field sales rep(s)' : 'commercial(aux) terrain rattaché(s)'}
+              </strong>
             </li>
             <li>
-              L'ensemble des prospects importés non encore traités
+              {lang === 'en'
+                ? 'All unprocessed imported prospects'
+                : "L'ensemble des prospects importés non encore traités"}
             </li>
           </ul>
         </div>
@@ -348,7 +360,7 @@ function RevokeManagerModal({
         {/* Boutons d'action */}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
           <Button variant="ghost" onClick={onClose} disabled={loading}>
-            Annuler
+            {lang === 'en' ? 'Cancel' : 'Annuler'}
           </Button>
           <Button
             variant="danger"
@@ -518,7 +530,8 @@ function TransferMemberModal({
         </div>
 
         <div style={{ fontSize: 13, color: 'var(--muted-foreground)', marginBottom: 14 }}>
-          Actuellement rattaché à : <strong>{currentManager.name || currentManager.email}</strong>.
+          {lang === 'en' ? 'Currently linked to:' : 'Actuellement rattaché à :'}{' '}
+          <strong>{currentManager.name || currentManager.email}</strong>.
         </div>
 
         {/* Sélecteur du nouveau manager */}
@@ -587,7 +600,7 @@ function TransferMemberModal({
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
           <Button variant="ghost" onClick={onClose} disabled={loading}>
-            Annuler
+            {lang === 'en' ? 'Cancel' : 'Annuler'}
           </Button>
           <Button
             variant="primary"
@@ -766,7 +779,11 @@ function PromoteMemberModal({
             value={segment}
             onChange={(e) => setSegment(e.target.value)}
             disabled={loading || Boolean(user?.segment || currentManager?.segment)}
-            placeholder="Ex: Pôle Nord, Grands Comptes..."
+            placeholder={
+              lang === 'en'
+                ? 'E.g. North Hub, Key Accounts...'
+                : 'Ex: Pôle Nord, Grands Comptes...'
+            }
             style={{
               width: '100%',
               height: 38,
@@ -1518,9 +1535,9 @@ function ManagerCard({
                           )}
                         </div>
                         {rep.status === 'active' || rep.activated ? (
-                          <Badge variant="success">Actif</Badge>
+                          <Badge variant="success">{lang === 'en' ? 'Active' : 'Actif'}</Badge>
                         ) : (
-                          <Badge variant="warning">Invité</Badge>
+                          <Badge variant="warning">{lang === 'en' ? 'Invited' : 'Invité'}</Badge>
                         )}
                       </div>
 

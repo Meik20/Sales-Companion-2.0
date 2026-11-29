@@ -1,4 +1,4 @@
-﻿/**
+/**
  * exportDashboardPdf.ts
  * Utilitaire d'exportation PDF exécutive du tableau de bord de segment (Direction Générale / SM).
  * Génère une maquette imprimable vectorielle haute fidélité (A4 portrait) conforme à la charte de marque.
@@ -343,7 +343,7 @@ export function exportDashboardPdf({
     <div class="card" style="border-left: 4px solid #ef4444;">
       <div class="card-label">${isEn ? 'Lost Deals' : 'Affaires Perdues'}</div>
       <div class="card-value" style="color: #ef4444;">
-        ${lostCount} <span style="font-size: 12px; font-weight: 600; color: #64748b;">(${data.totalLostAmount ? `${formatCompactAmount(data.totalLostAmount, lang)} ${currency}` : 'Montant non spécifié'})</span>
+        ${lostCount} <span style="font-size: 12px; font-weight: 600; color: #64748b;">(${data.totalLostAmount ? `${formatCompactAmount(data.totalLostAmount, lang)} ${currency}` : isEn ? 'Amount not specified' : 'Montant non spécifié'})</span>
       </div>
       <div class="card-sub">${isEn ? 'excluded from active portfolio' : 'exclues du portefeuille actif'}</div>
     </div>

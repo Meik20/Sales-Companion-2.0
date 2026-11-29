@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { X, Send, Mail, Loader2, CheckCircle2, AlertCircle } from 'lucide-react'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
+import { useTranslation } from '@/providers/I18nProvider'
 import type { CrmClient } from '../types'
 
 type Props = {
@@ -14,18 +15,24 @@ type SendState = 'idle' | 'sending' | 'success' | 'error'
 
 export function SupportContactModal({ client, onClose }: Props) {
   const { user } = useCurrentUser()
+  const { lang } = useTranslation()
+  const isEn = lang === 'en'
   const [subject, setSubject] = useState('')
   const [message, setMessage] = useState('')
   const [sendState, setSendState] = useState<SendState>('idle')
   const [errorMsg, setErrorMsg] = useState('')
 
   const clientEmail = client.email || client.companyEmail || ''
-  const clientName = client.contactName || client.companyName || 'le client'
+  const clientName = client.contactName || client.companyName || (isEn ? 'the client' : 'le client')
 
   async function handleSend() {
     if (!subject.trim() || !message.trim()) return
     if (!clientEmail) {
-      setErrorMsg("Ce client ne possède pas d'adresse email renseignée.")
+      setErrorMsg(
+        isEn
+          ? 'This client does not have an email address on file.'
+          : "Ce client ne possède pas d'adresse email renseignée."
+      )
       setSendState('error')
       return
     }
@@ -53,12 +60,14 @@ export function SupportContactModal({ client, onClose }: Props) {
       const data = await res.json()
 
       if (!res.ok) {
-        throw new Error(data.error || "Erreur lors de l'envoi.")
+        throw new Error(data.error || (isEn ? 'Error while sending.' : "Erreur lors de l'envoi."))
       }
 
       setSendState('success')
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Erreur inconnue.')
+      setErrorMsg(
+        err instanceof Error ? err.message : isEn ? 'Unknown error.' : 'Erreur inconnue.'
+      )
       setSendState('error')
     }
   }
@@ -81,9 +90,12 @@ export function SupportContactModal({ client, onClose }: Props) {
                 <Mail size={16} strokeWidth={1.8} />
               </span>
               <div className="min-w-0">
-                <p className="text-[13px] font-bold text-foreground truncate">Envoyer un message</p>
+                <p className="text-[13px] font-bold text-foreground truncate">
+                  {isEn ? 'Send a message' : 'Envoyer un message'}
+                </p>
                 <p className="text-[11px] text-muted-foreground truncate">
-                  À&nbsp;: <span className="font-semibold text-foreground/80">{clientName}</span>
+                  {isEn ? 'To:' : 'À\u00a0:'}{' '}
+                  <span className="font-semibold text-foreground/80">{clientName}</span>
                   {clientEmail && <span className="ml-1 opacity-60">({clientEmail})</span>}
                 </p>
               </div>
@@ -100,17 +112,29 @@ export function SupportContactModal({ client, onClose }: Props) {
           {sendState === 'success' ? (
             <div className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
               <CheckCircle2 size={44} strokeWidth={1.5} className="text-emerald-500" />
-              <p className="text-[15px] font-bold text-foreground">Message envoyé !</p>
+              <p className="text-[15px] font-bold text-foreground">
+                {isEn ? 'Message sent!' : 'Message envoyé !'}
+              </p>
               <p className="text-[13px] text-muted-foreground">
-                L'email a bien été transmis à <strong>{clientName}</strong>.
-                <br />
-                L'action est enregistrée dans la timeline du client.
+                {isEn ? (
+                  <>
+                    The email has been delivered to <strong>{clientName}</strong>.
+                    <br />
+                    The action is logged in the client timeline.
+                  </>
+                ) : (
+                  <>
+                    L&apos;email a bien été transmis à <strong>{clientName}</strong>.
+                    <br />
+                    L&apos;action est enregistrée dans la timeline du client.
+                  </>
+                )}
               </p>
               <button
                 onClick={onClose}
                 className="mt-2 rounded-xl border border-border bg-secondary px-5 py-2 text-[13px] font-semibold text-foreground transition-colors hover:bg-secondary/80"
               >
-                Fermer
+                {isEn ? 'Close' : 'Fermer'}
               </button>
             </div>
           ) : (
@@ -120,8 +144,9 @@ export function SupportContactModal({ client, onClose }: Props) {
                 <div className="flex items-start gap-2 rounded-xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-3 py-2.5 text-[12px] text-amber-900 dark:text-amber-200">
                   <AlertCircle size={14} strokeWidth={2} className="mt-0.5 shrink-0 text-amber-700 dark:text-amber-400" />
                   <span>
-                    Aucune adresse email renseignée pour ce client. Ajoutez-en une dans sa fiche
-                    avant d'envoyer.
+                    {isEn
+                      ? 'No email address is registered for this client. Add one in their record before sending.'
+                      : "Aucune adresse email renseignée pour ce client. Ajoutez-en une dans sa fiche avant d'envoyer."}
                   </span>
                 </div>
               )}
@@ -129,12 +154,14 @@ export function SupportContactModal({ client, onClose }: Props) {
               {/* Subject */}
               <div className="flex flex-col gap-1.5">
                 <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                  Objet
+                  {isEn ? 'Subject' : 'Objet'}
                 </label>
                 <input
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  placeholder="Ex : Suivi de votre dossier client"
+                  placeholder={
+                    isEn ? 'E.g.: Follow-up on your client file' : 'Ex : Suivi de votre dossier client'
+                  }
                   disabled={sendState === 'sending' || !clientEmail}
                   className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-[13px] text-foreground placeholder:text-muted-foreground/50 outline-none transition-colors focus:border-primary disabled:opacity-50"
                 />
@@ -149,7 +176,7 @@ export function SupportContactModal({ client, onClose }: Props) {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   rows={6}
-                  placeholder={`Bonjour ${clientName},\n\n`}
+                  placeholder={isEn ? `Hello ${clientName},\n\n` : `Bonjour ${clientName},\n\n`}
                   disabled={sendState === 'sending' || !clientEmail}
                   className="w-full resize-none rounded-xl border border-border bg-background px-3.5 py-2.5 text-[13px] text-foreground placeholder:text-muted-foreground/50 outline-none transition-colors focus:border-primary disabled:opacity-50"
                 />
@@ -166,7 +193,9 @@ export function SupportContactModal({ client, onClose }: Props) {
               {/* Footer */}
               <div className="flex items-center justify-between gap-3 pt-1">
                 <p className="text-[11px] text-muted-foreground">
-                  L'email sera envoyé avec votre adresse en reply-to.
+                  {isEn
+                    ? 'The email will be sent with your address as reply-to.'
+                    : "L'email sera envoyé avec votre adresse en reply-to."}
                 </p>
                 <button
                   onClick={handleSend}

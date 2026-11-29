@@ -1,4 +1,4 @@
-﻿import { useState, useRef } from 'react'
+import { useState, useRef } from 'react'
 import { DataCard, Badge, ConfirmDialog } from '@/components/ui/index'
 import { EmptyState, LoadingState } from '@/components/feedback/index'
 import { Input } from '@/components/ui/Input'
@@ -48,7 +48,8 @@ function buildAccessId(firstname: string, lastname: string, company: string) {
 export function TeamAccessManager() {
   const { user } = useCurrentUser()
   const { pushToast } = useToast()
-  const { t } = useTranslation()
+  const { t, lang } = useTranslation()
+  const isEn = lang === 'en'
 
   // Réutilise les listeners de useTeamMembers et useSupportAgents — évite un 3ème onSnapshot redondant
   const { data: members = [], isLoading: loadingMembers } = useTeamMembers()
@@ -97,10 +98,11 @@ export function TeamAccessManager() {
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
+  const defaultCompanyLabel = isEn ? 'Company' : 'Entreprise'
   const previewId = buildAccessId(
     formData.firstname,
     formData.lastname,
-    formData.company || user?.companyName || 'Entreprise'
+    formData.company || user?.companyName || defaultCompanyLabel
   )
 
   const currentPlan = user?.plan || 'free'
@@ -117,7 +119,9 @@ export function TeamAccessManager() {
     if (activeOrPendingCount >= maxMembers) {
       pushToast({
         type: 'error',
-        title: `Limite atteinte: Le plan ${currentPlan.toUpperCase()} ne permet que ${maxMembers} commerciaux.`
+        title: isEn
+          ? `Limit reached: The ${currentPlan.toUpperCase()} plan only allows ${maxMembers} sales reps.`
+          : `Limite atteinte: Le plan ${currentPlan.toUpperCase()} ne permet que ${maxMembers} commerciaux.`
       })
       return
     }
@@ -134,7 +138,7 @@ export function TeamAccessManager() {
         body: JSON.stringify({
           firstname: formData.firstname,
           lastname: formData.lastname,
-          company: formData.company || user.companyName || 'Entreprise',
+          company: formData.company || user.companyName || defaultCompanyLabel,
           email: formData.email,
           role: formData.role,
           permissions
@@ -142,30 +146,45 @@ export function TeamAccessManager() {
       })
 
       const data = await res.json()
-      if (!res.ok) throw new Error(data.message || data.error || 'Erreur lors de la création')
+      if (!res.ok) {
+        throw new Error(
+          data.message || data.error || (isEn ? 'Error during creation' : 'Erreur lors de la création')
+        )
+      }
 
       if (data.emailStatus === 'simulated') {
         pushToast({
           type: 'warning',
-          title: `Accès créé, mais e-mail simulé (Clé API Brevo manquante sur Vercel ?)`
+          title: isEn
+            ? 'Access created, but email simulated (Brevo API key missing on Vercel?)'
+            : 'Accès créé, mais e-mail simulé (Clé API Brevo manquante sur Vercel ?)'
         })
       } else if (data.emailStatus === 'failed') {
         pushToast({
           type: 'error',
-          title: `Accès créé, mais échec d'envoi de l'e-mail. Erreur: ${data.emailError}`
+          title: isEn
+            ? `Access created, but failed to send email. Error: ${data.emailError}`
+            : `Accès créé, mais échec d'envoi de l'e-mail. Erreur: ${data.emailError}`
         })
       } else if (data.emailStatus === 'sent') {
         pushToast({
           type: 'success',
-          title: `Accès créé ! E-mail d'activation envoyé avec succès.`
+          title: isEn
+            ? 'Access created! Activation email sent successfully.'
+            : "Accès créé ! E-mail d'activation envoyé avec succès."
         })
       } else {
-        pushToast({ type: 'success', title: `Accès créé ! Lien généré (sans envoi d'e-mail).` })
+        pushToast({
+          type: 'success',
+          title: isEn
+            ? 'Access created! Link generated (without sending email).'
+            : "Accès créé ! Lien généré (sans envoi d'e-mail)."
+        })
       }
       setFormData({ firstname: '', lastname: '', company: '', email: '', role: 'member' })
       setPermissions({ canExport: false, canDelete: false, canAssign: false })
     } catch (e: any) {
-      pushToast({ type: 'error', title: `Erreur: ${e.message}` })
+      pushToast({ type: 'error', title: `${isEn ? 'Error' : 'Erreur'}: ${e.message}` })
     } finally {
       setIsSubmitting(false)
     }
@@ -180,14 +199,14 @@ export function TeamAccessManager() {
       if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current)
       copyTimeoutRef.current = setTimeout(() => setCopiedId(null), 2000)
     }
-    pushToast({ type: 'info', title: `Lien magique copié !` })
+    pushToast({ type: 'info', title: isEn ? 'Magic link copied!' : 'Lien magique copié !' })
   }
 
   const copyId = async (id?: string) => {
     if (!id) return
     const lowerId = id.toLowerCase()
     await navigator.clipboard.writeText(lowerId)
-    pushToast({ type: 'info', title: `ID copié: ${lowerId}` })
+    pushToast({ type: 'info', title: `${isEn ? 'ID copied' : 'ID copié'}: ${lowerId}` })
   }
 
   const executeRevokeAccess = async () => {
@@ -204,12 +223,17 @@ export function TeamAccessManager() {
         body: JSON.stringify({ accessId: revokeId })
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Erreur lors de la révocation')
+      if (!res.ok) {
+        throw new Error(data.error || (isEn ? 'Error during revocation' : 'Erreur lors de la révocation'))
+      }
 
-      pushToast({ type: 'success', title: 'Accès révoqué et commercial détaché' })
+      pushToast({
+        type: 'success',
+        title: isEn ? 'Access revoked and sales rep detached' : 'Accès révoqué et commercial détaché'
+      })
       setRevokeId(null)
     } catch (e: any) {
-      pushToast({ type: 'error', title: `Erreur: ${e.message}` })
+      pushToast({ type: 'error', title: `${isEn ? 'Error' : 'Erreur'}: ${e.message}` })
     } finally {
       setIsRevoking(false)
     }
@@ -225,15 +249,22 @@ export function TeamAccessManager() {
         headers: { Authorization: `Bearer ${token}` }
       })
       const json = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error((json as any).message ?? `Erreur ${res.status}`)
+      if (!res.ok) {
+        throw new Error((json as any).message ?? `${isEn ? 'Error' : 'Erreur'} ${res.status}`)
+      }
       pushToast({
         type: 'success',
-        title: `Commercial supprimé (${json.pipelineDeleted ?? 0} items pipeline retirés)`
+        title: isEn
+          ? `Sales rep deleted (${json.pipelineDeleted ?? 0} pipeline items removed)`
+          : `Commercial supprimé (${json.pipelineDeleted ?? 0} items pipeline retirés)`
       })
       setConfirmDeleteId(null)
       // Real-time listener updates the list automatically
     } catch (e: any) {
-      pushToast({ type: 'error', title: `Erreur suppression: ${e.message}` })
+      pushToast({
+        type: 'error',
+        title: `${isEn ? 'Delete error' : 'Erreur suppression'}: ${e.message}`
+      })
     } finally {
       setDeletingId(null)
     }
@@ -278,7 +309,7 @@ export function TeamAccessManager() {
                 {t('team.firstname')}
               </label>
               <Input
-                placeholder="Ex: Jean"
+                placeholder={isEn ? 'E.g. John' : 'Ex: Jean'}
                 value={formData.firstname}
                 onChange={(e) => setFormData((p) => ({ ...p, firstname: e.target.value }))}
                 required
@@ -298,7 +329,7 @@ export function TeamAccessManager() {
                 {t('team.lastname')}
               </label>
               <Input
-                placeholder="Ex: Dupont"
+                placeholder={isEn ? 'E.g. Doe' : 'Ex: Dupont'}
                 value={formData.lastname}
                 onChange={(e) => setFormData((p) => ({ ...p, lastname: e.target.value }))}
                 required
@@ -318,7 +349,7 @@ export function TeamAccessManager() {
                 {t('team.companyOptional')}
               </label>
               <Input
-                placeholder={user?.companyName || 'Entreprise'}
+                placeholder={user?.companyName || defaultCompanyLabel}
                 value={formData.company}
                 onChange={(e) => setFormData((p) => ({ ...p, company: e.target.value }))}
                 style={{ borderRadius: 10, padding: '12px 14px' }}
@@ -334,11 +365,11 @@ export function TeamAccessManager() {
                   paddingLeft: 4
                 }}
               >
-                Email (Envoi lien direct)
+                {isEn ? 'Email (Direct link dispatch)' : 'Email (Envoi lien direct)'}
               </label>
               <Input
                 type="email"
-                placeholder="email@exemple.com"
+                placeholder={isEn ? 'email@example.com' : 'email@exemple.com'}
                 value={formData.email}
                 onChange={(e) => setFormData((p) => ({ ...p, email: e.target.value }))}
                 style={{ borderRadius: 10, padding: '12px 14px' }}
@@ -378,11 +409,15 @@ export function TeamAccessManager() {
                   gap: 4
                 }}
               >
-                Rôle du collaborateur
+                {isEn ? 'Collaborator role' : 'Rôle du collaborateur'}
                 <InfoTooltip
                   size={12}
                   placement="right"
-                  content="Collaborateur commercial (Sales) : accède au pipeline. Agent de support CRM (Support) : gère les clients convertîs (statut Conclu)."
+                  content={
+                    isEn
+                      ? 'Sales Representative (Sales): accesses the pipeline. CRM Support Agent (Support): manages converted clients (Concluded status).'
+                      : 'Collaborateur commercial (Sales) : accède au pipeline. Agent de support CRM (Support) : gère les clients convertis (statut Conclu).'
+                  }
                 />
               </label>
               <select
@@ -400,19 +435,27 @@ export function TeamAccessManager() {
                   padding: '0 8px'
                 }}
               >
-                <option value="member">Collaborateur commercial (Sales)</option>
-                <option value="support_agent">Agent de support CRM (Support)</option>
+                <option value="member">
+                  {isEn ? 'Sales Representative (Sales)' : 'Collaborateur commercial (Sales)'}
+                </option>
+                <option value="support_agent">
+                  {isEn ? 'CRM Support Agent (Support)' : 'Agent de support CRM (Support)'}
+                </option>
               </select>
             </div>
 
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 4 }}>
               <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted-foreground, #94a3b8)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                Permissions
+                {isEn ? 'Permissions' : 'Permissions'}
               </span>
               <InfoTooltip
                 size={12}
                 placement="right"
-                content="Permissions optionnelles : Exporter = télécharger les fiches. Supprimer = effacer des prospects. Réassigner = déplacer un prospect vers un autre commercial."
+                content={
+                  isEn
+                    ? 'Optional permissions: Export = download records. Delete = remove prospects. Reassign = move a prospect to another sales rep.'
+                    : 'Permissions optionnelles : Exporter = télécharger les fiches. Supprimer = effacer des prospects. Réassigner = déplacer un prospect vers un autre commercial.'
+                }
               />
             </div>
             <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
@@ -431,7 +474,7 @@ export function TeamAccessManager() {
                   onChange={(e) => setPermissions((p) => ({ ...p, canExport: e.target.checked }))}
                   style={{ accentColor: '#6366f1', width: 16, height: 16 }}
                 />
-                Peut exporter les données
+                {isEn ? 'Can export data' : 'Peut exporter les données'}
               </label>
               <label
                 style={{
@@ -448,7 +491,7 @@ export function TeamAccessManager() {
                   onChange={(e) => setPermissions((p) => ({ ...p, canDelete: e.target.checked }))}
                   style={{ accentColor: '#6366f1', width: 16, height: 16 }}
                 />
-                Peut supprimer des prospects
+                {isEn ? 'Can delete prospects' : 'Peut supprimer des prospects'}
               </label>
               <label
                 style={{
@@ -465,7 +508,7 @@ export function TeamAccessManager() {
                   onChange={(e) => setPermissions((p) => ({ ...p, canAssign: e.target.checked }))}
                   style={{ accentColor: '#6366f1', width: 16, height: 16 }}
                 />
-                Peut réassigner des prospects
+                {isEn ? 'Can reassign prospects' : 'Peut réassigner des prospects'}
               </label>
             </div>
           </div>
@@ -496,7 +539,7 @@ export function TeamAccessManager() {
               }}
             >
               <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--foreground, #f1f5f9)' }}>
-                {t('team.quotaLabel') || 'Quota de collaborateurs :'}
+                {t('team.quotaLabel') || (isEn ? 'Collaborator quota:' : 'Quota de collaborateurs :')}
                 <span
                   style={{
                     marginLeft: 6,
@@ -508,16 +551,6 @@ export function TeamAccessManager() {
                 </span>{' '}
                 <span style={{ color: 'var(--muted-foreground, #64748b)', fontWeight: 400 }}>
                   / {maxMembers}
-                </span>
-                <span
-                  style={{
-                    marginLeft: 8,
-                    fontSize: 11,
-                    fontWeight: 600,
-                    color: 'var(--muted-foreground, #94a3b8)'
-                  }}
-                >
-                  ({currentPlan.toUpperCase()})
                 </span>
               </span>
               {activeOrPendingCount >= maxMembers && (
@@ -777,7 +810,11 @@ export function TeamAccessManager() {
                         <>
                           {acc.magicCode ? (
                             <button
-                              title="Copier le lien magique d'activation"
+                              title={
+                                isEn
+                                  ? 'Copy activation magic link'
+                                  : "Copier le lien magique d'activation"
+                              }
                               onClick={() => copyLink(acc.magicCode, acc.id)}
                               style={{
                                 ...btnStyle(copiedId === acc.id ? '#10b981' : '#10b981'),
@@ -792,11 +829,11 @@ export function TeamAccessManager() {
                             >
                               {copiedId === acc.id ? (
                                 <>
-                                  <CheckCircle2 size={13} /> Copié !
+                                  <CheckCircle2 size={13} /> {isEn ? 'Copied!' : 'Copié !'}
                                 </>
                               ) : (
                                 <>
-                                  <Copy size={13} /> Lien d'accès
+                                  <Copy size={13} /> {isEn ? 'Access link' : "Lien d'accès"}
                                 </>
                               )}
                             </button>
@@ -897,10 +934,14 @@ export function TeamAccessManager() {
 
       <ConfirmDialog
         isOpen={Boolean(revokeId)}
-        title={t('team.revokeAccess') || 'Révoquer cet accès'}
-        description="Le commercial ne pourra plus se connecter avec cet identifiant d'accès tant qu'il ne sera pas réactivé."
-        confirmText={t('team.revoke') || 'Révoquer'}
-        cancelText={t('team.cancel') || 'Annuler'}
+        title={t('team.revokeAccess') || (isEn ? 'Revoke this access' : 'Révoquer cet accès')}
+        description={
+          isEn
+            ? 'The sales rep will no longer be able to sign in with this access ID until reactivated.'
+            : "Le commercial ne pourra plus se connecter avec cet identifiant d'accès tant qu'il ne sera pas réactivé."
+        }
+        confirmText={t('team.revoke') || (isEn ? 'Revoke' : 'Révoquer')}
+        cancelText={t('team.cancel') || (isEn ? 'Cancel' : 'Annuler')}
         variant="warning"
         isLoading={isRevoking}
         onConfirm={executeRevokeAccess}

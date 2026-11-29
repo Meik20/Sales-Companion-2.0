@@ -514,20 +514,31 @@ export function OrgGovernanceTab() {
         })
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Erreur génération lien Direction')
+      if (!res.ok) {
+        throw new Error(
+          data.error ||
+            (lang === 'en' ? 'Error generating Executive link' : 'Erreur génération lien Direction')
+        )
+      }
       await navigator.clipboard.writeText(data.inviteUrl)
       setCopiedExecutiveInvite(true)
       setTimeout(() => setCopiedExecutiveInvite(false), 2500)
-      const labelDisplay = executiveCustomLabel.trim() || 'Direction Générale'
+      const labelDisplay =
+        executiveCustomLabel.trim() || (lang === 'en' ? 'Executive Management' : 'Direction Générale')
       const scopeDisplay = isExecutiveAllSegments
-        ? ' (Supervision Globale – Tous les segments)'
+        ? lang === 'en'
+          ? ' (Global Supervision – All segments)'
+          : ' (Supervision Globale – Tous les segments)'
         : chosenSegments.length === 1
-          ? ` (Segment : ${chosenSegments[0]})`
-          : ` (Segments : ${chosenSegments.join(', ')})`
+          ? ` (Segment: ${chosenSegments[0]})`
+          : ` (Segments: ${chosenSegments.join(', ')})`
       pushToast({
         type: 'success',
-        title: `Lien ${labelDisplay} généré !`,
-        description: `Le lien d'invitation pour ${labelDisplay}${scopeDisplay} a été copié dans le presse-papier.`
+        title: lang === 'en' ? `${labelDisplay} link generated!` : `Lien ${labelDisplay} généré !`,
+        description:
+          lang === 'en'
+            ? `The invite link for ${labelDisplay}${scopeDisplay} has been copied to clipboard.`
+            : `Le lien d'invitation pour ${labelDisplay}${scopeDisplay} a été copié dans le presse-papier.`
       })
     } catch (err: any) {
       pushToast({
@@ -2347,9 +2358,9 @@ export function OrgGovernanceTab() {
 
                     {selectedProspectIds.length > 0 && (
                       <div className="text-[12.5px] font-bold text-primary">
-                        {selectedProspectIds.length} prospect
-                        {selectedProspectIds.length > 1 ? 's' : ''} sélectionné
-                        {selectedProspectIds.length > 1 ? 's' : ''}
+                        {lang === 'en'
+                          ? `${selectedProspectIds.length} prospect${selectedProspectIds.length > 1 ? 's' : ''} selected`
+                          : `${selectedProspectIds.length} prospect${selectedProspectIds.length > 1 ? 's' : ''} sélectionné${selectedProspectIds.length > 1 ? 's' : ''}`}
                       </div>
                     )}
                   </div>
@@ -2358,15 +2369,22 @@ export function OrgGovernanceTab() {
                   <div className="flex flex-col gap-2 pt-2 border-t border-border/40">
                     <div className="flex items-center gap-1.5 text-[12px] font-bold text-foreground">
                       <Clock size={13} className="text-primary" />
-                      <span>Délai d'intervention accordé au Superviseur :</span>
+                      <span>
+                        {lang === 'en'
+                          ? 'Response deadline granted to Supervisor:'
+                          : "Délai d'intervention accordé au Superviseur :"}
+                      </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       {[
-                        { id: '24h', label: '24 heures' },
-                        { id: '48h', label: '48 heures (Recommandé)' },
-                        { id: '7d', label: '7 jours' },
-                        { id: 'custom', label: 'Personnalisé' },
-                        { id: 'none', label: 'Sans échéance' }
+                        { id: '24h', label: lang === 'en' ? '24 hours' : '24 heures' },
+                        {
+                          id: '48h',
+                          label: lang === 'en' ? '48 hours (Recommended)' : '48 heures (Recommandé)'
+                        },
+                        { id: '7d', label: lang === 'en' ? '7 days' : '7 jours' },
+                        { id: 'custom', label: lang === 'en' ? 'Custom' : 'Personnalisé' },
+                        { id: 'none', label: lang === 'en' ? 'No deadline' : 'Sans échéance' }
                       ].map((opt) => (
                         <button
                           key={opt.id}
@@ -2491,8 +2509,12 @@ export function OrgGovernanceTab() {
         isOpen={pendingTransferConfirm !== null}
         variant="warning"
         title={pendingTransferConfirm?.confirmMsg ?? ''}
-        description={`${pendingTransferConfirm?.count ?? 0} prospect${(pendingTransferConfirm?.count ?? 0) > 1 ? 's seront transférés' : ' sera transféré'} à ${pendingTransferConfirm?.targetName ?? ''}.`}
-        confirmText={t('team.orgGovernance.transferBtn') || 'Transférer'}
+        description={
+          lang === 'en'
+            ? `${pendingTransferConfirm?.count ?? 0} prospect${(pendingTransferConfirm?.count ?? 0) > 1 ? 's will be transferred' : ' will be transferred'} to ${pendingTransferConfirm?.targetName ?? ''}.`
+            : `${pendingTransferConfirm?.count ?? 0} prospect${(pendingTransferConfirm?.count ?? 0) > 1 ? 's seront transférés' : ' sera transféré'} à ${pendingTransferConfirm?.targetName ?? ''}.`
+        }
+        confirmText={t('team.orgGovernance.transferBtn') || (lang === 'en' ? 'Transfer' : 'Transférer')}
         isLoading={migrating}
         onConfirm={async () => {
           setPendingTransferConfirm(null)

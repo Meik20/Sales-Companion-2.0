@@ -11,14 +11,18 @@ import { SupportAgentActivityModal } from './SupportAgentActivityModal'
 
 export function SupportAgentsSection() {
   const { data: agents, isLoading, isError } = useSupportAgents()
-  const { t } = useTranslation()
+  const { t, lang } = useTranslation()
+  const isEn = lang === 'en'
   const [selectedAgentForActivity, setSelectedAgentForActivity] = useState<SupportAgent | null>(
     null
   )
 
   if (isLoading) {
     return (
-      <SectionCard title="Agents Support" subtitle="Chargement…">
+      <SectionCard
+        title={isEn ? 'Support Agents' : 'Agents Support'}
+        subtitle={isEn ? 'Loading…' : 'Chargement…'}
+      >
         <div
           style={{ textAlign: 'center', color: 'var(--muted-foreground, #94a3b8)', padding: 20 }}
         >
@@ -30,7 +34,10 @@ export function SupportAgentsSection() {
 
   if (isError) {
     return (
-      <SectionCard title="Agents Support" subtitle="Erreur">
+      <SectionCard
+        title={isEn ? 'Support Agents' : 'Agents Support'}
+        subtitle={isEn ? 'Error' : 'Erreur'}
+      >
         <div style={{ textAlign: 'center', color: '#f87171', padding: 20 }}>
           {t('support.errorLoad')}
         </div>
@@ -42,12 +49,23 @@ export function SupportAgentsSection() {
 
   return (
     <>
-      <SectionCard title="Agents Support" subtitle={`${activeAgents.length} agent(s) actif(s)`}>
+      <SectionCard
+        title={isEn ? 'Support Agents' : 'Agents Support'}
+        subtitle={
+          isEn
+            ? `${activeAgents.length} active agent(s)`
+            : `${activeAgents.length} agent(s) actif(s)`
+        }
+      >
         {activeAgents.length === 0 ? (
           <EmptyState
             illustration="/illustrations/empty-states/no-support-agent.png"
-            title="Aucun agent de support"
-            description="Aucun agent de support actif dans votre équipe."
+            title={isEn ? 'No support agents' : 'Aucun agent de support'}
+            description={
+              isEn
+                ? 'No active support agents in your team.'
+                : 'Aucun agent de support actif dans votre équipe.'
+            }
             illustrationSize="sm"
           />
         ) : (
@@ -74,7 +92,8 @@ export function SupportAgentsSection() {
 }
 
 function AgentCard({ agent, onShowActivity }: { agent: SupportAgent; onShowActivity: () => void }) {
-  const { t } = useTranslation()
+  const { t, lang } = useTranslation()
+  const isEn = lang === 'en'
 
   return (
     <div
@@ -192,7 +211,7 @@ function AgentCard({ agent, onShowActivity }: { agent: SupportAgent; onShowActiv
           }}
         >
           <BarChart2 size={13} />
-          Activité
+          {isEn ? 'Activity' : 'Activité'}
         </button>
 
         {/* Status Section */}
