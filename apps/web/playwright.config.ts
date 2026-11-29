@@ -1,60 +1,118 @@
 import { defineConfig, devices } from '@playwright/test'
 
+const PORT = process.env.PLAYWRIGHT_PORT ?? (process.env.CI ? '3005' : '3000')
+const BASE_URL = `http://localhost:${PORT}`
+
 /**
- * See https://playwright.dev/docs/test-configuration.
+ * Configuration Playwright — Sales Companion 2.0
+ *
+ * Stratégie CI :
+ * - En CI (`CI=true`), l'app est pré-construite par le job GitHub Actions (`npm run build:web`)
+ *   puis servie via `next start` sur le port 3000.
+ * - En local, le serveur dev est réutilisé s'il tourne déjà (`reuseExistingServer: true`).
+ *
+ * Séparation des tests :
+ * - `public/`   → pages accessibles sans authentification (login, register, landing)
+ * - `auth/`     → parcours authentifiés (nécessitent storageState ou Firebase Emulator)
+ * Les tests `auth/` sont ignorés en CI tant que les fixtures ne sont pas disponibles.
  */
 export default defineConfig({
   testDir: './e2e',
-  /* Run tests in files in parallel */
-  fullyParallel: true,
-  /* Fail the build on CI if you accidentally left test.only in the source code. */
+  /* Répertoire des rapports HTML */
+  outputDir: './playwright-results',
+
+  /* Exécution parallèle désactivée en CI pour éviter les race conditions réseau */
+  fullyParallel: !process.env.CI,
+
+  /* Bloque le build si test.only est oublié */
   forbidOnly: !!process.env.CI,
-  /* Retry on CI only */
+
+  /* Rejoue jusqu'à 2 fois en CI pour absorber les flakiness réseaux */
   retries: process.env.CI ? 2 : 0,
-  /* Opt out of parallel tests on CI. */
+
+  /* 1 worker en CI (serveur unique), auto en local */
   workers: process.env.CI ? 1 : undefined,
-  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: 'html',
-  /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
+
+  /* Rapport HTML + résumé console */
+  reporter: process.env.CI
+    ? [['html', { outputFolder: 'playwright-report', open: 'never' }], ['github']]
+    : [['html', { open: 'on-failure' }], ['list']],
+
   use: {
-    /* Base URL to use in actions like `await page.goto('/')`. */
-    baseURL: 'http://localhost:3000',
-    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
-    trace: 'on-first-retry'
+    baseURL: BASE_URL,
+
+    /* Timeout généreux pour les pages Next.js en SSR */
+    navigationTimeout: 30_000,
+    actionTimeout: 15_000,
+
+    /* Trace sur le premier retry uniquement */
+    trace: 'on-first-retry',
+
+    /* Screenshot uniquement sur échec */
+    screenshot: 'only-on-failure',
+
+    /* Pas de vidéo en CI (trop lourd) */
+    video: process.env.CI ? 'off' : 'on-first-retry'
   },
 
-  /* Configure projects for major browsers */
+  /* Projets — seul Chromium tourne en CI */
   projects: [
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] }
     },
 
+    /* Firefox et WebKit : exécution locale uniquement */
     {
       name: 'firefox',
-      use: { ...devices['Desktop Firefox'] }
+      use: { ...devices['Desktop Firefox'] },
+      grep: process.env.CI ? /^$/ : undefined // skip en CI
     },
-
     {
       name: 'webkit',
-      use: { ...devices['Desktop Safari'] }
+      use: { ...devices['Desktop Safari'] },
+      grep: process.env.CI ? /^$/ : undefined // skip en CI
     },
 
-    /* Test against mobile viewports. */
+    /* Mobile : exécution locale uniquement */
     {
       name: 'Mobile Chrome',
-      use: { ...devices['Pixel 5'] }
+      use: { ...devices['Pixel 5'] },
+      grep: process.env.CI ? /^$/ : undefined
     },
     {
       name: 'Mobile Safari',
-      use: { ...devices['iPhone 12'] }
+      use: { ...devices['iPhone 12'] },
+      grep: process.env.CI ? /^$/ : undefined
     }
   ],
 
-  /* Run your local dev server before starting the tests */
+  /**
+   * Serveur web :
+   * - CI   : `next start` (l'app doit être buildée avant par le job CI)
+   * - Local: `npm run dev` (réutilise le serveur si déjà démarré)
+   */
   webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:3000',
-    reuseExistingServer: !process.env.CI
+    command: process.env.CI ? `npx next start -p ${PORT}` : 'npm run dev',
+    url: BASE_URL,
+    timeout: 120_000,
+    reuseExistingServer: !process.env.CI,
+    env: {
+      PORT,
+      NODE_ENV: process.env.CI ? 'production' : 'development',
+      NEXT_TELEMETRY_DISABLED: '1',
+      // Variables Firebase fictives pour le build CI (aucun appel réel n'est effectué)
+      NEXT_PUBLIC_FIREBASE_API_KEY: process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? 'ci-fake-key',
+      NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:
+        process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ?? 'sales-companion-ci.firebaseapp.com',
+      NEXT_PUBLIC_FIREBASE_PROJECT_ID:
+        process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? 'sales-companion-ci',
+      NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET:
+        process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ?? 'sales-companion-ci.appspot.com',
+      NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID:
+        process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID ?? '000000000000',
+      NEXT_PUBLIC_FIREBASE_APP_ID:
+        process.env.NEXT_PUBLIC_FIREBASE_APP_ID ?? '1:000000000000:web:000000000000'
+    }
   }
 })

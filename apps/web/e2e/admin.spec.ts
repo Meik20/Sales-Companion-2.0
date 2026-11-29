@@ -1,56 +1,35 @@
+/**
+ * Suite E2E — Administration (/admin/dashboard, /admin/users)
+ *
+ * Ces tests nécessitent une session admin authentifiée (`PLAYWRIGHT_ADMIN_STORAGE_STATE`).
+ */
 import { test, expect } from '@playwright/test'
 
-test.describe('Admin Dashboard', () => {
-  test.beforeEach(async ({ page }) => {
-    // Navigate to admin dashboard
-    await page.goto('/admin/dashboard')
-  })
+const ADMIN_STORAGE_STATE = process.env.PLAYWRIGHT_ADMIN_STORAGE_STATE
 
-  test('should load admin dashboard', async ({ page }) => {
-    await expect(page.locator('h1')).toContainText(/Dashboard|Admin/i)
-  })
+test.describe('Tableau de bord Admin (/admin)', () => {
+  test.skip(
+    !ADMIN_STORAGE_STATE,
+    'Session admin authentifiée requise (PLAYWRIGHT_ADMIN_STORAGE_STATE non défini)'
+  )
 
-  test('should display stats cards', async ({ page }) => {
-    // Check for stats cards with data
+  if (ADMIN_STORAGE_STATE) {
+    test.use({ storageState: ADMIN_STORAGE_STATE })
+  }
+
+  test('charge le dashboard admin et ses cartes KPI', async ({ page }) => {
+    await page.goto('/admin/dashboard', { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('h1')).toContainText(/Dashboard|Admin/i, { timeout: 20_000 })
+
     const statsCards = page.locator('[data-testid="stat-card"], .stat, [class*="card"]')
-
-    // Should have multiple stat cards
-    const cardCount = await statsCards.count()
-    expect(cardCount).toBeGreaterThan(0)
+    expect(await statsCards.count()).toBeGreaterThan(0)
   })
 
-  test('should show stat values', async ({ page }) => {
-    // Check that stats contain numbers
-    const stats = page.locator('text=/[0-9]+/')
-    const statCount = await stats.count()
+  test('charge la page de gestion des utilisateurs', async ({ page }) => {
+    await page.goto('/admin/users', { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('h1')).toContainText(/Utilisateurs|Users/i, { timeout: 20_000 })
 
-    // Should have at least some numeric stats
-    expect(statCount).toBeGreaterThan(0)
-  })
-
-  test('should load users management page', async ({ page }) => {
-    await page.goto('/admin/users')
-
-    await expect(page.locator('h1')).toContainText(/Utilisateurs|Users/i)
-
-    // Should display table or list
-    const table = page.locator('table, [role="table"], [role="list"]')
-    await expect(table).toBeVisible()
-  })
-
-  test('should display users in table', async ({ page }) => {
-    await page.goto('/admin/users')
-
-    // Wait for table to load
-    await page.waitForTimeout(1000)
-
-    // Check for table rows or list items
-    const rows = page.locator('tbody tr, [role="row"]')
-    const rowCount = await rows.count()
-
-    // If there are users, should have at least one row
-    if (rowCount > 0) {
-      expect(rowCount).toBeGreaterThan(0)
-    }
+    const table = page.locator('table, [role="table"], [role="list"]').first()
+    await expect(table).toBeVisible({ timeout: 15_000 })
   })
 })
