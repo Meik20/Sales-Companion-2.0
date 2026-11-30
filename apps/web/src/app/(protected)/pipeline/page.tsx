@@ -3,10 +3,11 @@
 import { AppShell } from '@/components/layout/AppShell'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { LoadingState, EmptyState } from '@/components/feedback/index'
-import { DataCard, Badge } from '@/components/ui/index'
+import { DataCard } from '@/components/ui/index'
 import { Button } from '@/components/ui/Button'
 import { ProfileFilterDropdown } from '@/components/ui/ProfileFilterDropdown'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
+import { useProspectingCountryDetails } from '@/hooks/useProspectingCountry'
 import { useManagerPipeline } from '@/features/pipeline/hooks/useManagerPipeline'
 import { ManagerPipelineList } from '@/features/pipeline/components/ManagerPipelineList'
 import { useUserPipeline } from '@/features/pipeline/hooks/useUserPipeline'
@@ -19,19 +20,21 @@ import { useTeamTargets, useSaveTeamTarget } from '@/features/pipeline/hooks/use
 import { useOrgPipeline, type OrgManagerStats } from '@/features/pipeline/hooks/useOrgPipeline'
 import { TeamManagerPerformanceCard } from '@/features/pipeline/components/TeamManagerPerformanceCard'
 import { ExecutiveInterimPipelineSection } from '@/features/pipeline/components/ExecutiveInterimPipelineSection'
-import { aggregateOrgSegmentTargets } from '@/lib/pipeline-metrics'
+import { aggregateOrgSegmentTargets, calculatePipelineStats, parseDueDate, safeParseDate } from '@/lib/pipeline-metrics'
+import { formatCompactAmount } from '@/lib/formatters'
 import { matchesOrgSegment, isDirectionSegmentName } from '@/lib/org-scope'
 import { getOrgMonthPeriod } from '@/lib/monthly-cycle'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslation } from '@/providers/I18nProvider'
-import { FileDown, Loader2, Target, Users2, Building2, TrendingUp, Filter, X, Handshake, CheckCircle2, Layers } from 'lucide-react'
+import { FileDown, Loader2, Target, TrendingUp, X, CheckCircle2, Layers, Banknote, AlertTriangle, Check } from 'lucide-react'
 
 export default function PipelinePage() {
   const { t, lang } = useTranslation()
   const router = useRouter()
   const searchParams = useSearchParams()
   const { user } = useCurrentUser()
+  const { currency: defaultCurrency } = useProspectingCountryDetails()
 
   // ── Rôles org ───────────────────────────────────────────────────────────
   const isExecutive = user?.role === 'manager' && user?.orgRole === 'executive'
@@ -317,14 +320,24 @@ export default function PipelinePage() {
     }
   }
 
-  const items = userPipelineQuery.data ?? []
-  const counts = {
-    prospection: items.filter((i) => ['prospection', 'prospect'].includes(i.status as string))
-      .length,
-    negociation: items.filter((i) => ['negociation', 'negotiation'].includes(i.status as string))
-      .length,
-    conclue: items.filter((i) => ['conclue', 'conclusion'].includes(i.status as string)).length
-  }
+  const items = useMemo(() => userPipelineQuery.data ?? [], [userPipelineQuery.data])
+  const userStats = useMemo(() => {
+    const base = calculatePipelineStats(items as any[])
+    const todayStr = new Date().toISOString().slice(0, 10)
+    let overdueCount = 0
+    let stagnantCount = 0
+    for (const item of items) {
+      const st = ((item as any).status || '').toLowerCase().trim()
+      if (['conclue', 'conclusion', 'won', 'closed', 'perdue', 'lost', 'perdu'].includes(st)) continue
+      const dueDate = parseDueDate(item as Record<string, unknown>)
+      if (dueDate && dueDate < todayStr) overdueCount++
+      const refDate = safeParseDate((item as any).assignedAt || (item as any).createdAt)
+      const thresholdDays = ['negociation', 'negotiation', 'in_progress', 'en_cours'].includes(st) ? 30 : 14
+      if (refDate && Date.now() - refDate.getTime() > thresholdDays * 24 * 3600 * 1000) stagnantCount++
+    }
+    return { ...base, overdueCount, stagnantCount }
+  }, [items])
+  const userCurrency = defaultCurrency || 'XAF'
 
   const filteredItems = activeStage
     ? items.filter((i) => {
@@ -389,139 +402,82 @@ export default function PipelinePage() {
         }
       />
 
-      {/* Stats rapides */}
+      {/* Barre de stats compacte sur une ligne (48 px, sans bordure imbriquée) */}
       {user?.role === 'member' || user?.role === 'independent' ? (
-        <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-5 sm:mb-6">
-          {[
-            {
-              id: 'prospection' as const,
-              label: t('pipeline.prospection'),
-              count: counts.prospection,
-              color: '#3b82f6',
-              bgLight: 'rgba(59, 130, 246, 0.08)',
-              icon: <TrendingUp size={16} className="text-blue-500" strokeWidth={2.3} />,
-              variant: 'info' as const
-            },
-            {
-              id: 'negociation' as const,
-              label: t('pipeline.negotiation'),
-              count: counts.negociation,
-              color: '#f59e0b',
-              bgLight: 'rgba(245, 158, 11, 0.08)',
-              icon: <Handshake size={16} className="text-amber-500" strokeWidth={2.3} />,
-              variant: 'warning' as const
-            },
-            {
-              id: 'conclue' as const,
-              label: t('pipeline.closed'),
-              count: counts.conclue,
-              color: '#10b981',
-              bgLight: 'rgba(16, 185, 129, 0.08)',
-              icon: <CheckCircle2 size={16} className="text-emerald-500" strokeWidth={2.3} />,
-              variant: 'success' as const
-            }
-          ].map(({ id, label, count, color, bgLight, icon, variant }) => {
-            const isSelected = activeStage === id
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => handleStageClick(id)}
-                className={`group relative overflow-hidden text-left cursor-pointer rounded-xl sm:rounded-2xl p-2.5 sm:p-5 transition-all duration-200 ease-smooth ${isSelected
-                  ? 'shadow-elevation-2 -translate-y-0.5'
-                  : 'hover:shadow-elevation-2 hover:-translate-y-0.5'
-                  }`}
-                style={{
-                  background: isSelected
-                    ? `linear-gradient(135deg, var(--card) 0%, ${bgLight} 100%)`
-                    : 'var(--card)',
-                  border: isSelected
-                    ? `1.5px solid ${color}`
-                    : '1px solid var(--border)',
-                  boxShadow: isSelected
-                    ? `var(--shadow-elevation-2), 0 0 0 3px ${color}22`
-                    : 'var(--shadow-elevation-1)',
-                  outline: 'none'
-                }}
+        <div
+          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-border bg-card px-3.5 py-2 mb-3"
+          style={{ minHeight: 48 }}
+        >
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 min-w-0">
+            <div
+              className="inline-flex items-center gap-1.5 text-[13px]"
+              title={`${userStats.prospectionCount} ${t('pipeline.inProspection')} · ${userStats.negociationCount} ${t('pipeline.inNegotiation')}`}
+            >
+              <TrendingUp size={14} className="text-primary shrink-0" />
+              <span className="text-muted-foreground font-medium">
+                {lang === 'en' ? 'Opportunities' : 'Opportunités'}
+              </span>
+              <span className="font-bold text-foreground tabular-nums">{userStats.activeCount}</span>
+            </div>
+
+            <span aria-hidden="true" className="hidden sm:inline-block h-3.5 w-px bg-border" />
+
+            <div
+              className="inline-flex items-center gap-1.5 text-[13px]"
+              title={`${new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'fr-FR').format(userStats.activePipelineAmount)} ${userCurrency}`}
+            >
+              <Banknote size={14} className="text-amber-600 dark:text-amber-400 shrink-0" />
+              <span className="text-muted-foreground font-medium">
+                {lang === 'en' ? 'Value' : 'Valeur'}
+              </span>
+              <span className="font-bold text-foreground tabular-nums">
+                {formatCompactAmount(userStats.activePipelineAmount, lang)} {userCurrency}
+              </span>
+            </div>
+
+            <span aria-hidden="true" className="hidden sm:inline-block h-3.5 w-px bg-border" />
+
+            <div
+              className="inline-flex items-center gap-1.5 text-[13px]"
+              title={
+                userStats.overdueCount + userStats.stagnantCount > 0
+                  ? `${userStats.overdueCount} ${t('pipeline.overdueAlert')} · ${userStats.stagnantCount} ${lang === 'en' ? 'stagnant' : 'stagnant(s)'}`
+                  : (t('pipeline.upToDate') || 'À jour')
+              }
+            >
+              {userStats.overdueCount + userStats.stagnantCount > 0 ? (
+                <AlertTriangle size={14} className="text-red-500 shrink-0" />
+              ) : (
+                <Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+              )}
+              <span className="text-muted-foreground font-medium">
+                {lang === 'en' ? 'Overdue' : 'Retards'}
+              </span>
+              <span
+                className={`font-bold tabular-nums ${
+                  userStats.overdueCount + userStats.stagnantCount > 0
+                    ? 'text-red-600 dark:text-red-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }`}
               >
-                {/* Micro-gradient indicator au sommet */}
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    height: 3,
-                    background: isSelected
-                      ? color
-                      : `linear-gradient(90deg, ${color}, transparent)`
-                  }}
-                />
+                {userStats.overdueCount + userStats.stagnantCount}
+              </span>
+            </div>
 
-                {/* Disposition Mobile (< sm) : optimisée sans tronquage */}
-                <div className="flex sm:hidden flex-col gap-1.5">
-                  <div className="flex items-center justify-between">
-                    <div
-                      className="flex h-7 w-7 items-center justify-center rounded-lg shrink-0"
-                      style={{ background: bgLight, border: `1px solid ${color}30` }}
-                    >
-                      {icon}
-                    </div>
-                    <span
-                      style={{
-                        fontSize: 22,
-                        fontWeight: 800,
-                        color: 'var(--foreground)',
-                        fontFamily: 'var(--font-heading, sans-serif)',
-                        lineHeight: 1
-                      }}
-                    >
-                      {count}
-                    </span>
-                  </div>
-                  <span
-                    className="text-[11.5px] font-bold tracking-tight truncate block"
-                    style={{ color: isSelected ? color : 'var(--foreground)' }}
-                  >
-                    {label}
-                  </span>
-                </div>
+            <span aria-hidden="true" className="hidden sm:inline-block h-3.5 w-px bg-border" />
 
-                {/* Disposition Desktop (>= sm) */}
-                <div className="hidden sm:block">
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <div
-                      className="flex h-8 w-8 items-center justify-center rounded-lg transition-transform duration-200 group-hover:scale-105"
-                      style={{ background: bgLight, border: `1px solid ${color}25` }}
-                    >
-                      {icon}
-                    </div>
-                    <Badge variant={variant} className="text-[11px] font-semibold">
-                      {label}
-                    </Badge>
-                  </div>
-
-                  <div className="flex items-baseline gap-2 mt-1">
-                    <span
-                      style={{
-                        fontSize: 28,
-                        fontWeight: 800,
-                        color: 'var(--foreground)',
-                        fontFamily: 'var(--font-heading, sans-serif)',
-                        lineHeight: 1.1,
-                        letterSpacing: '-0.02em'
-                      }}
-                    >
-                      {count}
-                    </span>
-                    <span className="text-[11px] font-medium text-muted-foreground">
-                      {count > 1 ? t('pipeline.leads') : t('pipeline.lead')}
-                    </span>
-                  </div>
-                </div>
-              </button>
-            )
-          })}
+            <button
+              type="button"
+              onClick={() => handleStageClick('conclue')}
+              className={`inline-flex items-center gap-1.5 text-[13px] cursor-pointer bg-transparent border-0 p-0 transition-opacity hover:opacity-80 ${
+                activeStage === 'conclue' ? 'underline underline-offset-4' : ''
+              }`}
+            >
+              <CheckCircle2 size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span className="text-muted-foreground font-medium">{t('pipeline.closed')}</span>
+              <span className="font-bold text-foreground tabular-nums">{userStats.conclueCount}</span>
+            </button>
+          </div>
         </div>
       ) : null}
 
@@ -530,89 +486,6 @@ export default function PipelinePage() {
       ═══════════════════════════════════════════════════════════════ */}
       {isOrgSupervisor ? (
         <>
-          {/* KPI Org globaux */}
-          {orgPipelineQuery.data && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 mb-5">
-              {[
-                {
-                  id: 'prospection',
-                  label: t('pipeline.prospection') || 'Prospection',
-                  count: orgPipelineQuery.data.counts.prospection,
-                  color: '#60a5fa',
-                  icon: <TrendingUp size={16} />
-                },
-                {
-                  id: 'negociation',
-                  label: t('pipeline.negotiation') || 'Négociation',
-                  count: orgPipelineQuery.data.counts.negociation,
-                  color: '#fbbf24',
-                  icon: <Filter size={16} />
-                },
-                {
-                  id: 'conclue',
-                  label: t('pipeline.closed') || 'Conclus',
-                  count: orgPipelineQuery.data.counts.conclue,
-                  color: '#34d399',
-                  icon: <Building2 size={16} />
-                },
-                {
-                  id: 'total',
-                  label: selectedManager
-                    ? `Total (${selectedManager.name || (lang === 'en' ? 'Supervisor' : 'Superviseur')})`
-                    : isExecutive
-                      ? 'Total Segment'
-                      : (t('pipeline.totalOrg') || (lang === 'en' ? 'Total Teams' : 'Total Équipes')),
-                  count: orgPipelineQuery.data.counts.total,
-                  color: '#a78bfa',
-                  icon: <Users2 size={16} />
-                }
-              ].map(({ id, label, count, color, icon }) => (
-                <div
-                  key={id}
-                  style={{
-                    background: 'var(--card, #131c2e)',
-                    border: '1px solid var(--border, rgba(255,255,255,0.1))',
-                    borderRadius: 12,
-                    padding: '12px 14px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 6,
-                    minWidth: 0
-                  }}
-                  className="transition-all duration-150 hover:shadow-sm"
-                >
-                  <div
-                    style={{
-                      fontSize: 26,
-                      fontWeight: 800,
-                      color,
-                      fontFamily: "'Syne',sans-serif",
-                      lineHeight: 1
-                    }}
-                  >
-                    {count}
-                  </div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 5,
-                      color: 'var(--muted-foreground)',
-                      fontSize: 12,
-                      fontWeight: 500,
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis'
-                    }}
-                  >
-                    {icon} <span>{label}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
 
           {/* ── Commutateur de Segment exclusif pour le Responsable Exécutif ───────────────── */}
           {isExecutive && executiveSegments.length > 0 && (
