@@ -298,12 +298,26 @@ export async function GET(request: NextRequest) {
               }
             })
 
-          // Calculer les zones existantes qui n'ont pas de Coordinateur titulaire désigné
+          // Calculer les zones existantes qui n'ont ni Coordinateur titulaire ni Coordinateur intérimaire
           const activeTitularDisplays = coordinators
             .map((c) => c.displaySegment || c.segment)
             .filter((val): val is string => typeof val === 'string' && val.trim().length > 0)
 
-          const interimHolderByKey = new Map<string, { uid: string; name: string }>()
+          const activeInterimDisplays: string[] = []
+          coordinators.forEach((coord) => {
+            ;(coord.interimSegments || []).forEach((it: any) => {
+              const itSeg = typeof it === 'string' ? it : it?.segment
+              const itZone = typeof it === 'string' ? null : it?.zone
+              const itDisplay =
+                typeof it === 'string'
+                  ? it
+                  : it?.displaySegment || (itZone && itSeg ? `${itSeg} (${itZone})` : itSeg)
+              if (typeof itDisplay === 'string' && itDisplay.trim()) {
+                activeInterimDisplays.push(itDisplay.trim())
+              }
+            })
+          })
+
           const candidateZonesMap = new Map<
             string,
             { segment: string; zone: string | null; displaySegment: string }
@@ -331,6 +345,12 @@ export async function GET(request: NextRequest) {
             )
             if (isCoveredByTitular) return
 
+            // Une zone déjà assurée en intérim n'est plus vacante
+            const isCoveredByInterim = activeInterimDisplays.some((interimDisp) =>
+              matchesOrgSegment(displayClean, interimDisp)
+            )
+            if (isCoveredByInterim) return
+
             const key = displayClean.toLowerCase()
             if (!candidateZonesMap.has(key)) {
               candidateZonesMap.set(key, {
@@ -347,26 +367,7 @@ export async function GET(request: NextRequest) {
             registerZoneCandidate(vz?.segment, vz?.zone, vz?.displaySegment)
           })
 
-          // 2) Zones portées par des intérims en cours
-          coordinators.forEach((coord) => {
-            ;(coord.interimSegments || []).forEach((it: any) => {
-              const itSeg = typeof it === 'string' ? it : it?.segment
-              const itZone = typeof it === 'string' ? null : it?.zone
-              const itDisplay =
-                typeof it === 'string'
-                  ? it
-                  : it?.displaySegment || (itZone && itSeg ? `${itSeg} (${itZone})` : itSeg)
-              if (itDisplay) {
-                interimHolderByKey.set(itDisplay.trim().toLowerCase(), {
-                  uid: coord.uid,
-                  name: coord.name
-                })
-                registerZoneCandidate(itSeg, itZone, itDisplay)
-              }
-            })
-          })
-
-          // 3) Zones portées par des Superviseurs sans Coordinateur titulaire
+          // 2) Zones portées par des Superviseurs sans Coordinateur titulaire ni intérimaire
           orgManagersSnap.docs.forEach((d) => {
             const mData = d.data()
             const mRole = d.id === managerUid ? orgRole : mData.orgRole || 'team_manager'
@@ -375,15 +376,12 @@ export async function GET(request: NextRequest) {
             }
           })
 
-          unassignedZones = Array.from(candidateZonesMap.entries())
-            .map(([key, item]) => {
-              const holder = interimHolderByKey.get(key)
-              return {
-                ...item,
-                interimByUid: holder?.uid || null,
-                interimByName: holder?.name || null
-              }
-            })
+          unassignedZones = Array.from(candidateZonesMap.values())
+            .map((item) => ({
+              ...item,
+              interimByUid: null,
+              interimByName: null
+            }))
             .sort((a, b) => a.displaySegment.localeCompare(b.displaySegment, 'fr'))
         }
 

@@ -144,6 +144,36 @@ export async function POST(request: NextRequest) {
       const nowIso = new Date().toISOString()
 
       if (action === 'assign') {
+        // Empêcher l'affectation d'un intérim sur une zone déjà couverte (titulaire ou autre intérim)
+        const smQuery = adminDb
+          .collection('users')
+          .where('orgCode', '==', orgCode)
+          .where('orgRole', '==', 'senior_manager')
+        const smSnap = await tx.get(smQuery)
+        for (const smDoc of smSnap.docs) {
+          const smData = smDoc.data() || {}
+          const smTitularDisplay = (
+            smData.displaySegment ||
+            (smData.zone && smData.segment ? `${smData.segment} (${smData.zone})` : smData.segment) ||
+            ''
+          )
+            .trim()
+            .toLowerCase()
+          if (smTitularDisplay && smTitularDisplay === cleanDisplay.toLowerCase()) {
+            const holderName = smData.name || smData.displayName || smData.email || 'un Coordinateur'
+            throw new Error(
+              `CONFLICT:La zone « ${cleanDisplay} » possède déjà un Coordinateur titulaire (${holderName}).`
+            )
+          }
+          const smInterims = Array.isArray(smData.interimSegments) ? smData.interimSegments : []
+          if (smDoc.id !== coordinatorUid && smInterims.some((i: any) => matchesInterimEntry(i))) {
+            const holderName = smData.name || smData.displayName || smData.email || 'un Coordinateur'
+            throw new Error(
+              `CONFLICT:La zone « ${cleanDisplay} » est déjà couverte en intérim par ${holderName} et n’est plus vacante.`
+            )
+          }
+        }
+
         const filtered = existingInterims.filter((i: any) => !matchesInterimEntry(i))
         const updatedInterims = [
           ...filtered,
@@ -224,6 +254,9 @@ export async function POST(request: NextRequest) {
     }
     if (msg.startsWith('BAD_REQUEST:')) {
       return NextResponse.json({ message: msg.replace('BAD_REQUEST:', '') }, { status: 400 })
+    }
+    if (msg.startsWith('CONFLICT:')) {
+      return NextResponse.json({ message: msg.replace('CONFLICT:', '') }, { status: 409 })
     }
     console.error('[POST /api/team/org/coordinator/interim] error:', error)
     return NextResponse.json({ message: error.message || 'Erreur interne' }, { status: 500 })

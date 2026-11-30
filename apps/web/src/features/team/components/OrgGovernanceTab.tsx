@@ -1725,15 +1725,18 @@ export function OrgGovernanceTab() {
                                   )
                                 )
                                 const selectableZones = (orgData?.unassignedZones || []).filter(
-                                  (z) => !currentInterims.has(z.displaySegment.trim().toLowerCase())
+                                  (z) =>
+                                    !z.interimByUid &&
+                                    !z.interimByName &&
+                                    !currentInterims.has(z.displaySegment.trim().toLowerCase())
                                 )
                                 return (
                                   <div className="pt-2 border-t border-amber-500/20 space-y-2">
                                     <div>
                                       <label className="text-[10.5px] font-semibold text-muted-foreground block mb-1">
                                         {lang === 'en'
-                                          ? 'Unassigned Zone *'
-                                          : 'Zone sans Coordinateur désigné *'}
+                                          ? 'Vacant Zone (no Coordinator or Interim) *'
+                                          : 'Zone vacante (sans Coordinateur ni intérim) *'}
                                       </label>
                                       {selectableZones.length > 0 ? (
                                         <select
@@ -1743,23 +1746,20 @@ export function OrgGovernanceTab() {
                                         >
                                           <option value="">
                                             {lang === 'en'
-                                              ? 'Select an unassigned zone…'
+                                              ? 'Select a vacant zone…'
                                               : 'Choisir une zone vacante…'}
                                           </option>
                                           {selectableZones.map((z) => (
                                             <option key={z.displaySegment} value={z.displaySegment}>
-                                              {z.displaySegment}
-                                              {z.interimByName
-                                                ? ` (${lang === 'en' ? 'Interim' : 'Intérim'} : ${z.interimByName})`
-                                                : ` (${lang === 'en' ? 'Vacant' : 'Vacante'})`}
+                                              {z.displaySegment} ({lang === 'en' ? 'Vacant' : 'Vacante'})
                                             </option>
                                           ))}
                                         </select>
                                       ) : (
                                         <div className="rounded-lg border border-border bg-card/70 px-3 py-2 text-[11px] text-muted-foreground">
                                           {lang === 'en'
-                                            ? 'All existing zones in the organization currently have a designated Coordinator.'
-                                            : 'Toutes les zones existantes de l’organisation ont déjà un Coordinateur désigné.'}
+                                            ? 'All existing zones in the organization are already covered (designated or interim).'
+                                            : 'Toutes les zones existantes de l’organisation sont déjà couvertes (titulaire ou intérim).'}
                                         </div>
                                       )}
                                     </div>
