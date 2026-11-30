@@ -459,6 +459,7 @@ export function OrgGovernanceTab() {
   }
 
   const generateAndCopyTmInvite = async () => {
+    if (!tmZoneInput.trim()) return
     setGeneratingInvite('tm')
     try {
       const token = await user?.getIdToken()
@@ -495,6 +496,7 @@ export function OrgGovernanceTab() {
   }
 
   const generateAndCopyExecutiveInvite = async () => {
+    if (!executiveCustomLabel.trim()) return
     setGeneratingInvite('executive')
     try {
       const token = await user?.getIdToken()
@@ -1152,7 +1154,7 @@ export function OrgGovernanceTab() {
                     />
                     <div className="mt-3">
                       <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                        {lang === 'en' ? 'Specific zone / sub-zone (optional)' : 'Sous-zone / Zone spécifique (optionnelle)'}
+                        {lang === 'en' ? 'Specific zone / sub-zone *' : 'Sous-zone / Zone spécifique *'}
                       </label>
                       <input
                         type="text"
@@ -1179,8 +1181,8 @@ export function OrgGovernanceTab() {
                   <button
                     type="button"
                     onClick={() => void generateAndCopyTmInvite()}
-                    disabled={generatingInvite === 'tm'}
-                    className="mt-3 inline-flex items-center justify-center gap-2 rounded-lg border border-primary/40 bg-primary/10 dark:bg-primary/20 px-3 py-2 text-[12.5px] font-bold text-primary transition-colors hover:bg-primary/20 dark:hover:bg-primary/30 cursor-pointer disabled:opacity-50 shadow-xs"
+                    disabled={generatingInvite === 'tm' || !tmZoneInput.trim()}
+                    className="mt-3 inline-flex items-center justify-center gap-2 rounded-lg border border-primary/40 bg-primary/10 dark:bg-primary/20 px-3 py-2 text-[12.5px] font-bold text-primary transition-colors hover:bg-primary/20 dark:hover:bg-primary/30 cursor-pointer disabled:bg-secondary disabled:text-muted-foreground disabled:border-border disabled:cursor-not-allowed shadow-xs"
                   >
                     {copiedTmInvite ? <Check size={14} className="text-emerald-600 dark:text-emerald-400" /> : <Link2 size={14} className="shrink-0" />}
                     {copiedTmInvite ? t('team.orgGovernance.tmLinkCopied') : generatingInvite === 'tm' ? t('team.orgGovernance.generating') : t('team.orgGovernance.copyTmLink')}
@@ -1808,7 +1810,7 @@ export function OrgGovernanceTab() {
                         {/* Champ : Titre / Fonction personnalisée */}
                         <div>
                           <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                            {lang === 'en' ? 'Title / Role of the invited person' : 'Titre / Fonction de la personne invitée'}
+                            {lang === 'en' ? 'Title / Role of the invited person *' : 'Titre / Fonction de la personne invitée *'}
                           </label>
                           <input
                             type="text"
@@ -1931,7 +1933,7 @@ export function OrgGovernanceTab() {
                     <button
                       type="button"
                       onClick={() => void generateAndCopyExecutiveInvite()}
-                      disabled={generatingInvite === 'executive' || (!isExecutiveAllSegments && selectedExecutiveSegments.length === 0)}
+                      disabled={generatingInvite === 'executive' || !executiveCustomLabel.trim() || (!isExecutiveAllSegments && selectedExecutiveSegments.length === 0)}
                       className="mt-3 inline-flex items-center justify-center gap-2 rounded-lg border border-primary bg-primary px-3.5 py-2 text-[12.5px] font-bold text-primary-foreground transition-colors hover:bg-primary/90 cursor-pointer disabled:bg-secondary disabled:text-muted-foreground disabled:border-border disabled:cursor-not-allowed shadow-xs"
                     >
                       {copiedExecutiveInvite ? <Check size={14} className="text-emerald-300" /> : <Link2 size={14} className="shrink-0" />}
