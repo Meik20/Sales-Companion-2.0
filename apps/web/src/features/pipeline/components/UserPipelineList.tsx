@@ -39,7 +39,7 @@ import {
   Navigation
 } from 'lucide-react'
 import { getPipelineAging } from '@/lib/pipelineAging'
-import { formatCompactAmount, formatFullAmount } from '@/lib/formatters'
+import { formatCompactAmount, formatFullAmount, formatCurrencyAmount, formatShortDate } from '@/lib/formatters'
 import { useProspectingCountryDetails } from '@/hooks/useProspectingCountry'
 
 import { UserPipelineKanban } from './UserPipelineKanban'
@@ -1132,7 +1132,7 @@ export function UserPipelineList({ items, onStatusChange, activeStage }: Props) 
                     )}
                     {item.amount != null && item.amount > 0 && (
                       <span
-                        title={`${formatFullAmount(item.amount, lang)} ${currency || 'XAF'}`}
+                        title={formatCurrencyAmount(item.amount, lang, (item as any).currency || currency)}
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -1147,13 +1147,14 @@ export function UserPipelineList({ items, onStatusChange, activeStage }: Props) 
                         }}
                       >
                         <Banknote size={10} />
-                        {formatCompactAmount(item.amount, lang)} {currency || 'XAF'}
+                        {formatCurrencyAmount(item.amount, lang, (item as any).currency || currency)}
                       </span>
                     )}
                     {item.nextFollowUp &&
                       item.status !== 'conclue' &&
                       item.status !== 'conclusion' && (
                         <span
+                          title={item.nextFollowUp}
                           style={{
                             display: 'inline-flex',
                             alignItems: 'center',
@@ -1177,7 +1178,7 @@ export function UserPipelineList({ items, onStatusChange, activeStage }: Props) 
                           }}
                         >
                           <Calendar size={10} />
-                          {item.nextFollowUp}
+                          {formatShortDate(item.nextFollowUp, lang)}
                         </span>
                       )}
                     {item.companyPhone && (

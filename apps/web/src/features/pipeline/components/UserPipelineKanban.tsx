@@ -26,7 +26,7 @@ import {
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { getPipelineAging } from '@/lib/pipelineAging'
 import { DeadlineBadge } from '@/components/ui/DeadlineBadge'
-import { formatCompactAmount, formatFullAmount } from '@/lib/formatters'
+import { formatCompactAmount, formatFullAmount, formatCurrencyAmount, formatShortDate } from '@/lib/formatters'
 import { useProspectingCountryDetails } from '@/hooks/useProspectingCountry'
 
 type PipelineItem = {
@@ -303,11 +303,11 @@ function KanbanCard({
             )}
             {item.amount != null && item.amount > 0 && (
               <span
-                title={`${formatFullAmount(item.amount, lang)} ${currency || 'XAF'}`}
+                title={formatCurrencyAmount(item.amount, lang, item.currency || currency)}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 shadow-elevation-0"
               >
                 <Banknote size={11} className="shrink-0" />
-                <span>{formatCompactAmount(item.amount, lang)} {currency || 'XAF'}</span>
+                <span>{formatCurrencyAmount(item.amount, lang, item.currency || currency)}</span>
               </span>
             )}
             {item.companyPhone && (
@@ -328,14 +328,14 @@ function KanbanCard({
             )}
             {item.nextFollowUp && item.status !== 'conclue' && item.status !== 'conclusion' && (
               <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold shadow-elevation-0 ${
-                  item.nextFollowUp < new Date().toISOString().slice(0, 10)
+                title={item.nextFollowUp}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold shadow-elevation-0 ${item.nextFollowUp < new Date().toISOString().slice(0, 10)
                     ? 'text-red-600 dark:text-red-400 bg-red-500/10 border border-red-500/25'
                     : 'text-blue-600 dark:text-blue-400 bg-blue-500/10 border border-blue-500/25'
-                }`}
+                  }`}
               >
                 <Calendar size={11} className="shrink-0" />
-                <span>{item.nextFollowUp}</span>
+                <span>{formatShortDate(item.nextFollowUp, lang)}</span>
               </span>
             )}
             {(() => {
@@ -840,9 +840,7 @@ export function UserPipelineKanban({ items, onStatusChange, onItemClick, activeS
           gap: 16,
           overflowX: 'auto',
           paddingBottom: 8,
-          height: 'calc(100vh - 215px)',
-          maxHeight: 'calc(100vh - 215px)',
-          minHeight: 520
+          alignItems: 'start'
         }}
       >
         {COLUMNS.map((col) => {
@@ -860,21 +858,25 @@ export function UserPipelineKanban({ items, onStatusChange, onItemClick, activeS
           return (
             <div
               key={col.id}
-              className="flex flex-col rounded-2xl overflow-hidden border border-border/80 shadow-elevation-1 transition-all duration-200"
+              className="flex flex-col rounded-2xl border border-border/80 shadow-elevation-1 transition-all duration-200"
               style={{
                 background: 'var(--secondary, rgba(0,0,0,0.02))',
-                height: '100%',
-                maxHeight: '100%',
                 display: 'flex',
-                flexDirection: 'column'
+                flexDirection: 'column',
+                minHeight: 320
               }}
             >
-              {/* Column Header – Fixe au sommet de la colonne */}
+              {/* Column Header – Sticky sur le scroll unique de la page */}
               <div
                 style={{
+                  position: 'sticky',
+                  top: 64,
+                  zIndex: 10,
                   padding: '14px 18px',
-                  background: col.gradient,
+                  backgroundColor: 'var(--card, #131c2e)',
+                  backgroundImage: col.gradient,
                   borderBottom: `1px solid ${col.border}`,
+                  borderRadius: '15px 15px 0 0',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -952,7 +954,7 @@ export function UserPipelineKanban({ items, onStatusChange, onItemClick, activeS
                 </div>
               </div>
 
-              {/* Droppable – Défilement vertical interne exclusif à cette colonne */}
+              {/* Droppable – Flux vertical unifié avec la page */}
               <Droppable droppableId={col.id}>
                 {(provided, snapshot) => (
                   <div
@@ -960,10 +962,8 @@ export function UserPipelineKanban({ items, onStatusChange, onItemClick, activeS
                     {...provided.droppableProps}
                     style={{
                       padding: 14,
-                      flex: '1 1 0%',
-                      overflowY: 'auto',
-                      overflowX: 'hidden',
-                      scrollbarWidth: 'thin',
+                      flex: '1 1 auto',
+                      minHeight: 180,
                       transition: 'background-color 0.2s ease',
                       backgroundColor: snapshot.isDraggingOver ? `${col.accent}08` : 'transparent',
                       borderRadius: totalPages > 1 ? '0' : '0 0 20px 20px'

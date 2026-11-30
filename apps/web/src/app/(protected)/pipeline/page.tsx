@@ -2,7 +2,8 @@
 
 import { AppShell } from '@/components/layout/AppShell'
 import { PageHeader } from '@/components/layout/PageHeader'
-import { LoadingState, EmptyState } from '@/components/feedback/index'
+import { EmptyState } from '@/components/feedback/index'
+import { PipelineSkeleton } from '@/features/pipeline/components/PipelineSkeleton'
 import { DataCard } from '@/components/ui/index'
 import { Button } from '@/components/ui/Button'
 import { ProfileFilterDropdown } from '@/components/ui/ProfileFilterDropdown'
@@ -679,7 +680,7 @@ export default function PipelinePage() {
                   : (t('pipeline.orgPipelineSubtitle') || (lang === 'en' ? 'All opportunities across your teams' : 'Toutes les opportunités de vos équipes'))
             }
           >
-            {orgPipelineQuery.isLoading ? <LoadingState /> : null}
+            {orgPipelineQuery.isLoading ? <PipelineSkeleton columns={3} /> : null}
             {!orgPipelineQuery.isLoading && (
               <TeamManagerPerformanceCard
                 manager={selectedManager}
@@ -779,7 +780,7 @@ export default function PipelinePage() {
       ═══════════════════════════════════════════════════════════════ */}
       {isTeamManager ? (
         <DataCard title={t('pipeline.teamView')} subtitle={t('pipeline.teamSubtitle')}>
-          {managerPipelineQuery.isLoading ? <LoadingState /> : null}
+          {managerPipelineQuery.isLoading ? <PipelineSkeleton columns={3} /> : null}
           {!managerPipelineQuery.isLoading && (
             <TeamManagerPerformanceCard
               manager={undefined}
@@ -1094,7 +1095,7 @@ export default function PipelinePage() {
               ) : undefined
             }
           >
-            {userPipelineQuery.isLoading ? <LoadingState /> : null}
+            {userPipelineQuery.isLoading ? <PipelineSkeleton columns={4} /> : null}
             {!userPipelineQuery.isLoading && items.length === 0 ? (
               <EmptyState
                 illustration="/illustrations/empty-states/empty-pipeline.png"

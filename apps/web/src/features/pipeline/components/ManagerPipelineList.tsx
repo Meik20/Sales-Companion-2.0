@@ -54,7 +54,7 @@ import {
   Navigation
 } from 'lucide-react'
 import { getPipelineAging } from '@/lib/pipelineAging'
-import { formatCompactAmount, formatFullAmount } from '@/lib/formatters'
+import { formatCompactAmount, formatFullAmount, formatCurrencyAmount, formatShortDate } from '@/lib/formatters'
 import { useProspectingCountryDetails } from '@/hooks/useProspectingCountry'
 
 type PipelineItem = {
@@ -3032,11 +3032,17 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
             <div key={status} style={{ display: 'flex', flexDirection: 'column' }}>
               <div
                 style={{
+                  position: 'sticky',
+                  top: 64,
+                  zIndex: 10,
+                  backgroundColor: 'var(--card, #121826)',
+                  paddingTop: 6,
+                  paddingBottom: 8,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   gap: 8,
-                  marginBottom: 10
+                  marginBottom: 6
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -3071,19 +3077,20 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                 </div>
               </div>
 
-              {/* Conteneur vertical à défilement autonome */}
+              {/* Conteneur vertical unifié avec le scroll de la page */}
               <div
                 style={{
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 8,
-                  flexGrow: 1,
-                  maxHeight: 'calc(100vh - 300px)',
-                  minHeight: 450,
-                  overflowY: 'auto',
-                  paddingRight: 4
+                  flexGrow: 1
                 }}
               >
+                {groupItems.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-border/70 px-4 py-8 text-center text-[13px] text-muted-foreground">
+                    {lang === 'en' ? 'No opportunities in this stage' : 'Aucune opportunité à cette étape'}
+                  </div>
+                ) : null}
                 {groupItems.map((item) => (
                   <div
                     key={item.id}
@@ -3175,7 +3182,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                             )}
                             {item.amount != null && item.amount > 0 && (
                               <span
-                                title={`${formatFullAmount(item.amount, lang)} ${currency || 'XAF'}`}
+                                title={formatCurrencyAmount(item.amount, lang, (item as any).currency || currency)}
                                 style={{
                                   display: 'inline-flex',
                                   alignItems: 'center',
@@ -3187,17 +3194,18 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                                     '1px solid var(--pipeline-fresh-border, rgba(5, 150, 105, 0.25))',
                                   borderRadius: 4,
                                   padding: '1px 6px',
-                                  fontSize: 10.5
+                                  fontSize: 11
                                 }}
                               >
                                 <Banknote size={11} />
-                                {formatCompactAmount(item.amount, lang)} {currency || 'XAF'}
+                                {formatCurrencyAmount(item.amount, lang, (item as any).currency || currency)}
                               </span>
                             )}
                             {item.nextFollowUp &&
                               item.status !== 'conclue' &&
                               item.status !== 'conclusion' && (
                                 <span
+                                  title={item.nextFollowUp}
                                   style={{
                                     display: 'inline-flex',
                                     alignItems: 'center',
@@ -3217,11 +3225,11 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                                         : '1px solid rgba(96,165,250,0.2)',
                                     borderRadius: 4,
                                     padding: '1px 6px',
-                                    fontSize: 10.5
+                                    fontSize: 11
                                   }}
                                 >
                                   <Calendar size={10} />
-                                  {item.nextFollowUp}
+                                  {formatShortDate(item.nextFollowUp, lang)}
                                 </span>
                               )}
                             {(() => {

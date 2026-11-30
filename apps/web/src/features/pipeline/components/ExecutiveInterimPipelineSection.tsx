@@ -1,7 +1,8 @@
 'use client'
 
 import { DataCard, Badge } from '@/components/ui/index'
-import { LoadingState, EmptyState } from '@/components/feedback/index'
+import { EmptyState } from '@/components/feedback/index'
+import { PipelineSkeleton } from '@/features/pipeline/components/PipelineSkeleton'
 import { useOrgPipeline, type OrgManagerStats } from '@/features/pipeline/hooks/useOrgPipeline'
 import { TeamManagerPerformanceCard } from '@/features/pipeline/components/TeamManagerPerformanceCard'
 import { ManagerPipelineList } from '@/features/pipeline/components/ManagerPipelineList'
@@ -63,7 +64,7 @@ export function ExecutiveInterimPipelineSection({
             : 'Périmètre d’intérim isolé — jamais mélangé avec la zone titulaire'
         }
       >
-        {interimQuery.isLoading ? <LoadingState /> : null}
+        {interimQuery.isLoading ? <PipelineSkeleton columns={3} /> : null}
         {!interimQuery.isLoading && (
           <TeamManagerPerformanceCard
             managers={interimQuery.data?.managers}
