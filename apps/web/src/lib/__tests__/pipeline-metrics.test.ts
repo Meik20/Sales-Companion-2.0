@@ -6,6 +6,7 @@ import {
   calculateAttainmentRate,
   calculateRoRate,
   aggregateOrgSegmentTargets,
+  evaluatePipelineAlerts,
   safeParseDate,
   parseDueDate
 } from '../pipeline-metrics'
@@ -195,6 +196,96 @@ describe('pipeline-metrics canonical calculation rules', () => {
       const item = { nextFollowUp: '2026-11-30T23:30:00Z' }
       expect(parseDueDate(item, 'CM')).toBe('2026-12-01')
       expect(parseDueDate(item, 'SN')).toBe('2026-11-30')
+    })
+  })
+
+  describe('evaluatePipelineAlerts', () => {
+    it('deduplicates opportunities that are both overdue and stagnant (zero double-counting)', () => {
+      const now = new Date('2026-12-02T10:00:00Z')
+      const items = [
+        // 1. Both overdue (43d) AND stagnant (35d in negotiation) -> counts once in alertCount
+        {
+          id: 'overlap-1',
+          status: 'negociation',
+          nextFollowUp: '2026-10-20',
+          updatedAt: '2026-10-28T10:00:00Z',
+          createdAt: '2026-10-15T10:00:00Z'
+        },
+        // 2. Overdue only (recent update, fresh aging)
+        {
+          id: 'overdue-only',
+          status: 'prospection',
+          nextFollowUp: '2026-12-01',
+          updatedAt: '2026-12-01T10:00:00Z',
+          createdAt: '2026-11-30T10:00:00Z'
+        },
+        // 3. Stagnant only (no nextFollowUp, 12d in prospection > 7d warning threshold)
+        {
+          id: 'stagnant-only',
+          status: 'prospection',
+          updatedAt: '2026-11-20T10:00:00Z',
+          createdAt: '2026-11-20T10:00:00Z'
+        },
+        // 4. Due today only (fresh) -> todayCount = 1, does NOT inflate alertCount
+        {
+          id: 'today-fresh',
+          status: 'prospection',
+          nextFollowUp: '2026-12-02',
+          updatedAt: '2026-12-02T08:00:00Z',
+          createdAt: '2026-12-02T08:00:00Z'
+        },
+        // 5. Closed / Lost deals with old dates -> strictly ignored
+        {
+          id: 'closed-deal',
+          status: 'conclue',
+          nextFollowUp: '2026-10-01',
+          updatedAt: '2026-10-01T10:00:00Z',
+          createdAt: '2026-09-01T10:00:00Z'
+        },
+        {
+          id: 'lost-deal',
+          status: 'perdue',
+          nextFollowUp: '2026-10-01',
+          updatedAt: '2026-10-01T10:00:00Z',
+          createdAt: '2026-09-01T10:00:00Z'
+        }
+      ]
+
+      const res = evaluatePipelineAlerts(items, {
+        countryCode: 'CM',
+        lang: 'fr',
+        now
+      })
+
+      expect(res.overdueCount).toBe(2) // overlap-1 + overdue-only
+      expect(res.stagnantCount).toBe(2) // overlap-1 + stagnant-only
+      expect(res.alertCount).toBe(3) // 3 unique deals, NOT 2 + 2 = 4
+      expect(res.alerts.map((a) => a.item.id)).toEqual([
+        'overlap-1',
+        'overdue-only',
+        'stagnant-only'
+      ])
+      expect(res.todayCount).toBe(1)
+      expect(res.todayLeads.map((t) => t.item.id)).toEqual(['today-fresh'])
+      expect(res.alerts.find((a) => a.item.id === 'stagnant-only')?.effectiveDueDate).toBe('2026-11-20')
+    })
+
+    it('falls back to updatedAt date when a stagnant deal lacks both follow-up and entry dates', () => {
+      const now = new Date('2026-12-02T10:00:00Z')
+      const res = evaluatePipelineAlerts(
+        [
+          {
+            id: 'stagnant-no-entry-dates',
+            status: 'negociation',
+            updatedAt: '2026-10-01T10:00:00Z'
+          }
+        ],
+        { countryCode: 'CM', lang: 'en', now }
+      )
+
+      expect(res.stagnantCount).toBe(1)
+      expect(res.alertCount).toBe(1)
+      expect(res.alerts[0]?.effectiveDueDate).toBe('2026-10-01')
     })
   })
 })

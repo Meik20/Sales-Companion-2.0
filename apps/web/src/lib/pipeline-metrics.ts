@@ -1,4 +1,5 @@
 import { getOrgDateKey } from './monthly-cycle'
+import { getPipelineAging } from './pipelineAging'
 
 /**
  * apps/web/src/lib/pipeline-metrics.ts
@@ -308,4 +309,152 @@ export function parseDueDate(item: Record<string, unknown>, countryCode?: string
     return getOrgDateKey(countryCode, d)
   }
   return null
+}
+
+export interface PipelineAlertEvaluationOptions {
+  countryCode?: string | null
+  lang?: string
+  now?: Date
+}
+
+export interface PipelineAlertItemSummary<T extends PipelineItemLike = PipelineItemLike> {
+  item: T
+  status: CanonicalPipelineStatus
+  dueDate: string | null
+  effectiveDueDate: string | null
+  refDate: Date | null
+  daysOverdue: number
+  isOverdue: boolean
+  isToday: boolean
+  isStagnant: boolean
+  stagnantDays: number
+  /** Vrai si l'opportunité est en alerte active (relance échue OU lead stagnant) */
+  hasAlert: boolean
+}
+
+export interface PipelineAlertStats<T extends PipelineItemLike = PipelineItemLike> {
+  todayStr: string
+  /** Nombre unique d'opportunités en alerte (relance échue OU lead stagnant, sans double comptage) */
+  alertCount: number
+  /** Nombre d'opportunités avec date de relance échue (< todayStr) */
+  overdueCount: number
+  /** Nombre d'opportunités stagnantes selon getPipelineAging */
+  stagnantCount: number
+  /** Nombre d'opportunités avec relance prévue aujourd'hui (hors statut conclu/perdu) */
+  todayCount: number
+  /** Liste dédupliquée des opportunités en alerte (relance échue OU lead stagnant) */
+  alerts: PipelineAlertItemSummary<T>[]
+  /** Liste des opportunités avec relance prévue aujourd'hui */
+  todayLeads: PipelineAlertItemSummary<T>[]
+}
+
+function getCalendarDaysOverdue(dueDate: string, todayStr: string): number {
+  const [year, month, day] = dueDate.split('-').map(Number)
+  const [todayYear, todayMonth, todayDay] = todayStr.split('-').map(Number)
+  const diff = Math.round(
+    (Date.UTC(todayYear!, todayMonth! - 1, todayDay!) - Date.UTC(year!, month! - 1, day!)) /
+      86_400_000
+  )
+  return Math.max(diff, 0)
+}
+
+/**
+ * Évalue de manière canonique et dédupliquée les alertes de suivi d'un portefeuille
+ * (relances échues + leads stagnants). Une même opportunité à la fois en retard et
+ * stagnante n'est comptée qu'une seule fois dans `alertCount` et `alerts`.
+ */
+export function evaluatePipelineAlerts<T extends PipelineItemLike>(
+  items: T[],
+  options: PipelineAlertEvaluationOptions = {}
+): PipelineAlertStats<T> {
+  const now = options.now ?? new Date()
+  const lang = options.lang ?? 'fr'
+  const countryCode = options.countryCode
+  const todayStr = getOrgDateKey(countryCode, now)
+
+  let alertCount = 0
+  let overdueCount = 0
+  let stagnantCount = 0
+  let todayCount = 0
+  const alerts: PipelineAlertItemSummary<T>[] = []
+  const todayLeads: PipelineAlertItemSummary<T>[] = []
+
+  for (const item of items) {
+    const status = normalizePipelineStatus(item.status)
+    if (status === 'conclue' || status === 'perdue') {
+      continue
+    }
+
+    const raw = item as Record<string, unknown>
+    const createdDate = safeParseDate(raw.createdAt ?? raw.enteredAt)
+    const assignedDate = safeParseDate(raw.assignedAt)
+    const updatedDate = safeParseDate(raw.updatedAt)
+    const refDate = assignedDate ?? createdDate
+
+    let isStagnant = false
+    let stagnantDays = 0
+    if (status === 'prospection' || status === 'negociation') {
+      const aging = getPipelineAging(
+        createdDate,
+        status,
+        assignedDate,
+        updatedDate,
+        lang,
+        countryCode,
+        now
+      )
+      isStagnant = aging.level === 'warning' || aging.level === 'alert'
+      stagnantDays = isStagnant ? aging.daysInPipeline : 0
+    }
+
+    const dueDate = parseDueDate(raw, countryCode)
+    const isOverdue = Boolean(dueDate && dueDate < todayStr)
+    const isToday = Boolean(dueDate && dueDate === todayStr)
+    const hasAlert = isOverdue || isStagnant
+
+    let effectiveDueDate: string | null = dueDate
+    let daysOverdue = 0
+    if (dueDate) {
+      daysOverdue = getCalendarDaysOverdue(dueDate, todayStr)
+    } else if (isStagnant) {
+      const fallbackDate = refDate ?? updatedDate
+      effectiveDueDate = fallbackDate ? getOrgDateKey(countryCode, fallbackDate) : todayStr
+      daysOverdue = stagnantDays
+    }
+
+    const summary: PipelineAlertItemSummary<T> = {
+      item,
+      status,
+      dueDate,
+      effectiveDueDate,
+      refDate,
+      daysOverdue,
+      isOverdue,
+      isToday,
+      isStagnant,
+      stagnantDays,
+      hasAlert
+    }
+
+    if (isOverdue) overdueCount++
+    if (isStagnant) stagnantCount++
+    if (isToday) {
+      todayCount++
+      todayLeads.push(summary)
+    }
+    if (hasAlert) {
+      alertCount++
+      alerts.push(summary)
+    }
+  }
+
+  return {
+    todayStr,
+    alertCount,
+    overdueCount,
+    stagnantCount,
+    todayCount,
+    alerts,
+    todayLeads
+  }
 }

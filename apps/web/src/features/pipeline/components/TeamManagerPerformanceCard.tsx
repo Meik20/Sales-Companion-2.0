@@ -9,16 +9,14 @@ import type { OrgManagerStats, OrgPipelineItem } from '@/features/pipeline/hooks
 import type { MemberTarget } from '@/features/pipeline/hooks/useTeamTargets'
 import {
   getAvailableMonthPeriods,
-  getOrgDateKey,
   getOrgMonthPeriod,
   formatShortMonthPeriod
 } from '@/lib/monthly-cycle'
-import { getPipelineAging } from '@/lib/pipelineAging'
 import {
   calculateAttainmentRate,
   calculateRoRate,
-  safeParseDate,
-  parseDueDate
+  evaluatePipelineAlerts,
+  safeParseDate
 } from '@/lib/pipeline-metrics'
 import { OverdueFollowUpsDrawer } from './OverdueFollowUpsDrawer'
 import { useOrgReport } from '../hooks/useOrgReport'
@@ -77,7 +75,6 @@ export function TeamManagerPerformanceCard({
   const { t, lang } = useTranslation()
   const { currency: fallbackCurrency } = useProspectingCountryDetails()
   const currency = orgCurrency || fallbackCurrency
-  const todayStr = useMemo(() => getOrgDateKey(countryCode), [countryCode])
   const isGlobal = !manager
   const [showOverdueDrawer, setShowOverdueDrawer] = useState(false)
 
@@ -140,8 +137,6 @@ export function TeamManagerPerformanceCard({
     let conclueCount = 0
     let concludedAmount = 0
     let activePipelineAmount = 0
-    let overdueCount = 0
-    let stagnantCount = 0
     let unassignedCount = 0
     const memberIds = new Set<string>()
     const now = new Date()
@@ -167,33 +162,9 @@ export function TeamManagerPerformanceCard({
       if (['prospection', 'prospect', 'to_contact', 'contact', 'nouveau', 'lead'].includes(st)) {
         prospectionCount++
         activePipelineAmount += amt
-        const aging = getPipelineAging(
-          safeParseDate(item.createdAt),
-          st,
-          safeParseDate((item as Record<string, unknown>).assignedAt),
-          safeParseDate(item.updatedAt),
-          lang,
-          countryCode,
-          now
-        )
-        if (aging.level === 'warning' || aging.level === 'alert') {
-          stagnantCount++
-        }
       } else if (['negociation', 'negotiation', 'in_progress', 'en_cours'].includes(st)) {
         negociationCount++
         activePipelineAmount += amt
-        const aging = getPipelineAging(
-          safeParseDate(item.createdAt),
-          st,
-          safeParseDate((item as Record<string, unknown>).assignedAt),
-          safeParseDate(item.updatedAt),
-          lang,
-          countryCode,
-          now
-        )
-        if (aging.level === 'warning' || aging.level === 'alert') {
-          stagnantCount++
-        }
       } else if (['conclue', 'conclusion', 'won', 'closed', 'gagne', 'signe'].includes(st)) {
         const concludedDate = safeParseDate((item as Record<string, unknown>).concludedAt ?? item.updatedAt)
         const inPeriod =
@@ -205,12 +176,9 @@ export function TeamManagerPerformanceCard({
           concludedAmount += amt
         }
       }
-
-      const dueDate = parseDueDate(item as Record<string, unknown>, countryCode)
-      if (dueDate && dueDate < todayStr && !['conclue', 'conclusion', 'won', 'closed'].includes(st)) {
-        overdueCount++
-      }
     }
+
+    const alertSummary = evaluatePipelineAlerts(items, { countryCode, lang, now })
 
     const teamManagersCount = supervisorsCount != null
       ? supervisorsCount
@@ -224,14 +192,15 @@ export function TeamManagerPerformanceCard({
       conclueCount,
       concludedAmount,
       activePipelineAmount,
-      overdueCount,
-      stagnantCount,
+      alertCount: alertSummary.alertCount,
+      overdueCount: alertSummary.overdueCount,
+      stagnantCount: alertSummary.stagnantCount,
       memberCount: memberIds.size,
       teamManagersCount,
       unassignedCount,
       conversionRate: items.length > 0 ? Math.round((conclueCount / items.length) * 100) : 0
     }
-  }, [items, manager?.uid, isGlobal, managers, todayStr, periodBounds, supervisorsCount, lang, countryCode])
+  }, [items, manager?.uid, isGlobal, managers, periodBounds, supervisorsCount, lang, countryCode])
 
   const isHistoricalPeriod = activePeriod !== currentMonthPeriod
 
@@ -282,7 +251,7 @@ export function TeamManagerPerformanceCard({
         ? 'var(--pipeline-warning-color, #b45309)'
         : 'var(--pipeline-alert-color, #b91c1c)'
 
-  const alertCount = stats.overdueCount + stats.stagnantCount
+  const alertCount = stats.alertCount
 
   return (
     <div className="mb-2 sm:mb-3">
@@ -340,7 +309,7 @@ export function TeamManagerPerformanceCard({
               <Check size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
             )}
             <span className="text-muted-foreground font-medium truncate">
-              {lang === 'en' ? 'Overdue' : 'Retards'}
+              {lang === 'en' ? 'Alerts' : 'Alertes'}
             </span>
             <span
               className={`font-bold tabular-nums shrink-0 ${alertCount > 0

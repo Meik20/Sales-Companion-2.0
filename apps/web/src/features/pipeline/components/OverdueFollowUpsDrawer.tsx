@@ -24,9 +24,7 @@ import {
 import { Button } from '@/components/ui/Button'
 import { useTranslation } from '@/providers/I18nProvider'
 import { formatCompactAmount, formatFullAmount } from '@/lib/formatters'
-import { safeParseDate, parseDueDate } from '@/lib/pipeline-metrics'
-import { getPipelineAging } from '@/lib/pipelineAging'
-import { getOrgDateKey } from '@/lib/monthly-cycle'
+import { evaluatePipelineAlerts, type PipelineAlertItemSummary } from '@/lib/pipeline-metrics'
 import { useProspectingCountryDetails } from '@/hooks/useProspectingCountry'
 import { getWhatsAppUrl } from '@/utils/whatsapp'
 import type { OrgPipelineItem, OrgManagerStats } from '@/features/pipeline/hooks/useOrgPipeline'
@@ -118,6 +116,83 @@ function formatActionLabel(action: string, t: (k: string) => string): string {
   return action
 }
 
+function mapAlertSummaryToLead(
+  entry: PipelineAlertItemSummary<OrgPipelineItem>,
+  todayStr: string,
+  fallbackCurrency: string,
+  lang: 'fr' | 'en'
+): OverdueLead {
+  const item = entry.item
+  const company =
+    (item.companyName as string | undefined) ||
+    (item.name as string | undefined) ||
+    'Prospect sans nom'
+
+  const member =
+    (item.memberName as string | undefined) ||
+    (item.assignedByName as string | undefined) ||
+    null
+
+  const phone =
+    (item.phone as string | undefined) ||
+    (item.companyPhone as string | undefined) ||
+    null
+
+  const email =
+    (item.email as string | undefined) ||
+    (item.companyEmail as string | undefined) ||
+    null
+
+  const city =
+    (item.companyCity as string | undefined) ||
+    (item.city as string | undefined) ||
+    null
+
+  const quarter =
+    (item.companyQuarter as string | undefined) ||
+    (item.quarter as string | undefined) ||
+    null
+
+  const sector =
+    (item.companySector as string | undefined) ||
+    (item.sector as string | undefined) ||
+    null
+
+  const action =
+    entry.isStagnant && !item.nextAction
+      ? lang === 'en'
+        ? `Stagnant lead (${entry.stagnantDays}d without movement)`
+        : `Lead stagnant (${entry.stagnantDays}j sans avancement)`
+      : (item.nextAction as string | undefined) ||
+        (item.followUpType as string | undefined) ||
+        'Relance commerciale'
+
+  return {
+    raw: item,
+    id: item.id,
+    companyName: company,
+    status: entry.status,
+    amount: Number(item.amount) || 0,
+    currency: (item.currency as string | undefined) || fallbackCurrency,
+    dueDate: entry.effectiveDueDate || todayStr,
+    daysOverdue: entry.daysOverdue,
+    isOverdue: entry.isOverdue,
+    isToday: entry.isToday,
+    isStagnant: entry.isStagnant,
+    stagnantDays: entry.stagnantDays,
+    nextAction: action,
+    memberName: member,
+    assignedTo: (item.assignedTo as string | undefined) || null,
+    managerName: (item.managerName as string | undefined) || null,
+    managerUid: (item.managerUid as string | undefined) || null,
+    phone,
+    email,
+    city,
+    quarter,
+    sector
+  }
+}
+
 export function OverdueFollowUpsDrawer({
   open,
   onClose,
@@ -131,12 +206,17 @@ export function OverdueFollowUpsDrawer({
   const { t, lang } = useTranslation()
   const { currency: countryCurrency } = useProspectingCountryDetails()
   const currency = orgCurrency || countryCurrency
-  const todayStr = getOrgDateKey(countryCode)
   const [search, setSearch] = useState('')
   const [selectedCommercial, setSelectedCommercial] = useState<string>('all')
   const [selectedManager, setSelectedManager] = useState<string>('all')
-  const [tab, setTab] = useState<'overdue' | 'today' | 'stagnant' | 'all'>('overdue')
+  const [tab, setTab] = useState<'overdue' | 'today' | 'stagnant' | 'all'>('all')
   const [collapsedDates, setCollapsedDates] = useState<Record<string, boolean>>({})
+
+  useEffect(() => {
+    if (open) {
+      setTab('all')
+    }
+  }, [open])
 
   // Fermer avec la touche Echap
   useEffect(() => {
@@ -149,119 +229,27 @@ export function OverdueFollowUpsDrawer({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [open, onClose])
 
-  // Transformer les fiches en liste d'alertes
-  const allAlertLeads = useMemo(() => {
-    const list: OverdueLead[] = []
+  // Évaluation canonique dédupliquée des alertes et des échéances du jour
+  const alertEvaluation = useMemo(
+    () => evaluatePipelineAlerts(items, { countryCode, lang }),
+    [items, countryCode, lang]
+  )
+  const todayStr = alertEvaluation.todayStr
 
-    for (const item of items) {
-      const st = (item.status || '').toLowerCase().trim()
-      // Ignorer les affaires gagnées/conclues et perdues
-      if (['conclue', 'conclusion', 'won', 'closed', 'gagne', 'signe', 'perdue', 'lost', 'perdu'].includes(st)) {
-        continue
-      }
+  const { allAlertLeads, todayLeadsList } = useMemo(() => {
+    const alerts = alertEvaluation.alerts
+      .map((entry) => mapAlertSummaryToLead(entry, todayStr, currency, lang))
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
 
-      const refDateRaw = (item as Record<string, unknown>).assignedAt || item.createdAt
-      const refDate = safeParseDate(refDateRaw)
-      const aging = getPipelineAging(
-        item.createdAt,
-        st,
-        refDate ?? undefined,
-        item.updatedAt,
-        lang,
-        countryCode
-      )
-      const isStagnant = aging.level === 'warning' || aging.level === 'alert'
-      const stagnantDays = isStagnant ? aging.daysInPipeline : 0
+    const todayList = alertEvaluation.todayLeads
+      .map((entry) => mapAlertSummaryToLead(entry, todayStr, currency, lang))
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
 
-      const dueDate = parseDueDate(item as Record<string, unknown>)
-      let effectiveDueDate = dueDate
-      let days = 0
-      let isOverdue = false
-      let isToday = false
-
-      if (dueDate) {
-        days = calculateDaysDiff(dueDate, todayStr)
-        isOverdue = dueDate < todayStr
-        isToday = dueDate === todayStr
-      } else if (isStagnant && refDate) {
-        effectiveDueDate = getOrgDateKey(countryCode, refDate)
-        days = stagnantDays
-      }
-
-      if (!isOverdue && !isToday && !isStagnant) continue
-      if (!effectiveDueDate) continue
-
-      const company =
-        (item.companyName as string | undefined) ||
-        (item.name as string | undefined) ||
-        'Prospect sans nom'
-
-      const member =
-        (item.memberName as string | undefined) ||
-        (item.assignedByName as string | undefined) ||
-        null
-
-      const phone =
-        (item.phone as string | undefined) ||
-        (item.companyPhone as string | undefined) ||
-        null
-
-      const email =
-        (item.email as string | undefined) ||
-        (item.companyEmail as string | undefined) ||
-        null
-
-      const city =
-        (item.companyCity as string | undefined) ||
-        (item.city as string | undefined) ||
-        null
-
-      const quarter =
-        (item.companyQuarter as string | undefined) ||
-        (item.quarter as string | undefined) ||
-        null
-
-      const sector =
-        (item.companySector as string | undefined) ||
-        (item.sector as string | undefined) ||
-        null
-
-      const action = isStagnant && !item.nextAction
-        ? (lang === 'en' ? `Stagnant lead (${stagnantDays}d without movement)` : `Lead stagnant (${stagnantDays}j sans avancement)`)
-        : ((item.nextAction as string | undefined) ||
-           (item.followUpType as string | undefined) ||
-           'Relance commerciale')
-
-      list.push({
-        raw: item,
-        id: item.id,
-        companyName: company,
-        status: st,
-        amount: Number(item.amount) || 0,
-        currency: (item.currency as string | undefined) || currency,
-        dueDate: effectiveDueDate,
-        daysOverdue: Math.max(days, 0),
-        isOverdue,
-        isToday,
-        isStagnant,
-        stagnantDays,
-        nextAction: action,
-        memberName: member,
-        assignedTo: (item.assignedTo as string | undefined) || null,
-        managerName: (item.managerName as string | undefined) || null,
-        managerUid: (item.managerUid as string | undefined) || null,
-        phone,
-        email,
-        city,
-        quarter,
-        sector
-      })
+    return {
+      allAlertLeads: alerts,
+      todayLeadsList: todayList
     }
-
-    // Trier par date d'échéance : les plus anciennes en premier (urgence maximale)
-    list.sort((a, b) => a.dueDate.localeCompare(b.dueDate))
-    return list
-  }, [items, todayStr, currency, lang, countryCode])
+  }, [alertEvaluation, todayStr, currency, lang])
 
   // Filtrage selon l'onglet (overdue, today, stagnant, all)
   const tabFilteredLeads = useMemo(() => {
@@ -269,13 +257,13 @@ export function OverdueFollowUpsDrawer({
       return allAlertLeads.filter((l) => l.isOverdue)
     }
     if (tab === 'today') {
-      return allAlertLeads.filter((l) => l.isToday)
+      return todayLeadsList
     }
     if (tab === 'stagnant') {
       return allAlertLeads.filter((l) => Boolean(l.isStagnant))
     }
     return allAlertLeads
-  }, [allAlertLeads, tab])
+  }, [allAlertLeads, todayLeadsList, tab])
 
   // Liste des commerciaux uniques ayant des relances
   const availableCommercials = useMemo(() => {
@@ -404,23 +392,20 @@ export function OverdueFollowUpsDrawer({
 
   // Statistiques globales de l'alerte
   const stats = useMemo(() => {
-    const overdueLeads = allAlertLeads.filter((l) => l.isOverdue)
-    const todayLeads = allAlertLeads.filter((l) => l.isToday)
-    const stagnantLeads = allAlertLeads.filter((l) => Boolean(l.isStagnant))
     const totalAmount = allAlertLeads.reduce((acc, l) => acc + l.amount, 0)
     const distinctDates = new Set(allAlertLeads.map((l) => l.dueDate)).size
     const unassignedTotal = allAlertLeads.filter((l) => !l.assignedTo || l.assignedTo === l.managerUid).length
 
     return {
-      overdueCount: overdueLeads.length,
-      todayCount: todayLeads.length,
-      stagnantCount: stagnantLeads.length,
-      totalCount: allAlertLeads.length,
+      overdueCount: alertEvaluation.overdueCount,
+      todayCount: alertEvaluation.todayCount,
+      stagnantCount: alertEvaluation.stagnantCount,
+      totalCount: alertEvaluation.alertCount,
       totalAmount,
       distinctDates,
       unassignedTotal
     }
-  }, [allAlertLeads])
+  }, [allAlertLeads, alertEvaluation])
 
   if (!open) return null
 
@@ -523,7 +508,14 @@ export function OverdueFollowUpsDrawer({
                       border: '1px solid rgba(239,68,68,0.28)'
                     }}
                   >
-                    {stats.overdueCount} {t('pipeline.overdueAlert')}
+                    {stats.totalCount}{' '}
+                    {lang === 'en'
+                      ? stats.totalCount <= 1
+                        ? 'alert'
+                        : 'alerts'
+                      : stats.totalCount <= 1
+                        ? 'alerte'
+                        : 'alertes'}
                   </span>
                   {managerName ? (
                     <span
@@ -625,7 +617,7 @@ export function OverdueFollowUpsDrawer({
                 transition: 'all 150ms ease'
               }}
             >
-              <span>{t('pipeline.overdueAlert')}</span>
+              <span>{lang === 'en' ? 'Overdue' : 'En retard'}</span>
               <span
                 style={{
                   fontSize: 10,

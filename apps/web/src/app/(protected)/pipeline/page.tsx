@@ -21,11 +21,10 @@ import { useTeamTargets, useSaveTeamTarget } from '@/features/pipeline/hooks/use
 import { useOrgPipeline, type OrgManagerStats } from '@/features/pipeline/hooks/useOrgPipeline'
 import { TeamManagerPerformanceCard } from '@/features/pipeline/components/TeamManagerPerformanceCard'
 import { ExecutiveInterimPipelineSection } from '@/features/pipeline/components/ExecutiveInterimPipelineSection'
-import { aggregateOrgSegmentTargets, calculatePipelineStats, parseDueDate } from '@/lib/pipeline-metrics'
+import { aggregateOrgSegmentTargets, calculatePipelineStats, evaluatePipelineAlerts } from '@/lib/pipeline-metrics'
 import { formatCompactAmount } from '@/lib/formatters'
 import { matchesOrgSegment, isDirectionSegmentName } from '@/lib/org-scope'
-import { getOrgDateKey, getOrgMonthPeriod } from '@/lib/monthly-cycle'
-import { getPipelineAging } from '@/lib/pipelineAging'
+import { getOrgMonthPeriod } from '@/lib/monthly-cycle'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslation } from '@/providers/I18nProvider'
@@ -325,27 +324,16 @@ export default function PipelinePage() {
   const items = useMemo(() => userPipelineQuery.data ?? [], [userPipelineQuery.data])
   const userStats = useMemo(() => {
     const base = calculatePipelineStats(items as any[])
-    const now = new Date()
-    const todayStr = getOrgDateKey(orgCountry, now)
-    let overdueCount = 0
-    let stagnantCount = 0
-    for (const item of items) {
-      const st = ((item as any).status || '').toLowerCase().trim()
-      if (['conclue', 'conclusion', 'won', 'closed', 'perdue', 'lost', 'perdu'].includes(st)) continue
-      const dueDate = parseDueDate(item as Record<string, unknown>, orgCountry)
-      if (dueDate && dueDate < todayStr) overdueCount++
-      const aging = getPipelineAging(
-        (item as any).createdAt || (item as any).enteredAt,
-        st,
-        (item as any).assignedAt,
-        (item as any).updatedAt,
-        lang,
-        orgCountry,
-        now
-      )
-      if (aging.level === 'warning' || aging.level === 'alert') stagnantCount++
+    const alerts = evaluatePipelineAlerts(items as any[], {
+      countryCode: orgCountry,
+      lang
+    })
+    return {
+      ...base,
+      alertCount: alerts.alertCount,
+      overdueCount: alerts.overdueCount,
+      stagnantCount: alerts.stagnantCount
     }
-    return { ...base, overdueCount, stagnantCount }
   }, [items, orgCountry, lang])
   const userCurrency = orgPipelineQuery.data?.currency || defaultCurrency
 
@@ -450,27 +438,27 @@ export default function PipelinePage() {
             <div
               className="inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] min-w-0"
               title={
-                userStats.overdueCount + userStats.stagnantCount > 0
+                userStats.alertCount > 0
                   ? `${userStats.overdueCount} ${t('pipeline.overdueAlert')} · ${userStats.stagnantCount} ${lang === 'en' ? 'stagnant' : 'stagnant(s)'}`
                   : (t('pipeline.upToDate') || 'À jour')
               }
             >
-              {userStats.overdueCount + userStats.stagnantCount > 0 ? (
+              {userStats.alertCount > 0 ? (
                 <AlertTriangle size={13} className="text-red-500 shrink-0" />
               ) : (
                 <Check size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
               )}
               <span className="text-muted-foreground font-medium truncate">
-                {lang === 'en' ? 'Overdue' : 'Retards'}
+                {lang === 'en' ? 'Alerts' : 'Alertes'}
               </span>
               <span
                 className={`font-bold tabular-nums shrink-0 ${
-                  userStats.overdueCount + userStats.stagnantCount > 0
+                  userStats.alertCount > 0
                     ? 'text-red-600 dark:text-red-400'
                     : 'text-emerald-600 dark:text-emerald-400'
                 }`}
               >
-                {userStats.overdueCount + userStats.stagnantCount}
+                {userStats.alertCount}
               </span>
             </div>
 
