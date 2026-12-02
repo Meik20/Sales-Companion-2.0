@@ -19,6 +19,7 @@ import { useArchiveLeads } from '@/features/pipeline/hooks/useArchivePipeline'
 import { ArchivesDrawer } from '@/features/pipeline/components/ArchivesDrawer'
 import { FieldVisitsDrawer } from '@/features/pipeline/components/FieldVisitsDrawer'
 import { useTransferConcludedDeals } from '@/features/pipeline/hooks/useTransferConcludedDeals'
+import { useMobileStageScroll } from '@/features/pipeline/hooks/useMobileStageScroll'
 import { getOrgDateKey, isPendingMigrationDeal, getOrgMonthPeriod } from '@/lib/monthly-cycle'
 import {
   Building2,
@@ -1877,9 +1878,15 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
     setIsMounted(true)
   }, [])
   const isDesktop = useMediaQuery('(min-width: 768px)')
+  const isMobileView = isMounted && !isDesktop
   const [mobileActiveStage, setMobileActiveStage] = useState<string>('prospection')
   const [mobilePageByStage, setMobilePageByStage] = useState<Record<string, number>>({})
   const [mobileTouchStartX, setMobileTouchStartX] = useState<number | null>(null)
+  const {
+    stickyAnchorRef: mobileStickyAnchorRef,
+    tabListRef: mobileTabListRef,
+    switchStage: switchMobileStage
+  } = useMobileStageScroll(mobileActiveStage, setMobileActiveStage, isMobileView)
 
   // ── Sélection pour archivage ──────────────────────────────────────────────
   const [selectedForArchive, setSelectedForArchive] = useState<Set<string>>(new Set())
@@ -3079,7 +3086,6 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
           conclue: '#047857',
           perdue: '#dc2626'
         }
-        const isMobileView = isMounted && !isDesktop
         const effectiveMobileStage = grouped[mobileActiveStage]
           ? mobileActiveStage
           : (stageEntries[0]?.[0] || 'prospection')
@@ -3101,18 +3107,23 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
           const diff = mobileTouchStartX - touch.clientX
           if (diff > 50) {
             const nextStage = stageEntries[(activeStageIndex + 1) % stageEntries.length]?.[0]
-            if (nextStage) setMobileActiveStage(nextStage)
+            if (nextStage) switchMobileStage(nextStage)
           } else if (diff < -50) {
             const prevStage =
               stageEntries[(activeStageIndex - 1 + stageEntries.length) % stageEntries.length]?.[0]
-            if (prevStage) setMobileActiveStage(prevStage)
+            if (prevStage) switchMobileStage(prevStage)
           }
           setMobileTouchStartX(null)
         }
 
         return (
           <>
-            {/* Barre d'onglets d'étapes sticky sur mobile (< 768px) pour basculer sans scroller 20+ cartes */}
+            {/* Ancre 0px pour mémoriser et restaurer le scroll indépendant de chaque colonne sur mobile */}
+            {isMobileView && stageEntries.length > 0 && (
+              <div ref={mobileStickyAnchorRef} aria-hidden="true" style={{ height: 0 }} />
+            )}
+
+            {/* Barre unique d'onglets sticky bord-à-bord sur mobile (< 768px) — sans doublon d'en-tête */}
             {isMobileView && stageEntries.length > 0 && (
               <div
                 className="pipeline-mobile-stage-tabs"
@@ -3120,18 +3131,20 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                 aria-label={lang === 'en' ? 'Pipeline stages' : 'Étapes du pipeline'}
                 style={{
                   position: 'sticky',
-                  top: -12,
+                  top: 0,
                   zIndex: 15,
+                  marginLeft: -16,
+                  marginRight: -16,
+                  padding: '8px 16px',
+                  marginBottom: 10,
                   backgroundColor: 'var(--card, #121826)',
                   opacity: 1,
-                  border: '1px solid var(--border, rgba(255,255,255,0.1))',
-                  borderRadius: 12,
-                  padding: '8px',
-                  marginBottom: 10,
-                  boxShadow: '0 4px 14px rgba(0, 0, 0, 0.14)'
+                  borderBottom: '1px solid var(--border, rgba(255,255,255,0.1))',
+                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.16)'
                 }}
               >
                 <div
+                  ref={mobileTabListRef}
                   className="pipeline-tabs-scroll"
                   style={{
                     display: 'flex',
@@ -3151,7 +3164,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                         role="tab"
                         aria-selected={isSelected}
                         data-compact-btn="true"
-                        onClick={() => setMobileActiveStage(st)}
+                        onClick={() => switchMobileStage(st)}
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -3238,53 +3251,81 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                       paddingRight: isMobileView ? 0 : 4
                     }}
                   >
-                    <div
-                      className="pipeline-kanban-column-header"
-                      style={{
-                        zIndex: 10,
-                        backgroundColor: 'var(--card, #121826)',
-                        opacity: 1,
-                        paddingTop: 8,
-                        paddingBottom: 10,
-                        borderBottom: '1px solid var(--border, rgba(255,255,255,0.08))',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 8,
-                        marginBottom: 8
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <Badge variant={statusVariant[status] ?? 'default'}>
-                          {statusLabel[status]} ({groupItems.length})
-                        </Badge>
-                        {status === 'conclue' && !isOrgView && isEndOfMonthPeriod && groupItems.length > 0 && (
-                          <button
-                            type="button"
-                            title={t('pipeline.transferToClients')}
-                            onClick={() => handleOpenTransferModal(groupItems)}
-                            disabled={transferMutation.isPending}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              padding: '2px 8px',
-                              fontSize: 10.5,
-                              fontWeight: 700,
-                              borderRadius: 6,
-                              background: 'rgba(16, 185, 129, 0.15)',
-                              border: '1px solid rgba(16, 185, 129, 0.4)',
-                              color: '#10b981',
-                              cursor: transferMutation.isPending ? 'not-allowed' : 'pointer',
-                              transition: 'all 150ms ease'
-                            }}
-                          >
-                            <FolderArchive size={11} />
-                            <span>{t('pipeline.transferToClients')}</span>
-                          </button>
-                        )}
+                    {!isMobileView ? (
+                      <div
+                        className="pipeline-kanban-column-header"
+                        style={{
+                          zIndex: 10,
+                          backgroundColor: 'var(--card, #121826)',
+                          opacity: 1,
+                          paddingTop: 8,
+                          paddingBottom: 10,
+                          borderBottom: '1px solid var(--border, rgba(255,255,255,0.08))',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 8,
+                          marginBottom: 8
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <Badge variant={statusVariant[status] ?? 'default'}>
+                            {statusLabel[status]} ({groupItems.length})
+                          </Badge>
+                          {status === 'conclue' && !isOrgView && isEndOfMonthPeriod && groupItems.length > 0 && (
+                            <button
+                              type="button"
+                              title={t('pipeline.transferToClients')}
+                              onClick={() => handleOpenTransferModal(groupItems)}
+                              disabled={transferMutation.isPending}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                                padding: '2px 8px',
+                                fontSize: 10.5,
+                                fontWeight: 700,
+                                borderRadius: 6,
+                                background: 'rgba(16, 185, 129, 0.15)',
+                                border: '1px solid rgba(16, 185, 129, 0.4)',
+                                color: '#10b981',
+                                cursor: transferMutation.isPending ? 'not-allowed' : 'pointer',
+                                transition: 'all 150ms ease'
+                              }}
+                            >
+                              <FolderArchive size={11} />
+                              <span>{t('pipeline.transferToClients')}</span>
+                            </button>
+                          )}
+                        </div>
                       </div>
-                    </div>
+                    ) : status === 'conclue' && !isOrgView && isEndOfMonthPeriod && groupItems.length > 0 ? (
+                      <div style={{ marginBottom: 8, display: 'flex', justifyContent: 'flex-end' }}>
+                        <button
+                          type="button"
+                          data-compact-btn="true"
+                          title={t('pipeline.transferToClients')}
+                          onClick={() => handleOpenTransferModal(groupItems)}
+                          disabled={transferMutation.isPending}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 5,
+                            padding: '5px 10px',
+                            fontSize: 11.5,
+                            fontWeight: 700,
+                            borderRadius: 8,
+                            background: 'rgba(16, 185, 129, 0.15)',
+                            border: '1px solid rgba(16, 185, 129, 0.4)',
+                            color: '#10b981',
+                            cursor: transferMutation.isPending ? 'not-allowed' : 'pointer'
+                          }}
+                        >
+                          <FolderArchive size={12} />
+                          <span>{t('pipeline.transferToClients')}</span>
+                        </button>
+                      </div>
+                    ) : null}
 
                     {/* Liste des cartes de la colonne (scroll indépendant porté par .pipeline-kanban-column sur desktop) */}
                     <div

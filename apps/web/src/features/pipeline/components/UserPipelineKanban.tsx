@@ -22,6 +22,7 @@ import { PipelineCardBadges } from './PipelineCardBadges'
 import { formatCompactAmount, formatFullAmount } from '@/lib/formatters'
 import { useProspectingCountryDetails } from '@/hooks/useProspectingCountry'
 import { isPendingMigrationDeal } from '@/lib/monthly-cycle'
+import { useMobileStageScroll } from '../hooks/useMobileStageScroll'
 
 type PipelineItem = {
   id: string
@@ -354,6 +355,11 @@ function MobileKanban({
   )
   const [mobilePages, setMobilePages] = useState<Record<string, number>>({})
   const [touchStart, setTouchStart] = useState<number | null>(null)
+  const { stickyAnchorRef, tabListRef, switchStage } = useMobileStageScroll(
+    activeTab,
+    (next) => setActiveTab(next as 'prospection' | 'negociation' | 'conclue' | 'perdue'),
+    true
+  )
 
   useEffect(() => {
     if (activeStage && ['prospection', 'negociation', 'conclue', 'perdue'].includes(activeStage)) {
@@ -386,9 +392,9 @@ function MobileKanban({
     const touchEnd = touch.clientX
     const diff = touchStart - touchEnd
     if (diff > 50) {
-      setActiveTab(nextCol.id as any)
+      switchStage(nextCol.id)
     } else if (diff < -50) {
-      setActiveTab(prevCol.id as any)
+      switchStage(prevCol.id)
     }
     setTouchStart(null)
   }
@@ -401,119 +407,29 @@ function MobileKanban({
 
   return (
     <div className="pipeline-kanban-column" style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-      {/* En-tête sticky sur mobile : étape active + barre d'onglets nommés avec compteurs */}
+      {/* Ancre 0px pour restaurer la position indépendante de chaque colonne sur mobile */}
+      <div ref={stickyAnchorRef} aria-hidden="true" style={{ height: 0 }} />
+
+      {/* En-tête sticky unique sur mobile : onglets horizontaux d'étapes avec compteurs (sans doublon) */}
       <div
         className="pipeline-kanban-column-header"
         style={{
           position: 'sticky',
-          top: '-12px',
+          top: 0,
           zIndex: 15,
           display: 'flex',
           flexDirection: 'column',
-          gap: 8,
-          padding: '10px 12px',
+          padding: '8px 10px',
           backgroundColor: 'var(--card, #121826)',
           backgroundImage: activeCol.gradient,
           opacity: 1,
           border: `1px solid ${activeCol.border}`,
-          borderRadius: '14px 14px 0 0',
-          borderBottom: `1px solid ${activeCol.border}`,
-          boxShadow: '0 4px 14px -2px rgba(0, 0, 0, 0.25)'
+          borderRadius: '12px 12px 0 0',
+          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.16)'
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flexWrap: 'wrap' }}>
-            <activeCol.icon size={16} color={activeCol.accent} strokeWidth={2.5} className="shrink-0" />
-            <span
-              style={{
-                fontSize: 13,
-                fontWeight: 800,
-                color: activeCol.color,
-                fontFamily: "'Syne', sans-serif",
-                letterSpacing: '-0.01em',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              {t(activeCol.labelKey) || activeCol.label}
-            </span>
-            <span
-              style={{
-                fontSize: 11,
-                fontWeight: 700,
-                color: activeCol.accent,
-                background: `${activeCol.accent}22`,
-                border: `1px solid ${activeCol.accent}44`,
-                borderRadius: 6,
-                padding: '1px 6px'
-              }}
-            >
-              {colItems.length}
-            </span>
-            {colAmount > 0 && (
-              <span
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: activeCol.color,
-                  background: `${activeCol.accent}15`,
-                  border: `1px solid ${activeCol.accent}33`,
-                  borderRadius: 6,
-                  padding: '1px 6px',
-                  whiteSpace: 'nowrap'
-                }}
-                title={`${formatFullAmount(colAmount, lang)} ${currency || ''}`}
-              >
-                {formatCompactAmount(colAmount, lang)} {currency || ''}
-              </span>
-            )}
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-            <button
-              type="button"
-              data-compact-btn="true"
-              onClick={() => setActiveTab(prevCol.id as any)}
-              aria-label={lang === 'en' ? 'Previous stage' : 'Étape précédente'}
-              style={{
-                width: 30,
-                height: 30,
-                borderRadius: 8,
-                background: 'var(--secondary, #1a2234)',
-                border: `1px solid ${activeCol.border}`,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: activeCol.color,
-                cursor: 'pointer'
-              }}
-            >
-              <ChevronLeft size={14} />
-            </button>
-            <button
-              type="button"
-              data-compact-btn="true"
-              onClick={() => setActiveTab(nextCol.id as any)}
-              aria-label={lang === 'en' ? 'Next stage' : 'Étape suivante'}
-              style={{
-                width: 30,
-                height: 30,
-                borderRadius: 8,
-                background: 'var(--secondary, #1a2234)',
-                border: `1px solid ${activeCol.border}`,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: activeCol.color,
-                cursor: 'pointer'
-              }}
-            >
-              <ChevronRight size={14} />
-            </button>
-          </div>
-        </div>
-
-        {/* Onglets nommés horizontaux pour changer d'étape en 1 tap */}
         <div
+          ref={tabListRef}
           className="pipeline-tabs-scroll"
           role="tablist"
           aria-label={lang === 'en' ? 'Pipeline stages' : 'Étapes du pipeline'}
@@ -535,7 +451,7 @@ function MobileKanban({
                 role="tab"
                 aria-selected={isSelected}
                 data-compact-btn="true"
-                onClick={() => setActiveTab(c.id as any)}
+                onClick={() => switchStage(c.id)}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -596,11 +512,31 @@ function MobileKanban({
         style={{
           background: 'var(--card, #131c2e)',
           border: `1px solid ${activeCol.border}`,
-          borderRadius: '0 0 14px 14px',
+          borderTop: 'none',
+          borderRadius: '0 0 12px 12px',
           padding: 12,
           minHeight: 200
         }}
       >
+        {colAmount > 0 && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 700,
+                color: activeCol.color,
+                background: `${activeCol.accent}15`,
+                border: `1px solid ${activeCol.accent}33`,
+                borderRadius: 6,
+                padding: '2px 7px',
+                whiteSpace: 'nowrap'
+              }}
+              title={`${formatFullAmount(colAmount, lang)} ${currency || ''}`}
+            >
+              {formatCompactAmount(colAmount, lang)} {currency || ''}
+            </span>
+          </div>
+        )}
         {paginatedColItems.length === 0 ? (
           <div
             style={{
