@@ -77,3 +77,7 @@ firebase-service-account.json
 
 # AI Agent internal logs and context
 brain/
+
+# PLAYWRIGHT
+e2e/.auth/
+apps/web/e2e/.auth/

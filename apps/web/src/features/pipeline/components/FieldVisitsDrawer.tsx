@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import { useTranslation } from '@/providers/I18nProvider'
 import { Button } from '@/components/ui/Button'
-import { formatCompactAmount } from '@/lib/formatters'
+import { getOrgDateKey, getOrgTimezone } from '@/lib/monthly-cycle'
 
 export interface VisitLocationData {
   latitude: number
@@ -49,46 +49,58 @@ interface FieldVisitsDrawerProps {
   items: VisitedPipelineItem[]
   members?: { uid: string; name?: string; email?: string }[]
   isOrgView?: boolean
-  currency?: string
+  countryCode?: string | null
 }
 
-function formatDateKey(dateStr?: string | null): string {
+function shiftDateKey(dateKey: string, days: number): string {
+  const [year, month, day] = dateKey.split('-').map(Number)
+  return new Date(Date.UTC(year!, month! - 1, day! + days)).toISOString().slice(0, 10)
+}
+
+function formatDateKey(dateStr?: string | null, countryCode?: string | null): string {
   if (!dateStr) return 'unknown'
   try {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dateStr
     const d = new Date(dateStr)
     if (isNaN(d.getTime())) return 'unknown'
-    return d.toISOString().slice(0, 10)
+    return getOrgDateKey(countryCode, d)
   } catch {
     return 'unknown'
   }
 }
 
-function formatDisplayDate(dateKey: string, lang: string): string {
+function formatDisplayDate(dateKey: string, lang: string, countryCode?: string | null): string {
   if (dateKey === 'unknown') return lang === 'en' ? 'Undated' : 'Non daté'
   try {
-    const today = new Date().toISOString().slice(0, 10)
-    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10)
+    const today = getOrgDateKey(countryCode)
+    const [year, month, day] = today.split('-').map(Number)
+    const yesterday = new Date(Date.UTC(year!, month! - 1, day! - 1)).toISOString().slice(0, 10)
     if (dateKey === today) return lang === 'en' ? 'Today' : "Aujourd'hui"
     if (dateKey === yesterday) return lang === 'en' ? 'Yesterday' : 'Hier'
     const [y, m, d] = dateKey.split('-')
-    const dateObj = new Date(Number(y), Number(m) - 1, Number(d))
-    return dateObj.toLocaleDateString(lang === 'en' ? 'en-US' : 'fr-FR', {
+    const dateObj = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d)))
+    return new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'fr-FR', {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
-      year: 'numeric'
-    })
+      year: 'numeric',
+      timeZone: 'UTC'
+    }).format(dateObj)
   } catch {
     return dateKey
   }
 }
 
-function formatTime(dateStr?: string | null): string {
+function formatTime(dateStr: string | null | undefined, lang: string, countryCode?: string | null): string {
   if (!dateStr) return '--:--'
   try {
     const d = new Date(dateStr)
     if (isNaN(d.getTime())) return '--:--'
-    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    return new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'fr-FR', {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: getOrgTimezone(countryCode)
+    }).format(d)
   } catch {
     return '--:--'
   }
@@ -100,7 +112,7 @@ export function FieldVisitsDrawer({
   items,
   members = [],
   isOrgView = false,
-  currency = 'XAF'
+  countryCode
 }: FieldVisitsDrawerProps) {
   const { lang, t } = useTranslation()
   const isEn = lang === 'en'
@@ -140,8 +152,8 @@ export function FieldVisitsDrawer({
 
   // Filtrage selon le commercial et la période
   const filteredVisits = useMemo(() => {
-    const todayStr = new Date().toISOString().slice(0, 10)
-    const sevenDaysAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10)
+    const todayStr = getOrgDateKey(countryCode)
+    const sevenDaysAgo = shiftDateKey(todayStr, -7)
 
     return visitedLeads.filter((v) => {
       // Filtre commercial
@@ -149,7 +161,7 @@ export function FieldVisitsDrawer({
         return false
       }
       // Filtre période
-      const dateKey = formatDateKey(v.visitedDateStr)
+      const dateKey = formatDateKey(v.visitedDateStr, countryCode)
       if (selectedDateFilter === 'today' && dateKey !== todayStr) {
         return false
       }
@@ -158,24 +170,24 @@ export function FieldVisitsDrawer({
       }
       return true
     })
-  }, [visitedLeads, selectedMember, selectedDateFilter])
+  }, [visitedLeads, selectedMember, selectedDateFilter, countryCode])
 
   // Groupement par jour pour affichage chronologique des tournées
   const visitsByDay = useMemo(() => {
     const map = new Map<string, typeof filteredVisits>()
     for (const v of filteredVisits) {
-      const day = formatDateKey(v.visitedDateStr)
+      const day = formatDateKey(v.visitedDateStr, countryCode)
       const list = map.get(day) || []
       list.push(v)
       map.set(day, list)
     }
     return Array.from(map.entries()).map(([day, visits]) => ({
       day,
-      dayLabel: formatDisplayDate(day, lang),
+      dayLabel: formatDisplayDate(day, lang, countryCode),
       // Inverser pour avoir l'ordre chronologique de la journée (du matin au soir)
       visits: [...visits].reverse()
     }))
-  }, [filteredVisits, lang])
+  }, [filteredVisits, lang, countryCode])
 
   // Statistiques de la sélection
   const stats = useMemo(() => {
@@ -656,7 +668,7 @@ export function FieldVisitsDrawer({
                                 }}
                               >
                                 <Clock size={11} />
-                                {formatTime(v.visitedDateStr)}
+                                {formatTime(v.visitedDateStr, lang, countryCode)}
                               </span>
                             </div>
 

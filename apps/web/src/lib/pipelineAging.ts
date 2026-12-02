@@ -1,4 +1,6 @@
-﻿/**
+import { getOrgCalendarDayDifference, getOrgDateKey, getOrgTimezone } from './monthly-cycle'
+
+/**
  * pipelineAging.ts
  * Utilitaire de suivi de vélocité commerciale et d'alerte de durée dans le pipeline.
  * Analyse le parcours de vente et alerte selon le temps passé dans chaque étape.
@@ -26,6 +28,31 @@ export type PipelineAgingInfo = {
   isConclue: boolean
 }
 
+type PipelineDate = string | number | Date | null | undefined | {
+  seconds?: number
+  _seconds?: number
+  toDate?: () => Date
+}
+
+function toValidDate(value: PipelineDate): Date | null {
+  if (!value) return null
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value
+  if (typeof value === 'string' || typeof value === 'number') {
+    const parsed = new Date(value)
+    return Number.isNaN(parsed.getTime()) ? null : parsed
+  }
+  if (typeof value.toDate === 'function') {
+    const parsed = value.toDate()
+    return parsed instanceof Date && !Number.isNaN(parsed.getTime()) ? parsed : null
+  }
+  const seconds = value.seconds ?? value._seconds
+  if (typeof seconds === 'number') {
+    const parsed = new Date(seconds * 1000)
+    return Number.isNaN(parsed.getTime()) ? null : parsed
+  }
+  return null
+}
+
 /**
  * Seuils en jours par étape du parcours de vente
  */
@@ -36,7 +63,7 @@ export const PIPELINE_STAGE_THRESHOLDS = {
   },
   negociation: {
     warning: 14, // À partir de 15 jours: attention relance
-    alert: 30 // Plus de 30 jours: risque d'abandon / closing critique
+    alert: 21 // Plus de 21 jours: risque d'abandon / closing critique
   }
 } as const
 
@@ -61,33 +88,37 @@ export function normalizePipelineStatus(rawStatus?: string | null): PipelineStag
  * @param lang - Langue courante ('fr' | 'en')
  */
 export function getPipelineAging(
-  createdAt?: string | null | Date,
+  createdAt?: PipelineDate,
   rawStatus?: string | null,
-  assignedAt?: string | null | Date,
-  updatedAt?: string | null | Date,
-  lang: string = 'fr'
+  assignedAt?: PipelineDate,
+  updatedAt?: PipelineDate,
+  lang: string = 'fr',
+  countryCode?: string | null,
+  now: Date = new Date()
 ): PipelineAgingInfo {
   const isEn = lang?.startsWith('en')
   const stage = normalizePipelineStatus(rawStatus)
   const isConclue = stage === 'conclue'
 
-  // Date de référence : date d'assignation prioritaire si existante, sinon createdAt
-  const refDateStr = assignedAt || createdAt
-  const refDate = refDateStr ? new Date(refDateStr) : new Date()
+  // Date de référence d'entrée : date d'assignation prioritaire si existante, sinon createdAt
+  const refDate = toValidDate(assignedAt) ?? toValidDate(createdAt) ?? now
+
+  // Pour la stagnation d'une affaire active, on privilégie la dernière activité (updatedAt)
+  const activityDate = toValidDate(updatedAt) ?? toValidDate(assignedAt) ?? toValidDate(createdAt) ?? refDate
 
   // Formatage de la date d'entrée
-  const enteredDateFormatted = !isNaN(refDate.getTime())
-    ? refDate.toLocaleDateString(isEn ? 'en-US' : 'fr-FR', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric'
-      })
-    : 'N/D'
+  const enteredDateFormatted = refDate.toLocaleDateString(isEn ? 'en-US' : 'fr-FR', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: getOrgTimezone(countryCode)
+  })
 
-  // Calcul du nombre de jours écoulés
-  const now = Date.now()
-  const diffMs = Math.max(0, now - (isNaN(refDate.getTime()) ? now : refDate.getTime()))
-  const daysInPipeline = Math.floor(diffMs / (1000 * 60 * 60 * 24))
+  // Calcul du nombre de jours écoulés depuis la dernière activité (ou l'entrée si conclue)
+  const daysInPipeline = Math.max(
+    0,
+    getOrgCalendarDayDifference(now, isConclue ? refDate : activityDate, countryCode) ?? 0
+  )
 
   // Libellé relatif : "Aujourd'hui", "Hier", "Il y a X jours" / "Today", "Yesterday", "X days ago"
   let relativeTimeFormatted = isEn ? 'Today' : 'Aujourd’hui'
@@ -105,13 +136,9 @@ export function getPipelineAging(
     // Calcul de la durée jusqu'à la conclusion si updatedAt existe
     let concludedDays = daysInPipeline
     if (updatedAt) {
-      const upDate = new Date(updatedAt)
-      if (!isNaN(upDate.getTime()) && !isNaN(refDate.getTime())) {
-        concludedDays = Math.max(
-          0,
-          Math.floor((upDate.getTime() - refDate.getTime()) / (1000 * 60 * 60 * 24))
-        )
-      }
+      const upDate = toValidDate(updatedAt)
+      const elapsed = upDate ? getOrgCalendarDayDifference(upDate, refDate, countryCode) : null
+      if (elapsed !== null) concludedDays = Math.max(0, elapsed)
     }
 
     const badgeText =
@@ -256,4 +283,43 @@ export function getPipelineAging(
     borderColor: 'var(--pipeline-progress-border, rgba(29, 78, 216, 0.2))',
     isConclue: false
   }
+}
+
+/**
+ * Retourne un score de gravité numérique pour trier les cartes par urgence :
+ * 3 = Action urgente (relance dépassée ou stagnation critique)
+ * 2 = Vigilance (warning d'étape)
+ * 1 = Actif dans les temps
+ * 0 = Conclu / clos
+ */
+export function getDealSeverityScore(item: {
+  status?: string | null
+  nextFollowUp?: PipelineDate
+  createdAt?: PipelineDate
+  assignedAt?: PipelineDate
+  updatedAt?: PipelineDate
+  enteredAt?: PipelineDate
+}, now: Date = new Date(), countryCode?: string | null): number {
+  const stage = normalizePipelineStatus(item.status)
+  if (stage === 'conclue') return 0
+  const todayStr = getOrgDateKey(countryCode, now)
+  const dueDate = toValidDate(item.nextFollowUp)
+  const dueDateStr = typeof item.nextFollowUp === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.nextFollowUp)
+    ? item.nextFollowUp
+    : dueDate
+      ? getOrgDateKey(countryCode, dueDate)
+      : null
+  if (dueDateStr && /^\d{4}-\d{2}-\d{2}$/.test(dueDateStr) && dueDateStr < todayStr) return 3
+  const aging = getPipelineAging(
+    item.createdAt || item.enteredAt,
+    item.status,
+    item.assignedAt,
+    item.updatedAt,
+    'fr',
+    countryCode,
+    now
+  )
+  if (aging.level === 'alert') return 3
+  if (aging.level === 'warning') return 2
+  return 1
 }

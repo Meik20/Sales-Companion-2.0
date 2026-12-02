@@ -1,3 +1,5 @@
+import { getOrgDateKey } from './monthly-cycle'
+
 /**
  * apps/web/src/lib/pipeline-metrics.ts
  *
@@ -290,19 +292,20 @@ export function safeParseDate(val: unknown): Date | null {
   }
   return null
 }
-
 /**
  * Extrait et normalise la date d'échéance d'une opportunité en format YYYY-MM-DD.
  */
-export function parseDueDate(item: Record<string, unknown>): string | null {
+export function parseDueDate(item: Record<string, unknown>, countryCode?: string | null): string | null {
   const raw = item.nextFollowUp || item.nextActionDate || item.reminderDate
   if (!raw) return null
   if (typeof raw === 'string' && raw.length >= 10) {
-    return raw.slice(0, 10)
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw
+    const parsed = safeParseDate(raw)
+    return parsed ? getOrgDateKey(countryCode, parsed) : null
   }
   const d = safeParseDate(raw)
   if (d) {
-    return d.toISOString().slice(0, 10)
+    return getOrgDateKey(countryCode, d)
   }
   return null
 }

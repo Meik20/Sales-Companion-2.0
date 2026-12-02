@@ -9,9 +9,11 @@ import type { OrgManagerStats, OrgPipelineItem } from '@/features/pipeline/hooks
 import type { MemberTarget } from '@/features/pipeline/hooks/useTeamTargets'
 import {
   getAvailableMonthPeriods,
+  getOrgDateKey,
   getOrgMonthPeriod,
   formatShortMonthPeriod
 } from '@/lib/monthly-cycle'
+import { getPipelineAging } from '@/lib/pipelineAging'
 import {
   calculateAttainmentRate,
   calculateRoRate,
@@ -74,8 +76,8 @@ export function TeamManagerPerformanceCard({
 }: TeamManagerPerformanceCardProps) {
   const { t, lang } = useTranslation()
   const { currency: fallbackCurrency } = useProspectingCountryDetails()
-  const currency = orgCurrency || fallbackCurrency || 'XAF'
-  const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), [])
+  const currency = orgCurrency || fallbackCurrency
+  const todayStr = useMemo(() => getOrgDateKey(countryCode), [countryCode])
   const isGlobal = !manager
   const [showOverdueDrawer, setShowOverdueDrawer] = useState(false)
 
@@ -142,6 +144,7 @@ export function TeamManagerPerformanceCard({
     let stagnantCount = 0
     let unassignedCount = 0
     const memberIds = new Set<string>()
+    const now = new Date()
 
     for (const item of items) {
       const st = (item.status || '').toLowerCase().trim()
@@ -164,15 +167,31 @@ export function TeamManagerPerformanceCard({
       if (['prospection', 'prospect', 'to_contact', 'contact', 'nouveau', 'lead'].includes(st)) {
         prospectionCount++
         activePipelineAmount += amt
-        const refDate = safeParseDate((item as Record<string, unknown>).assignedAt || item.createdAt)
-        if (refDate && Date.now() - refDate.getTime() > 14 * 24 * 3600 * 1000) {
+        const aging = getPipelineAging(
+          safeParseDate(item.createdAt),
+          st,
+          safeParseDate((item as Record<string, unknown>).assignedAt),
+          safeParseDate(item.updatedAt),
+          lang,
+          countryCode,
+          now
+        )
+        if (aging.level === 'warning' || aging.level === 'alert') {
           stagnantCount++
         }
       } else if (['negociation', 'negotiation', 'in_progress', 'en_cours'].includes(st)) {
         negociationCount++
         activePipelineAmount += amt
-        const refDate = safeParseDate((item as Record<string, unknown>).assignedAt || item.createdAt)
-        if (refDate && Date.now() - refDate.getTime() > 30 * 24 * 3600 * 1000) {
+        const aging = getPipelineAging(
+          safeParseDate(item.createdAt),
+          st,
+          safeParseDate((item as Record<string, unknown>).assignedAt),
+          safeParseDate(item.updatedAt),
+          lang,
+          countryCode,
+          now
+        )
+        if (aging.level === 'warning' || aging.level === 'alert') {
           stagnantCount++
         }
       } else if (['conclue', 'conclusion', 'won', 'closed', 'gagne', 'signe'].includes(st)) {
@@ -187,7 +206,7 @@ export function TeamManagerPerformanceCard({
         }
       }
 
-      const dueDate = parseDueDate(item as Record<string, unknown>)
+      const dueDate = parseDueDate(item as Record<string, unknown>, countryCode)
       if (dueDate && dueDate < todayStr && !['conclue', 'conclusion', 'won', 'closed'].includes(st)) {
         overdueCount++
       }
@@ -212,7 +231,7 @@ export function TeamManagerPerformanceCard({
       unassignedCount,
       conversionRate: items.length > 0 ? Math.round((conclueCount / items.length) * 100) : 0
     }
-  }, [items, manager?.uid, isGlobal, managers, todayStr, periodBounds, supervisorsCount])
+  }, [items, manager?.uid, isGlobal, managers, todayStr, periodBounds, supervisorsCount, lang, countryCode])
 
   const isHistoricalPeriod = activePeriod !== currentMonthPeriod
 
@@ -290,14 +309,14 @@ export function TeamManagerPerformanceCard({
           {/* 2. Valeur du pipeline */}
           <div
             className="inline-flex items-center gap-1.5 text-[13px]"
-            title={`${new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'fr-FR').format(stats.activePipelineAmount)} ${currency || 'XAF'}`}
+            title={`${new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'fr-FR').format(stats.activePipelineAmount)} ${currency || ''}`}
           >
             <Banknote size={14} className="text-amber-600 dark:text-amber-400 shrink-0" />
             <span className="text-muted-foreground font-medium">
               {lang === 'en' ? 'Value' : 'Valeur'}
             </span>
             <span className="font-bold text-foreground tabular-nums">
-              {formatCompactAmount(stats.activePipelineAmount, lang)} {currency || 'XAF'}
+              {formatCompactAmount(stats.activePipelineAmount, lang)} {currency || ''}
             </span>
           </div>
 
@@ -323,11 +342,10 @@ export function TeamManagerPerformanceCard({
               {lang === 'en' ? 'Overdue' : 'Retards'}
             </span>
             <span
-              className={`font-bold tabular-nums ${
-                alertCount > 0
+              className={`font-bold tabular-nums ${alertCount > 0
                   ? 'text-red-600 dark:text-red-400'
                   : 'text-emerald-600 dark:text-emerald-400'
-              }`}
+                }`}
             >
               {alertCount}
             </span>
@@ -340,8 +358,8 @@ export function TeamManagerPerformanceCard({
             className="inline-flex items-center gap-1.5 text-[13px] cursor-help"
             title={
               lang === 'en'
-                ? `R/O Rate: ${roRate}% (${displayConclue}${tgtVol ? `/${tgtVol}` : ''} deals · ${formatCompactAmount(displayAmount, lang)}${tgtVal ? `/${formatCompactAmount(tgtVal, lang)}` : ''} ${currency || 'XAF'})`
-                : `Taux R/O : ${roRate}% (${displayConclue}${tgtVol ? `/${tgtVol}` : ''} conclues · ${formatCompactAmount(displayAmount, lang)}${tgtVal ? `/${formatCompactAmount(tgtVal, lang)}` : ''} ${currency || 'XAF'})`
+                ? `R/O Rate: ${roRate}% (${displayConclue}${tgtVol ? `/${tgtVol}` : ''} deals · ${formatCompactAmount(displayAmount, lang)}${tgtVal ? `/${formatCompactAmount(tgtVal, lang)}` : ''} ${currency || ''})`
+                : `Taux R/O : ${roRate}% (${displayConclue}${tgtVol ? `/${tgtVol}` : ''} conclues · ${formatCompactAmount(displayAmount, lang)}${tgtVal ? `/${formatCompactAmount(tgtVal, lang)}` : ''} ${currency || ''})`
             }
           >
             <Trophy size={14} style={{ color: roColor }} className="shrink-0" />
@@ -396,7 +414,8 @@ export function TeamManagerPerformanceCard({
         open={showOverdueDrawer}
         onClose={() => setShowOverdueDrawer(false)}
         items={items}
-        currency={currency || 'FCFA'}
+        currency={currency}
+        countryCode={countryCode}
         context={context}
         managers={managers}
         managerName={manager?.name}

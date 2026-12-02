@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useState, useEffect } from 'react'
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd'
@@ -6,8 +6,6 @@ import { useTranslation } from '@/providers/I18nProvider'
 import {
   Building2,
   MapPin,
-  Phone,
-  MessageSquare,
   GripVertical,
   TrendingUp,
   Handshake,
@@ -16,18 +14,14 @@ import {
   ChevronLeft,
   Target,
   Trophy,
-  Banknote,
-  Calendar,
-  AlertTriangle,
-  Clock,
-  XCircle,
-  Navigation
+  XCircle
 } from 'lucide-react'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
-import { getPipelineAging } from '@/lib/pipelineAging'
-import { DeadlineBadge } from '@/components/ui/DeadlineBadge'
-import { formatCompactAmount, formatFullAmount, formatCurrencyAmount, formatShortDate } from '@/lib/formatters'
+import { getDealSeverityScore } from '@/lib/pipelineAging'
+import { PipelineCardBadges } from './PipelineCardBadges'
+import { formatCompactAmount, formatFullAmount } from '@/lib/formatters'
 import { useProspectingCountryDetails } from '@/hooks/useProspectingCountry'
+import { isPendingMigrationDeal } from '@/lib/monthly-cycle'
 
 type PipelineItem = {
   id: string
@@ -73,6 +67,8 @@ type Props = {
   onStatusChange: (id: string, status: 'prospection' | 'negociation' | 'conclue' | 'perdue') => void
   onItemClick: (item: PipelineItem) => void
   activeStage?: 'prospection' | 'negociation' | 'conclue' | 'perdue' | null
+  currency?: string | null
+  countryCode?: string | null
 }
 
 const COLUMNS = [
@@ -157,7 +153,9 @@ function KanbanCard({
   dragHandleProps,
   draggableProps,
   innerRef,
-  isDragging
+  isDragging,
+  currency: orgCurrency,
+  countryCode: orgCountryCode
 }: {
   item: PipelineItem
   col: (typeof COLUMNS)[0]
@@ -168,18 +166,14 @@ function KanbanCard({
   draggableProps?: any
   innerRef?: any
   isDragging?: boolean
+  currency?: string | null
+  countryCode?: string | null
 }) {
   const { t, lang } = useTranslation()
-  const { currency } = useProspectingCountryDetails()
+  const { currency: fallbackCurrency, code: fallbackCountryCode } = useProspectingCountryDetails()
+  const currency = orgCurrency || fallbackCurrency
+  const countryCode = orgCountryCode || fallbackCountryCode
   const otherCols = COLUMNS.filter((c) => c.id !== col.id)
-  const aging = getPipelineAging(
-    item.createdAt || item.enteredAt,
-    item.status,
-    item.assignedAt,
-    item.updatedAt,
-    lang
-  )
-
   return (
     <div
       ref={innerRef}
@@ -236,7 +230,7 @@ function KanbanCard({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: 11,
+                fontSize: 13,
                 fontWeight: 800,
                 color: col.accent,
                 flexShrink: 0,
@@ -263,7 +257,7 @@ function KanbanCard({
               {item.companySector && (
                 <div
                   style={{
-                    fontSize: 11,
+                    fontSize: 13,
                     color: 'var(--muted-foreground, #94a3b8)',
                     marginTop: 2,
                     display: 'flex',
@@ -278,107 +272,18 @@ function KanbanCard({
             </div>
           </div>
 
-          {/* Chips */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-muted-foreground">
             {item.companyCity && (
-              <span
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-muted-foreground bg-secondary/60 border border-border/80"
-              >
-                <MapPin size={11} className="opacity-70 text-muted-foreground shrink-0" />
-                <span>{[item.companyQuarter || item.quarter, item.companyCity].filter(Boolean).join(', ') || item.companyCity}</span>
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin size={13} aria-hidden="true" />
+                {[item.companyQuarter || item.quarter, item.companyCity].filter(Boolean).join(', ')}
               </span>
             )}
-            {item.lastVisitLocation && (
-              <a
-                href={`https://www.google.com/maps?q=${item.lastVisitLocation.latitude},${item.lastVisitLocation.longitude}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                title={lang === 'en' ? 'Verified GPS visit on site' : 'Visite terrain vérifiée par GPS'}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 transition-colors"
-              >
-                <Navigation size={11} className="shrink-0 text-emerald-500" />
-                <span>{lang === 'en' ? 'GPS Checked' : 'Visité (GPS)'}</span>
-              </a>
-            )}
-            {item.amount != null && item.amount > 0 && (
-              <span
-                title={formatCurrencyAmount(item.amount, lang, item.currency || currency)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 shadow-elevation-0"
-              >
-                <Banknote size={11} className="shrink-0" />
-                <span>{formatCurrencyAmount(item.amount, lang, item.currency || currency)}</span>
-              </span>
-            )}
-            {item.companyPhone && (
-              <span
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-500/10 border border-blue-500/25 shadow-elevation-0"
-              >
-                <Phone size={11} className="shrink-0" />
-                <span>{t('pipeline.phone')}</span>
-              </span>
-            )}
-            {(item.notes ?? item.note) && (
-              <span
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/25 shadow-elevation-0"
-              >
-                <MessageSquare size={11} className="shrink-0" />
-                <span>{t('pipeline.hasNotes')}</span>
-              </span>
-            )}
-            {item.nextFollowUp && item.status !== 'conclue' && item.status !== 'conclusion' && (
-              <span
-                title={item.nextFollowUp}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold shadow-elevation-0 ${item.nextFollowUp < new Date().toISOString().slice(0, 10)
-                    ? 'text-red-600 dark:text-red-400 bg-red-500/10 border border-red-500/25'
-                    : 'text-blue-600 dark:text-blue-400 bg-blue-500/10 border border-blue-500/25'
-                  }`}
-              >
-                <Calendar size={11} className="shrink-0" />
-                <span>{formatShortDate(item.nextFollowUp, lang)}</span>
-              </span>
-            )}
-            {(() => {
-              const filtered = (item.previousAssignees || []).filter(
-                (pa: any) =>
-                  !(item.managerUid && pa.userId === item.managerUid) &&
-                  !(item.assignedByName && pa.memberName === item.assignedByName)
-              )
-              return filtered.length > 0 ? (
-                <span
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-red-600 dark:text-red-400 bg-red-500/10 border border-red-500/25"
-                >
-                  <AlertTriangle size={11} className="shrink-0" />
-                  <span>{t('pipeline.alreadyVisited')}</span>
-                </span>
-              ) : null
-            })()}
-            {/* Aging chip */}
-            <span
-              title={`${lang === 'en' ? 'Entered on' : 'Entré le'} ${aging.enteredDateFormatted} (${aging.relativeTimeFormatted})`}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 4,
-                fontSize: 10.5,
-                fontWeight: 700,
-                color: aging.color,
-                background: aging.bgColor,
-                border: `1px solid ${aging.borderColor}`,
-                borderRadius: 6,
-                padding: '2px 7px'
-              }}
-            >
-              <Clock size={10} />
-              {aging.daysInPipeline === 0 ? t('common.today') : `${aging.daysInPipeline}${lang === 'en' ? 'd' : 'j'}`}
-              {aging.level === 'alert' && (
-                <AlertTriangle size={10} style={{ color: aging.color }} />
-              )}
-            </span>
-            <DeadlineBadge
-              deadline={item.assignmentDeadline}
-              status={item.status}
-              firstActionAt={item.firstActionAt}
+            <PipelineCardBadges
+              item={{ ...item, pendingMigration: isPendingMigrationDeal(item) }}
+              lang={lang}
+              currency={currency}
+              countryCode={countryCode}
             />
           </div>
 
@@ -402,7 +307,7 @@ function KanbanCard({
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 4,
-                    fontSize: 10,
+                    fontSize: 13,
                     fontWeight: 700,
                     color: targetCol.accent,
                     background: `${targetCol.accent}12`,
@@ -432,13 +337,17 @@ function MobileKanban({
   onStatusChange,
   onItemClick,
   t,
-  activeStage
+  activeStage,
+  currency: orgCurrency,
+  countryCode: orgCountryCode
 }: {
   columns: Record<string, PipelineItem[]>
   onStatusChange: (id: string, status: 'prospection' | 'negociation' | 'conclue' | 'perdue') => void
   onItemClick: (item: PipelineItem) => void
   t: (key: string) => string
   activeStage?: 'prospection' | 'negociation' | 'conclue' | 'perdue' | null
+  currency?: string | null
+  countryCode?: string | null
 }) {
   const [activeTab, setActiveTab] = useState<'prospection' | 'negociation' | 'conclue' | 'perdue'>(
     (activeStage as any) || 'prospection'
@@ -484,7 +393,9 @@ function MobileKanban({
     setTouchStart(null)
   }
 
-  const { currency } = useProspectingCountryDetails()
+  const { currency: fallbackCurrency, code: fallbackCountryCode } = useProspectingCountryDetails()
+  const currency = orgCurrency || fallbackCurrency
+  const countryCode = orgCountryCode || fallbackCountryCode
   const { lang } = useTranslation()
   const colAmount = colItems.reduce((acc, it) => acc + (Number(it.amount) || 0), 0)
 
@@ -548,9 +459,9 @@ function MobileKanban({
                 padding: '1px 6px',
                 whiteSpace: 'nowrap'
               }}
-              title={`${formatFullAmount(colAmount, lang)} ${currency || 'XAF'}`}
+              title={`${formatFullAmount(colAmount, lang)} ${currency || ''}`}
             >
-              {formatCompactAmount(colAmount, lang)} {currency || 'XAF'}
+              {formatCompactAmount(colAmount, lang)} {currency || ''}
             </span>
           )}
         </div>
@@ -677,6 +588,8 @@ function MobileKanban({
               onItemClick={onItemClick}
               onStatusChange={onStatusChange}
               isMobile={true}
+              currency={currency}
+              countryCode={countryCode}
             />
           ))
         )}
@@ -757,9 +670,18 @@ function MobileKanban({
 }
 
 // ── Main export ────────────────────────────────────────────────────────────────
-export function UserPipelineKanban({ items, onStatusChange, onItemClick, activeStage }: Props) {
+export function UserPipelineKanban({
+  items,
+  onStatusChange,
+  onItemClick,
+  activeStage,
+  currency: orgCurrency,
+  countryCode: orgCountryCode
+}: Props) {
   const { t, lang } = useTranslation()
-  const { currency } = useProspectingCountryDetails()
+  const { currency: fallbackCurrency, code: fallbackCountryCode } = useProspectingCountryDetails()
+  const currency = orgCurrency || fallbackCurrency
+  const countryCode = orgCountryCode || fallbackCountryCode
   const isDesktop = useMediaQuery('(min-width: 768px)')
   const [columns, setColumns] = useState<Record<string, PipelineItem[]>>({
     prospection: [],
@@ -782,8 +704,15 @@ export function UserPipelineKanban({ items, onStatusChange, onItemClick, activeS
       const status = normalizeStatus(item.status)
       if (newCols[status]) newCols[status].push(item)
     })
+    for (const key of Object.keys(newCols)) {
+      newCols[key]!.sort(
+        (a, b) =>
+          getDealSeverityScore(b, new Date(), countryCode) -
+          getDealSeverityScore(a, new Date(), countryCode)
+      )
+    }
     setColumns(newCols)
-  }, [items])
+  }, [items, countryCode])
 
   if (!isMounted) return <div style={{ minHeight: 400 }} />
 
@@ -796,6 +725,8 @@ export function UserPipelineKanban({ items, onStatusChange, onItemClick, activeS
         onItemClick={onItemClick}
         t={t}
         activeStage={activeStage}
+        currency={currency}
+        countryCode={countryCode}
       />
     )
   }
@@ -834,6 +765,7 @@ export function UserPipelineKanban({ items, onStatusChange, onItemClick, activeS
   return (
     <DragDropContext onDragEnd={onDragEnd}>
       <div
+        className="pipeline-kanban-scroll-grid"
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(4, minmax(260px, 1fr))',
@@ -858,7 +790,7 @@ export function UserPipelineKanban({ items, onStatusChange, onItemClick, activeS
           return (
             <div
               key={col.id}
-              className="flex flex-col rounded-2xl border border-border/80 shadow-elevation-1 transition-all duration-200"
+              className="pipeline-kanban-column flex flex-col rounded-2xl border border-border/80 shadow-elevation-1 transition-all duration-200"
               style={{
                 background: 'var(--secondary, rgba(0,0,0,0.02))',
                 display: 'flex',
@@ -866,11 +798,10 @@ export function UserPipelineKanban({ items, onStatusChange, onItemClick, activeS
                 minHeight: 320
               }}
             >
-              {/* Column Header – Sticky sur le scroll unique de la page */}
+              {/* Header sticky interne: il reste accroché à sa propre colonne */}
               <div
+                className="pipeline-kanban-column-header"
                 style={{
-                  position: 'sticky',
-                  top: 64,
                   zIndex: 10,
                   padding: '14px 18px',
                   backgroundColor: 'var(--card, #131c2e)',
@@ -923,9 +854,9 @@ export function UserPipelineKanban({ items, onStatusChange, onItemClick, activeS
                         padding: '2px 7px',
                         whiteSpace: 'nowrap'
                       }}
-                      title={`${formatFullAmount(colAmount, lang)} ${currency || 'XAF'}`}
+                      title={`${formatFullAmount(colAmount, lang)} ${currency || ''}`}
                     >
-                      {formatCompactAmount(colAmount, lang)} {currency || 'XAF'}
+                      {formatCompactAmount(colAmount, lang)} {currency || ''}
                     </span>
                   )}
                   {totalPages > 1 && (
@@ -1018,6 +949,8 @@ export function UserPipelineKanban({ items, onStatusChange, onItemClick, activeS
                               onItemClick={onItemClick}
                               onStatusChange={onStatusChange}
                               isMobile={false}
+                              currency={currency}
+                              countryCode={countryCode}
                               dragHandleProps={provided.dragHandleProps}
                               draggableProps={provided.draggableProps}
                               innerRef={provided.innerRef}

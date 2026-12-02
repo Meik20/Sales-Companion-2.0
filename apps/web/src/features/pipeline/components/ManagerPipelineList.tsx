@@ -10,7 +10,6 @@ import { useTranslation } from '@/providers/I18nProvider'
 import { WhatsAppActionMenu } from './WhatsAppActionMenu'
 import { MarkAsLostModal } from './MarkAsLostModal'
 import { PipelineActivityTimeline } from './PipelineActivityTimeline'
-import { LOSS_REASONS } from '@sales-companion/shared'
 import { useUpdatePipelineItem } from '@/features/pipeline/hooks/useUpdatePipelineItem'
 import { useExportTeamPerformance } from '@/features/pipeline/hooks/useExportTeamPerformance'
 import { exportDashboardPdf } from '../utils/exportDashboardPdf'
@@ -20,7 +19,7 @@ import { useArchiveLeads } from '@/features/pipeline/hooks/useArchivePipeline'
 import { ArchivesDrawer } from '@/features/pipeline/components/ArchivesDrawer'
 import { FieldVisitsDrawer } from '@/features/pipeline/components/FieldVisitsDrawer'
 import { useTransferConcludedDeals } from '@/features/pipeline/hooks/useTransferConcludedDeals'
-import { isPendingMigrationDeal, getOrgMonthPeriod } from '@/lib/monthly-cycle'
+import { getOrgDateKey, isPendingMigrationDeal, getOrgMonthPeriod } from '@/lib/monthly-cycle'
 import {
   Building2,
   MapPin,
@@ -31,8 +30,6 @@ import {
   AlertTriangle,
   X,
   MessageSquare,
-  ChevronRight,
-  ChevronLeft,
   TrendingUp,
   Save,
   Target,
@@ -41,7 +38,6 @@ import {
   Banknote,
   ChevronDown,
   Clock,
-  CheckCircle2,
   Check,
   Users,
   Download,
@@ -49,12 +45,12 @@ import {
   XCircle,
   FileText,
   RotateCcw,
-  Loader2,
   Route,
   Navigation
 } from 'lucide-react'
-import { getPipelineAging } from '@/lib/pipelineAging'
-import { formatCompactAmount, formatFullAmount, formatCurrencyAmount, formatShortDate } from '@/lib/formatters'
+import { getPipelineAging, getDealSeverityScore } from '@/lib/pipelineAging'
+import { PipelineCardBadges } from './PipelineCardBadges'
+import { formatCompactAmount, formatFullAmount } from '@/lib/formatters'
 import { useProspectingCountryDetails } from '@/hooks/useProspectingCountry'
 
 type PipelineItem = {
@@ -120,6 +116,8 @@ type Props = {
   isOrgView?: boolean      // Vue Senior Manager : regrouper par TM au lieu de par commercial
   managers?: { uid: string; name?: string; email?: string; isSenior?: boolean; orgRole?: string }[]
   observedSegment?: string
+  currency?: string | null
+  countryCode?: string | null
 }
 
 /** Résout le nom d'affichage d'un membre pour un item du pipeline */
@@ -159,7 +157,9 @@ function ProspectModal({
   statusLabel,
   members,
   managerUid,
-  isOrgView = false
+  isOrgView = false,
+  countryCode,
+  currency
 }: {
   item: PipelineItem
   onClose: () => void
@@ -167,9 +167,12 @@ function ProspectModal({
   members?: Member[]
   managerUid?: string
   isOrgView?: boolean
+  countryCode?: string
+  currency?: string | null
 }) {
   const { t, lang } = useTranslation()
-  const { currency } = useProspectingCountryDetails()
+  const { currency: countryCurrency } = useProspectingCountryDetails()
+  const displayCurrency = currency || countryCurrency
   const updateMutation = useUpdatePipelineItem()
   const { pushToast } = useToast()
   const [showLostModal, setShowLostModal] = useState(false)
@@ -184,7 +187,7 @@ function ProspectModal({
 
   const isOverdue = Boolean(
     item.nextFollowUp &&
-    item.nextFollowUp < new Date().toISOString().slice(0, 10) &&
+    item.nextFollowUp < getOrgDateKey(countryCode) &&
     item.status !== 'conclue' &&
     item.status !== 'conclusion'
   )
@@ -195,7 +198,8 @@ function ProspectModal({
     item.status,
     item.assignedAt,
     item.updatedAt,
-    lang
+    lang,
+    countryCode
   )
 
   return (
@@ -279,7 +283,7 @@ function ProspectModal({
                     gap: 5,
                     padding: '2px 8px',
                     borderRadius: 20,
-                    fontSize: 11,
+                    fontSize: 13,
                     fontWeight: 700,
                     background: aging.bgColor,
                     color: aging.color,
@@ -298,7 +302,7 @@ function ProspectModal({
                       gap: 4,
                       padding: '2px 8px',
                       borderRadius: 20,
-                      fontSize: 11,
+                      fontSize: 13,
                       fontWeight: 700,
                       background: 'rgba(239, 68, 68, 0.12)',
                       color: '#ef4444',
@@ -643,7 +647,7 @@ function ProspectModal({
             companyName={item.companyName}
             readOnly={true}
             amount={item.amount}
-            currency={currency}
+            currency={displayCurrency}
             agingWarning={aging.warningMessage}
             nextFollowUp={item.nextFollowUp}
             notes={originalNote}
@@ -1051,7 +1055,7 @@ function TargetsButton({ members }: { members?: Member[] }) {
                 style={{ fontSize: 12, color: 'var(--foreground, #1e293b)' }}
                 title={
                   globalValue > 0
-                    ? `${formatFullAmount(globalValue, lang)} ${currency || 'XAF'}`
+                    ? `${formatFullAmount(globalValue, lang)} ${currency || ''}`
                     : undefined
                 }
               >
@@ -1059,7 +1063,7 @@ function TargetsButton({ members }: { members?: Member[] }) {
                 <strong>
                   {globalValue > 0 ? formatCompactAmount(globalValue, lang) : '00'}
                 </strong>{' '}
-                {currency || 'XAF'}
+                {currency || ''}
               </span>
               <span
                 style={{
@@ -1336,7 +1340,7 @@ function TargetsButton({ members }: { members?: Member[] }) {
                           style={{ color: '#34d399' }}
                           title={
                             tItem.targetValue != null && tItem.targetValue > 0
-                              ? `${formatFullAmount(tItem.targetValue, lang)} ${currency || 'XAF'}`
+                              ? `${formatFullAmount(tItem.targetValue, lang)} ${currency || ''}`
                               : undefined
                           }
                         >
@@ -1346,7 +1350,7 @@ function TargetsButton({ members }: { members?: Member[] }) {
                               ? formatCompactAmount(tItem.targetValue, lang)
                               : '00'}
                           </strong>{' '}
-                          {currency || 'XAF'}
+                          {currency || ''}
                         </span>
                       </div>
                     )
@@ -1804,9 +1808,11 @@ function ExportButton({
   )
 }
 
-export function ManagerPipelineList({ items, members, managerUid, showTargets = true, enableArchive = false, isOrgView = false, managers, observedSegment }: Props) {
+export function ManagerPipelineList({ items, members, managerUid, showTargets = true, enableArchive = false, isOrgView = false, managers, observedSegment, currency: orgCurrency, countryCode: orgCountryCode }: Props) {
   const { t, lang } = useTranslation()
-  const { currency } = useProspectingCountryDetails()
+  const { currency: countryCurrency, code: prospectingCountryCode } = useProspectingCountryDetails()
+  const currency = orgCurrency || countryCurrency
+  const countryCode = orgCountryCode || prospectingCountryCode
   const deleteMutation = useDeletePipelineItem()
   const { archiveLeads, loading: archiving } = useArchiveLeads()
 
@@ -1930,7 +1936,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
   const [selectedMemberId, setSelectedMemberId] = useState<string>('all')
   const { data: allTargets } = useTeamTargets()
 
-  const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), [])
+  const todayStr = useMemo(() => getOrgDateKey(countryCode), [countryCode])
 
   type MemberSummary = {
     uid: string
@@ -1989,7 +1995,11 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
         if (!summary) {
           summary = {
             uid: tmUid,
-            name: (item as any).managerName || tmUid,
+            name:
+              (item as any).managerName ||
+              managers?.find((manager) => manager.uid === tmUid)?.name ||
+              managers?.find((manager) => manager.uid === tmUid)?.email ||
+              (lang === 'en' ? 'Supervisor' : 'Superviseur'),
             totalCount: 0,
             prospectionCount: 0,
             negociationCount: 0,
@@ -2129,7 +2139,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
       unassignedCount: unassigned,
       activeMemberSummary: active
     }
-  }, [items, members, managerUid, todayStr, selectedMemberId, isOrgView, periodBounds])
+  }, [items, members, managerUid, managers, lang, todayStr, selectedMemberId, isOrgView, periodBounds])
 
   // Fiches filtrées selon le TM (isOrgView) ou le commercial (TM view) sélectionné
   const displayedItems = useMemo(() => {
@@ -2171,8 +2181,12 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
   const grouped: Record<string, PipelineItem[]> = useMemo(() => {
     const lostItems = displayedItems.filter((i) => normalize(i.status) === 'perdue')
     const base: Record<string, PipelineItem[]> = {
-      prospection: displayedItems.filter((i) => normalize(i.status) === 'prospection'),
-      negociation: displayedItems.filter((i) => normalize(i.status) === 'negociation'),
+      prospection: displayedItems
+        .filter((i) => normalize(i.status) === 'prospection')
+        .sort((a, b) => getDealSeverityScore(b, new Date(), countryCode) - getDealSeverityScore(a, new Date(), countryCode)),
+      negociation: displayedItems
+        .filter((i) => normalize(i.status) === 'negociation')
+        .sort((a, b) => getDealSeverityScore(b, new Date(), countryCode) - getDealSeverityScore(a, new Date(), countryCode)),
       conclue: displayedItems.filter((i) => normalize(i.status) === 'conclue')
     }
     // Colonne Perdue : n'apparaît que si au moins un prospect est perdu
@@ -2180,7 +2194,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
       base.perdue = lostItems
     }
     return base
-  }, [displayedItems])
+  }, [displayedItems, countryCode])
 
   const activeTarget = useMemo(() => {
     if (!activeMemberSummary) return null
@@ -2218,6 +2232,8 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
           members={members}
           managerUid={managerUid}
           isOrgView={isOrgView}
+          countryCode={countryCode}
+          currency={currency}
         />
       )}
 
@@ -2358,7 +2374,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
               {!isOrgView && (
                 <span
                   style={{
-                    fontSize: 10.5,
+                    fontSize: 13,
                     padding: '1px 6px',
                     borderRadius: 10,
                     background:
@@ -2402,7 +2418,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                 <span>{t('pipeline.unassigned')}</span>
                 <span
                   style={{
-                    fontSize: 10.5,
+                    fontSize: 13,
                     padding: '1px 6px',
                     borderRadius: 10,
                     background:
@@ -2501,7 +2517,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                 </div>
                 <div
                   style={{
-                    fontSize: 11,
+                    fontSize: 13,
                     color: 'var(--muted-foreground, #94a3b8)',
                     marginTop: 2
                   }}
@@ -2642,7 +2658,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                 {t('pipeline.pipelineValueLabel')}
               </div>
               <div
-                title={`${formatFullAmount(activeMemberSummary.activePipelineAmount, lang)} ${currency || 'XAF'}`}
+                title={`${formatFullAmount(activeMemberSummary.activePipelineAmount, lang)} ${currency || ''}`}
                 style={{ fontSize: 18, fontWeight: 800, color: 'var(--foreground, #f1f5f9)' }}
               >
                 {formatCompactAmount(
@@ -2656,7 +2672,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                     color: 'var(--muted-foreground, #64748b)'
                   }}
                 >
-                  {currency || 'XAF'}
+                  {currency || ''}
                 </span>
               </div>
               <div
@@ -2890,12 +2906,12 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                         <span style={{ color: 'var(--muted-foreground, #64748b)', fontWeight: 600 }}>{t('pipeline.dealValue')}</span>
                         <span
                           style={{ fontWeight: 700, color: 'var(--foreground, #f1f5f9)' }}
-                          title={`${formatFullAmount(activeMemberSummary.concludedAmount, lang)} / ${activeTarget.targetValue != null ? formatFullAmount(activeTarget.targetValue, lang) : ''} ${currency || 'XAF'}`}
+                          title={`${formatFullAmount(activeMemberSummary.concludedAmount, lang)} / ${activeTarget.targetValue != null ? formatFullAmount(activeTarget.targetValue, lang) : ''} ${currency || ''}`}
                         >
                           {formatCompactAmount(activeMemberSummary.concludedAmount, lang)}
                           {activeTarget.targetValue != null
-                            ? ` / ${formatCompactAmount(activeTarget.targetValue, lang)} ${currency || 'XAF'}`
-                            : ` ${currency || 'XAF'}`}
+                            ? ` / ${formatCompactAmount(activeTarget.targetValue, lang)} ${currency || ''}`
+                            : ` ${currency || ''}`}
                           {pctValue != null && (
                             <strong style={{ marginLeft: 4, color: getScoreColor(pctValue) }}>
                               ({pctValue}%)
@@ -3008,7 +3024,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
         </button>
         {showTargets && <TargetsButton members={members} />}
         <ExportButton members={members} managers={managers} isOrgView={isOrgView} observedSegment={observedSegment} />
-        {enableArchive && <ArchivesDrawer />}
+        {enableArchive && <ArchivesDrawer currency={currency} countryCode={countryCode} />}
       </div>
 
       <FieldVisitsDrawer
@@ -3017,10 +3033,11 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
         items={items as any}
         members={members}
         isOrgView={isOrgView}
-        currency={currency}
+        countryCode={countryCode}
       />
 
       <div
+        className="pipeline-kanban-scroll-grid"
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
@@ -3029,11 +3046,14 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
       >
         {Object.entries(grouped).map(([status, groupItems]) => {
           return (
-            <div key={status} style={{ display: 'flex', flexDirection: 'column' }}>
+            <div
+              key={status}
+              className="pipeline-kanban-column"
+              style={{ display: 'flex', flexDirection: 'column' }}
+            >
               <div
+                className="pipeline-kanban-column-header"
                 style={{
-                  position: 'sticky',
-                  top: 64,
                   zIndex: 10,
                   backgroundColor: 'var(--card, #121826)',
                   paddingTop: 6,
@@ -3077,7 +3097,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                 </div>
               </div>
 
-              {/* Conteneur vertical unifié avec le scroll de la page */}
+              {/* Corps de colonne indépendant, avec son propre scroll vertical */}
               <div
                 style={{
                   display: 'flex',
@@ -3172,7 +3192,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                                   border: '1px solid rgba(16, 185, 129, 0.3)',
                                   borderRadius: 4,
                                   padding: '1px 6px',
-                                  fontSize: 10.5,
+                                  fontSize: 13,
                                   textDecoration: 'none'
                                 }}
                               >
@@ -3180,117 +3200,21 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                                 <span>{lang === 'en' ? 'GPS Checked' : 'Visité (GPS)'}</span>
                               </a>
                             )}
-                            {item.amount != null && item.amount > 0 && (
-                              <span
-                                title={formatCurrencyAmount(item.amount, lang, (item as any).currency || currency)}
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: 4,
-                                  fontWeight: 700,
-                                  color: 'var(--pipeline-opportunity-color, #047857)',
-                                  background: 'var(--pipeline-fresh-bg, #ecfdf5)',
-                                  border:
-                                    '1px solid var(--pipeline-fresh-border, rgba(5, 150, 105, 0.25))',
-                                  borderRadius: 4,
-                                  padding: '1px 6px',
-                                  fontSize: 11
-                                }}
-                              >
-                                <Banknote size={11} />
-                                {formatCurrencyAmount(item.amount, lang, (item as any).currency || currency)}
-                              </span>
-                            )}
-                            {item.nextFollowUp &&
-                              item.status !== 'conclue' &&
-                              item.status !== 'conclusion' && (
-                                <span
-                                  title={item.nextFollowUp}
-                                  style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: 4,
-                                    fontWeight: 600,
-                                    color:
-                                      item.nextFollowUp < new Date().toISOString().slice(0, 10)
-                                        ? '#ef4444'
-                                        : '#60a5fa',
-                                    background:
-                                      item.nextFollowUp < new Date().toISOString().slice(0, 10)
-                                        ? 'rgba(239,68,68,0.08)'
-                                        : 'rgba(96,165,250,0.08)',
-                                    border:
-                                      item.nextFollowUp < new Date().toISOString().slice(0, 10)
-                                        ? '1px solid rgba(239,68,68,0.25)'
-                                        : '1px solid rgba(96,165,250,0.2)',
-                                    borderRadius: 4,
-                                    padding: '1px 6px',
-                                    fontSize: 11
-                                  }}
-                                >
-                                  <Calendar size={10} />
-                                  {formatShortDate(item.nextFollowUp, lang)}
-                                </span>
-                              )}
-                            {(() => {
-                              const aging = getPipelineAging(
-                                item.createdAt || (item as any).enteredAt,
-                                item.status,
-                                (item as any).assignedAt,
-                                (item as any).updatedAt,
-                                lang
-                              )
-                              return (
-                                <span
-                                  title={`${lang === 'en' ? 'Entered on' : 'Entré le'} ${aging.enteredDateFormatted} (${aging.relativeTimeFormatted})`}
-                                  style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: 4,
-                                    fontWeight: 700,
-                                    color: aging.color,
-                                    background: aging.bgColor,
-                                    border: `1px solid ${aging.borderColor}`,
-                                    borderRadius: 4,
-                                    padding: '1px 6px',
-                                    fontSize: 10.5
-                                  }}
-                                >
-                                  <Clock size={10} />
-                                  {aging.badgeText}
-                                </span>
-                              )
-                            })()}
+                            <PipelineCardBadges
+                              item={{
+                                ...item,
+                                pendingMigration:
+                                  (item as any).pendingMigration === true || isPendingMigrationDeal(item)
+                              }}
+                              lang={lang}
+                              currency={(item as any).currency || currency}
+                              countryCode={countryCode}
+                            />
                             <DeadlineBadge
                               deadline={item.assignmentDeadline}
                               status={item.status}
                               firstActionAt={item.firstActionAt}
                             />
-                            {/* Badge Migration J+3 : deals conclus en M-1 en attente d'archivage clients */}
-                            {((item as any).pendingMigration === true || isPendingMigrationDeal(item)) && (
-                              <span
-                                title={
-                                  lang === 'en'
-                                    ? 'This deal was closed last month and will be automatically archived to the clients database on the 3rd of this month at 23:59.'
-                                    : 'Cette affaire a \u00e9t\u00e9 conclue le mois dernier et sera automatiquement archiv\u00e9e dans la base clients le 3 de ce mois \u00e0 23h59.'
-                                }
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: 4,
-                                  fontWeight: 700,
-                                  color: '#d97706',
-                                  background: 'rgba(217, 119, 6, 0.10)',
-                                  border: '1px solid rgba(217, 119, 6, 0.30)',
-                                  borderRadius: 4,
-                                  padding: '1px 6px',
-                                  fontSize: 10.5
-                                }}
-                              >
-                                <Clock size={10} />
-                                {lang === 'en' ? 'Pending migration J+3' : 'Migration J+3'}
-                              </span>
-                            )}
                             {(() => {
                               const filtered = (item.previousAssignees || []).filter(
                                 (pa) =>
@@ -3309,7 +3233,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                                     border: '1px solid rgba(239,68,68,0.2)',
                                     borderRadius: 4,
                                     padding: '1px 6px',
-                                    fontSize: 10.5
+                                    fontSize: 13
                                   }}
                                 >
                                   <AlertTriangle size={10} />
@@ -3321,7 +3245,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                           {(item.notes ?? item.note) && (
                             <div
                               style={{
-                                fontSize: 11,
+                                fontSize: 13,
                                 color: '#fbbf24',
                                 display: 'flex',
                                 alignItems: 'center',
@@ -3344,7 +3268,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                             return (
                               <div
                                 style={{
-                                  fontSize: 11,
+                                  fontSize: 13,
                                   color: 'rgba(99,102,241,0.85)',
                                   marginTop: 3,
                                   display: 'flex',
@@ -3367,7 +3291,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                           item.assignedTo && item.assignedTo !== managerUid && (
                             <div
                               style={{
-                                fontSize: 11,
+                                fontSize: 13,
                                 color: 'rgba(99,102,241,0.7)',
                                 marginTop: 3,
                                 display: 'flex',

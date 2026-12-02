@@ -26,6 +26,41 @@ export function getOrgTimezone(countryCode?: string | null): string {
 }
 
 /**
+ * Retourne la date civile YYYY-MM-DD dans le fuseau horaire de l'organisation.
+ */
+export function getOrgDateKey(countryCode?: string | null, date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: getOrgTimezone(countryCode),
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(date)
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]))
+  return `${values.year}-${values.month}-${values.day}`
+}
+
+/**
+ * Différence en jours civils dans le fuseau de l'organisation.
+ * Retourne null si l'une des dates est invalide.
+ */
+export function getOrgCalendarDayDifference(
+  later: Date,
+  earlier: Date,
+  countryCode?: string | null
+): number | null {
+  if (Number.isNaN(later.getTime()) || Number.isNaN(earlier.getTime())) return null
+  const toUtcDay = (value: string) => {
+    const [year, month, day] = value.split('-').map(Number)
+    return Date.UTC(year!, month! - 1, day!)
+  }
+  return Math.floor(
+    (toUtcDay(getOrgDateKey(countryCode, later)) -
+      toUtcDay(getOrgDateKey(countryCode, earlier))) /
+      86_400_000
+  )
+}
+
+/**
  * Retourne la période YYYY-MM active selon le fuseau horaire de l'organisation.
  * Empêche le décalage UTC au changement de mois.
  */

@@ -25,6 +25,9 @@ import { Button } from '@/components/ui/Button'
 import { useTranslation } from '@/providers/I18nProvider'
 import { formatCompactAmount, formatFullAmount } from '@/lib/formatters'
 import { safeParseDate, parseDueDate } from '@/lib/pipeline-metrics'
+import { getPipelineAging } from '@/lib/pipelineAging'
+import { getOrgDateKey } from '@/lib/monthly-cycle'
+import { useProspectingCountryDetails } from '@/hooks/useProspectingCountry'
 import { getWhatsAppUrl } from '@/utils/whatsapp'
 import type { OrgPipelineItem, OrgManagerStats } from '@/features/pipeline/hooks/useOrgPipeline'
 
@@ -32,7 +35,8 @@ interface OverdueFollowUpsDrawerProps {
   open: boolean
   onClose: () => void
   items: OrgPipelineItem[]
-  currency?: string
+  currency?: string | null
+  countryCode?: string | null
   context?: 'org' | 'team'
   managers?: OrgManagerStats[]
   managerName?: string | null
@@ -64,21 +68,25 @@ interface OverdueLead {
 }
 
 function calculateDaysDiff(dateStr: string, todayStr: string): number {
-  const d1 = new Date(dateStr + 'T00:00:00')
-  const d2 = new Date(todayStr + 'T00:00:00')
-  const diffTime = d2.getTime() - d1.getTime()
-  return Math.round(diffTime / (1000 * 60 * 60 * 24))
+  const [year, month, day] = dateStr.split('-').map(Number)
+  const [todayYear, todayMonth, todayDay] = todayStr.split('-').map(Number)
+  return Math.round(
+    (Date.UTC(todayYear!, todayMonth! - 1, todayDay!) - Date.UTC(year!, month! - 1, day!)) /
+      86_400_000
+  )
 }
 
 function formatFollowUpDate(dateStr: string, lang: 'fr' | 'en'): string {
   try {
-    const d = new Date(dateStr + 'T00:00:00')
+    const [year, month, day] = dateStr.split('-').map(Number)
+    const d = new Date(Date.UTC(year!, month! - 1, day!))
     const locale = lang === 'en' ? 'en-US' : 'fr-FR'
     return new Intl.DateTimeFormat(locale, {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
-      year: 'numeric'
+      year: 'numeric',
+      timeZone: 'UTC'
     }).format(d)
   } catch {
     return dateStr
@@ -114,13 +122,16 @@ export function OverdueFollowUpsDrawer({
   open,
   onClose,
   items,
-  currency = 'FCFA',
+  currency: orgCurrency,
+  countryCode,
   context = 'org',
   managers,
   managerName
 }: OverdueFollowUpsDrawerProps) {
   const { t, lang } = useTranslation()
-  const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), [])
+  const { currency: countryCurrency } = useProspectingCountryDetails()
+  const currency = orgCurrency || countryCurrency
+  const todayStr = getOrgDateKey(countryCode)
   const [search, setSearch] = useState('')
   const [selectedCommercial, setSelectedCommercial] = useState<string>('all')
   const [selectedManager, setSelectedManager] = useState<string>('all')
@@ -149,21 +160,18 @@ export function OverdueFollowUpsDrawer({
         continue
       }
 
-      // Détection de stagnation (> 14j en prospection, > 30j en négociation)
       const refDateRaw = (item as Record<string, unknown>).assignedAt || item.createdAt
       const refDate = safeParseDate(refDateRaw)
-      let isStagnant = false
-      let stagnantDays = 0
-      if (refDate) {
-        const diffDays = Math.round((Date.now() - refDate.getTime()) / (1000 * 3600 * 24))
-        if (['prospection', 'prospect', 'to_contact', 'contact', 'nouveau', 'lead'].includes(st) && diffDays > 14) {
-          isStagnant = true
-          stagnantDays = diffDays
-        } else if (['negociation', 'negotiation', 'in_progress', 'en_cours'].includes(st) && diffDays > 30) {
-          isStagnant = true
-          stagnantDays = diffDays
-        }
-      }
+      const aging = getPipelineAging(
+        item.createdAt,
+        st,
+        refDate ?? undefined,
+        item.updatedAt,
+        lang,
+        countryCode
+      )
+      const isStagnant = aging.level === 'warning' || aging.level === 'alert'
+      const stagnantDays = isStagnant ? aging.daysInPipeline : 0
 
       const dueDate = parseDueDate(item as Record<string, unknown>)
       let effectiveDueDate = dueDate
@@ -176,7 +184,7 @@ export function OverdueFollowUpsDrawer({
         isOverdue = dueDate < todayStr
         isToday = dueDate === todayStr
       } else if (isStagnant && refDate) {
-        effectiveDueDate = refDate.toISOString().slice(0, 10)
+        effectiveDueDate = getOrgDateKey(countryCode, refDate)
         days = stagnantDays
       }
 
@@ -253,7 +261,7 @@ export function OverdueFollowUpsDrawer({
     // Trier par date d'échéance : les plus anciennes en premier (urgence maximale)
     list.sort((a, b) => a.dueDate.localeCompare(b.dueDate))
     return list
-  }, [items, todayStr, currency, lang])
+  }, [items, todayStr, currency, lang, countryCode])
 
   // Filtrage selon l'onglet (overdue, today, stagnant, all)
   const tabFilteredLeads = useMemo(() => {
@@ -279,7 +287,7 @@ export function OverdueFollowUpsDrawer({
       // ET que celui-ci n'est PAS le Superviseur lui-même (qui en est le manager responsable)
       if (lead.assignedTo && lead.assignedTo !== lead.managerUid) {
         const key = lead.assignedTo
-        const label = lead.memberName || `${t('pipeline.salesperson')} (${lead.assignedTo.slice(0, 6)})`
+        const label = lead.memberName || t('pipeline.salesperson')
         const prev = map.get(key)
         if (prev) {
           prev.count++
@@ -295,7 +303,7 @@ export function OverdueFollowUpsDrawer({
       commercials: Array.from(map.entries()).map(([id, val]) => ({ id, ...val })),
       unassignedCount
     }
-  }, [allAlertLeads])
+  }, [allAlertLeads, t])
 
   // Liste des Superviseurs uniques (vue organisation)
   const availableManagers = useMemo(() => {
@@ -305,7 +313,7 @@ export function OverdueFollowUpsDrawer({
     for (const lead of allAlertLeads) {
       if (lead.managerUid) {
         const key = lead.managerUid
-        const label = lead.managerName || `${t('sidebar.teamManagerRole') || 'Superviseur'} (${lead.managerUid.slice(0, 6)})`
+        const label = lead.managerName || t('sidebar.teamManagerRole') || 'Superviseur'
         const prev = map.get(key)
         if (prev) {
           prev.count++
@@ -316,7 +324,7 @@ export function OverdueFollowUpsDrawer({
     }
 
     return Array.from(map.entries()).map(([id, val]) => ({ id, ...val }))
-  }, [allAlertLeads, context])
+  }, [allAlertLeads, context, t])
 
   // Application des filtres de recherche, commercial et manager
   const filteredLeads = useMemo(() => {

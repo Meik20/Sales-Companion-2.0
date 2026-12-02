@@ -31,7 +31,6 @@ import {
   LayoutGrid,
   List,
   TrendingUp,
-  Banknote,
   Check,
   Clock,
   CheckCircle2,
@@ -39,12 +38,12 @@ import {
   Navigation
 } from 'lucide-react'
 import { getPipelineAging } from '@/lib/pipelineAging'
-import { formatCompactAmount, formatFullAmount, formatCurrencyAmount, formatShortDate } from '@/lib/formatters'
+import { getOrgDateKey, isPendingMigrationDeal } from '@/lib/monthly-cycle'
+import { PipelineCardBadges } from './PipelineCardBadges'
 import { useProspectingCountryDetails } from '@/hooks/useProspectingCountry'
 
 import { UserPipelineKanban } from './UserPipelineKanban'
 import { DeadlineBadge } from '@/components/ui/DeadlineBadge'
-import { isPendingMigrationDeal } from '@/lib/monthly-cycle'
 
 type PipelineItem = {
   id: string
@@ -101,6 +100,8 @@ type Props = {
   items: PipelineItem[]
   onStatusChange?: (id: string, status: 'prospection' | 'negociation' | 'conclue' | 'perdue') => void
   activeStage?: 'prospection' | 'negociation' | 'conclue' | 'perdue' | null
+  currency?: string | null
+  countryCode?: string | null
 }
 
 const statusVariant: Record<string, 'info' | 'warning' | 'success' | 'danger'> = {
@@ -121,16 +122,21 @@ function ProspectModal({
   onClose,
   onStatusChange,
   statusLabel,
-  onItemUpdate
+  onItemUpdate,
+  currency: orgCurrency,
+  countryCode
 }: {
   item: PipelineItem
   onClose: () => void
   onStatusChange?: (id: string, status: 'prospection' | 'negociation' | 'conclue' | 'perdue') => void
   statusLabel: Record<string, string>
   onItemUpdate?: (updated: PipelineItem) => void
+  currency?: string | null
+  countryCode?: string | null
 }) {
   const { t, lang } = useTranslation()
-  const { currency } = useProspectingCountryDetails()
+  const { currency: fallbackCurrency } = useProspectingCountryDetails()
+  const currency = orgCurrency || fallbackCurrency
   const updateMutation = useUpdatePipelineItem()
   const { pushToast } = useToast()
 
@@ -202,7 +208,7 @@ function ProspectModal({
 
   const isOverdue = Boolean(
     (item.nextFollowUp || item.nextDate) &&
-    (item.nextFollowUp || item.nextDate)! < new Date().toISOString().slice(0, 10) &&
+    (item.nextFollowUp || item.nextDate)! < getOrgDateKey(countryCode) &&
     item.status !== 'conclue' &&
     item.status !== 'conclusion'
   )
@@ -213,7 +219,8 @@ function ProspectModal({
     item.status,
     item.assignedAt,
     item.updatedAt,
-    lang
+    lang,
+    countryCode
   )
 
   return (
@@ -300,7 +307,7 @@ function ProspectModal({
                     gap: 5,
                     padding: '2px 8px',
                     borderRadius: 20,
-                    fontSize: 11,
+                    fontSize: 13,
                     fontWeight: 700,
                     background: aging.bgColor,
                     color: aging.color,
@@ -319,7 +326,7 @@ function ProspectModal({
                       gap: 4,
                       padding: '2px 8px',
                       borderRadius: 20,
-                      fontSize: 11,
+                      fontSize: 13,
                       fontWeight: 700,
                       background: 'rgba(239, 68, 68, 0.12)',
                       color: '#ef4444',
@@ -849,9 +856,17 @@ function InfoRow({
 }
 
 // ── Main List Component ────────────────────────────────────────────────
-export function UserPipelineList({ items, onStatusChange, activeStage }: Props) {
+export function UserPipelineList({
+  items,
+  onStatusChange,
+  activeStage,
+  currency: orgCurrency,
+  countryCode: orgCountryCode
+}: Props) {
   const { t, lang } = useTranslation()
-  const { currency } = useProspectingCountryDetails()
+  const { currency: fallbackCurrency, code: prospectingCountryCode } = useProspectingCountryDetails()
+  const currency = orgCurrency || fallbackCurrency
+  const countryCode = orgCountryCode || prospectingCountryCode
   const deleteMutation = useDeletePipelineItem()
 
   const statusLabel: Record<string, string> = {
@@ -909,6 +924,8 @@ export function UserPipelineList({ items, onStatusChange, activeStage }: Props) 
           onStatusChange={onStatusChange}
           statusLabel={statusLabel}
           onItemUpdate={(updated) => setSelectedItem(updated)}
+          currency={currency}
+          countryCode={countryCode}
         />
       )}
 
@@ -942,6 +959,8 @@ export function UserPipelineList({ items, onStatusChange, activeStage }: Props) 
           onStatusChange={onStatusChange!}
           onItemClick={setSelectedItem}
           activeStage={activeStage}
+          currency={currency}
+          countryCode={countryCode}
         />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -1039,66 +1058,23 @@ export function UserPipelineList({ items, onStatusChange, activeStage }: Props) 
 
                   {/* Chip row */}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    {(() => {
-                      const aging = getPipelineAging(
-                        item.createdAt || item.enteredAt,
-                        item.status,
-                        item.assignedAt,
-                        item.updatedAt,
-                        lang
-                      )
-                      return (
-                        <span
-                          title={`${lang === 'en' ? 'Entered on' : 'Entré le'} ${aging.enteredDateFormatted} (${aging.relativeTimeFormatted})`}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 4,
-                            fontSize: 11,
-                            fontWeight: 700,
-                            color: aging.color,
-                            background: aging.bgColor,
-                            border: `1px solid ${aging.borderColor}`,
-                            borderRadius: 6,
-                            padding: '2px 8px'
-                          }}
-                        >
-                          <Clock size={10} />
-                          {aging.badgeText}
-                        </span>
-                      )
-                    })()}
-                    {((item as any).pendingMigration === true || isPendingMigrationDeal(item)) && (
-                      <span
-                        title={
-                          lang === 'en'
-                            ? 'This deal was closed last month and will be automatically archived to the clients database on the 3rd of this month at 23:59.'
-                            : 'Cette affaire a été conclue le mois dernier et sera automatiquement archivée dans la base clients le 3 de ce mois à 23h59.'
-                        }
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 4,
-                          fontSize: 11,
-                          fontWeight: 700,
-                          color: '#d97706',
-                          background: 'rgba(217, 119, 6, 0.10)',
-                          border: '1px solid rgba(217, 119, 6, 0.30)',
-                          borderRadius: 6,
-                          padding: '2px 8px'
-                        }}
-                      >
-                        <Clock size={10} />
-                        {lang === 'en' ? 'Pending migration J+3' : 'Migration J+3'}
-                      </span>
-                    )}
+                    <PipelineCardBadges
+                      item={{
+                        ...item,
+                        pendingMigration:
+                          (item as any).pendingMigration === true || isPendingMigrationDeal(item)
+                      }}
+                      lang={lang}
+                      currency={(item as any).currency || currency}
+                      countryCode={countryCode}
+                    />
                     {item.companySector && (
                       <span
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: 4,
-                          fontSize: 11,
+                          fontSize: 13,
                           fontWeight: 600,
                           color: 'var(--muted-foreground, #94a3b8)',
                           background: 'var(--card, #131c2e)',
@@ -1117,7 +1093,7 @@ export function UserPipelineList({ items, onStatusChange, activeStage }: Props) 
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: 4,
-                          fontSize: 11,
+                          fontSize: 13,
                           fontWeight: 600,
                           color: 'var(--muted-foreground, #94a3b8)',
                           background: 'var(--card, #131c2e)',
@@ -1130,64 +1106,13 @@ export function UserPipelineList({ items, onStatusChange, activeStage }: Props) 
                         {[item.companyQuarter || item.quarter, item.companyCity].filter(Boolean).join(', ') || item.companyCity}
                       </span>
                     )}
-                    {item.amount != null && item.amount > 0 && (
-                      <span
-                        title={formatCurrencyAmount(item.amount, lang, (item as any).currency || currency)}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 4,
-                          fontSize: 11,
-                          fontWeight: 700,
-                          color: 'var(--pipeline-opportunity-color, #047857)',
-                          background: 'var(--pipeline-fresh-bg, #ecfdf5)',
-                          border: '1px solid var(--pipeline-fresh-border, rgba(5, 150, 105, 0.25))',
-                          borderRadius: 6,
-                          padding: '2px 8px'
-                        }}
-                      >
-                        <Banknote size={10} />
-                        {formatCurrencyAmount(item.amount, lang, (item as any).currency || currency)}
-                      </span>
-                    )}
-                    {item.nextFollowUp &&
-                      item.status !== 'conclue' &&
-                      item.status !== 'conclusion' && (
-                        <span
-                          title={item.nextFollowUp}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 4,
-                            fontSize: 11,
-                            fontWeight: 600,
-                            color:
-                              item.nextFollowUp < new Date().toISOString().slice(0, 10)
-                                ? '#ef4444'
-                                : '#60a5fa',
-                            background:
-                              item.nextFollowUp < new Date().toISOString().slice(0, 10)
-                                ? 'rgba(239,68,68,0.08)'
-                                : 'rgba(96,165,250,0.08)',
-                            border:
-                              item.nextFollowUp < new Date().toISOString().slice(0, 10)
-                                ? '1px solid rgba(239,68,68,0.25)'
-                                : '1px solid rgba(96,165,250,0.2)',
-                            borderRadius: 6,
-                            padding: '2px 8px'
-                          }}
-                        >
-                          <Calendar size={10} />
-                          {formatShortDate(item.nextFollowUp, lang)}
-                        </span>
-                      )}
                     {item.companyPhone && (
                       <span
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: 4,
-                          fontSize: 11,
+                          fontSize: 13,
                           fontWeight: 600,
                           color: '#2563eb',
                           background: 'rgba(37,99,235,0.08)',
@@ -1206,7 +1131,7 @@ export function UserPipelineList({ items, onStatusChange, activeStage }: Props) 
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: 4,
-                          fontSize: 11,
+                          fontSize: 13,
                           fontWeight: 600,
                           color: '#fbbf24',
                           background: 'rgba(251,191,36,0.08)',
@@ -1225,7 +1150,7 @@ export function UserPipelineList({ items, onStatusChange, activeStage }: Props) 
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: 4,
-                          fontSize: 11,
+                          fontSize: 13,
                           fontWeight: 700,
                           color: '#ef4444',
                           background: 'rgba(239,68,68,0.12)',
@@ -1244,7 +1169,7 @@ export function UserPipelineList({ items, onStatusChange, activeStage }: Props) 
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: 4,
-                          fontSize: 11,
+                          fontSize: 13,
                           fontWeight: 600,
                           color: 'rgba(139,92,246,0.9)',
                           background: 'rgba(139,92,246,0.08)',

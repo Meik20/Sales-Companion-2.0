@@ -326,7 +326,7 @@ export default function DashboardPage() {
   const { user } = useCurrentUser()
   const router = useRouter()
   const { t, lang } = useTranslation()
-  const { currency } = useProspectingCountryDetails()
+  const { currency: countryCurrency } = useProspectingCountryDetails()
   const { exportPerformance, loading: isExporting } = useExportTeamPerformance()
   const isSeniorManager = user?.role === 'manager' && user?.orgRole === 'senior_manager'
   const isExecutive = user?.role === 'manager' && user?.orgRole === 'executive'
@@ -376,6 +376,7 @@ export default function DashboardPage() {
     segment: activeSegment
   })
   const data = orgReportQuery.data
+  const currency = data?.currency || countryCurrency
 
   const activePeriodKey =
     selectedPeriod || data?.monthlyCycle?.currentPeriod?.key || getOrgMonthPeriod(user?.country)
@@ -388,7 +389,7 @@ export default function DashboardPage() {
       seniorManagerName: user?.name,
       companyName: user?.companyName,
       periodLabel: getMonthPeriodLabel(data.monthlyCycle?.currentPeriod, lang),
-      currency: currency || 'XAF',
+      currency: currency || '',
       lang
     })
   }
@@ -863,10 +864,10 @@ export default function DashboardPage() {
                 </div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
                   <span style={{ fontSize: 24, fontWeight: 800, color: '#3b82f6', fontFamily: "'Syne', -apple-system, sans-serif" }}>
-                    {formatCompactAmount(realVal, lang)} {currency || 'XAF'}
+                    {formatCompactAmount(realVal, lang)} {currency || ''}
                   </span>
                   <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--muted-foreground, #64748b)' }}>
-                    / {targetVal != null ? `${formatCompactAmount(targetVal, lang)} ${currency || 'XAF'}` : 'N/D'}
+                    / {targetVal != null ? `${formatCompactAmount(targetVal, lang)} ${currency || ''}` : 'N/D'}
                   </span>
                 </div>
                 {/* Progress bar */}

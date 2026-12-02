@@ -411,8 +411,8 @@ export function PipelineActivityTimeline({
                 <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                   <span style={{ fontSize: 11.5, fontWeight: 800, color: '#10b981' }}>
                     {currentAmount != null && currentAmount > 0
-                      ? `${formatCompactAmount(currentAmount, lang)} ${currency || 'XAF'}`
-                      : `0 ${currency || 'XAF'}`}
+                      ? `${formatCompactAmount(currentAmount, lang)} ${currency || ''}`
+                      : `0 ${currency || ''}`}
                   </span>
                   {!readOnly && onUpdateAmount && (
                     <button

@@ -43,6 +43,7 @@ export interface OrgReportTargets {
 
 export interface OrgReportResult {
   orgCode: string
+  currency?: string | null
   managers: OrgReportManager[]
   globalCounts: {
     prospection: number

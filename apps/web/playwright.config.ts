@@ -102,17 +102,21 @@ export default defineConfig({
       NODE_ENV: process.env.CI ? 'production' : 'development',
       NEXT_TELEMETRY_DISABLED: '1',
       // Variables Firebase fictives pour le build CI (aucun appel réel n'est effectué)
-      NEXT_PUBLIC_FIREBASE_API_KEY: process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? 'ci-fake-key',
-      NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:
-        process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ?? 'sales-companion-ci.firebaseapp.com',
-      NEXT_PUBLIC_FIREBASE_PROJECT_ID:
-        process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? 'sales-companion-ci',
-      NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET:
-        process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ?? 'sales-companion-ci.appspot.com',
-      NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID:
-        process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID ?? '000000000000',
-      NEXT_PUBLIC_FIREBASE_APP_ID:
-        process.env.NEXT_PUBLIC_FIREBASE_APP_ID ?? '1:000000000000:web:000000000000'
+      ...(process.env.CI
+        ? {
+            NEXT_PUBLIC_FIREBASE_API_KEY: process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? 'ci-fake-key',
+            NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:
+              process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ?? 'sales-companion-ci.firebaseapp.com',
+            NEXT_PUBLIC_FIREBASE_PROJECT_ID:
+              process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? 'sales-companion-ci',
+            NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET:
+              process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ?? 'sales-companion-ci.appspot.com',
+            NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID:
+              process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID ?? '000000000000',
+            NEXT_PUBLIC_FIREBASE_APP_ID:
+              process.env.NEXT_PUBLIC_FIREBASE_APP_ID ?? '1:000000000000:web:000000000000'
+          }
+        : {})
     }
   }
 })

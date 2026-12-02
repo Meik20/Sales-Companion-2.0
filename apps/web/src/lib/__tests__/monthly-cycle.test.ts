@@ -8,6 +8,8 @@ import {
   isTargetPeriodExpired,
   getOrgTimezone,
   getOrgMonthPeriod,
+  getOrgDateKey,
+  getOrgCalendarDayDifference,
   getAvailableMonthPeriods,
   formatShortMonthPeriod
 } from '../monthly-cycle'
@@ -15,6 +17,16 @@ import { archivePipelineDealAtomically } from '../clients-sync'
 import { runMonthlyPipelineCycleAutoArchive } from '../../server/services/monthly-cycle-archive.service'
 
 describe('monthly-cycle utility', () => {
+  it('resolves civil dates and day boundaries in each organization timezone', () => {
+    const justBeforeUtcMonthEnd = new Date('2026-11-30T23:30:00Z')
+    const justAfterUtcMonthEnd = new Date('2026-12-01T00:30:00Z')
+
+    expect(getOrgDateKey('CM', justBeforeUtcMonthEnd)).toBe('2026-12-01')
+    expect(getOrgDateKey('SN', justBeforeUtcMonthEnd)).toBe('2026-11-30')
+    expect(getOrgCalendarDayDifference(justAfterUtcMonthEnd, justBeforeUtcMonthEnd, 'CM')).toBe(0)
+    expect(getOrgCalendarDayDifference(justAfterUtcMonthEnd, justBeforeUtcMonthEnd, 'SN')).toBe(1)
+  })
+
   it('correctly calculates month period info and J+3 cutoff date', () => {
     const info = getMonthPeriodInfo(2026, 10, new Date('2026-10-15T12:00:00Z'))
     expect(info.key).toBe('2026-10')

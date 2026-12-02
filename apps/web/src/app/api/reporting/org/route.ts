@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentCycleContext, getMonthPeriodInfo, getOrgMonthPeriod } from '@/lib/monthly-cycle'
 import { normalizePipelineStatus as normalizeStatus, calculateAttainmentRate } from '@/lib/pipeline-metrics'
 import { resolveCallerSegmentAccess, matchesOrgSegment } from '@/lib/org-scope'
+import { COUNTRY_CURRENCIES, type CountryCode } from '@sales-companion/shared'
 
 export const dynamic = 'force-dynamic'
 
@@ -42,14 +43,13 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Aucun code organisation trouvé' }, { status: 404 })
     }
 
-    // Résolution du pays de l'organisation pour le calcul correct du mois (fuseau horaire local)
-    let orgCountry: string | null = callerData.country || null
-    if (!orgCountry) {
-      try {
-        const orgDoc = await adminDb.collection('organisations').doc(orgCode).get()
-        orgCountry = (orgDoc.data()?.country as string) || null
-      } catch { /* ignore */ }
-    }
+    const orgDoc = await adminDb.collection('organisations').doc(orgCode).get()
+    const orgData = orgDoc.data()
+    const orgCountry = (orgData?.country as string) || (callerData.country as string) || null
+    const orgCurrency =
+      (orgData?.currency as string) ||
+      (orgCountry ? COUNTRY_CURRENCIES[orgCountry as CountryCode] : undefined) ||
+      null
 
     const { searchParams } = new URL(request.url)
     const reqPeriod = searchParams.get('period')
@@ -205,6 +205,7 @@ export async function GET(request: NextRequest) {
     if (managerUids.length === 0) {
       return NextResponse.json({
         orgCode,
+        currency: orgCurrency,
         managers: [],
         globalCounts: { prospection: 0, negociation: 0, conclue: 0, total: 0 },
         topPerformers: [],
@@ -551,6 +552,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       orgCode,
+      currency: orgCurrency,
       managers: topPerformers,
       globalCounts,
       conversionRate,

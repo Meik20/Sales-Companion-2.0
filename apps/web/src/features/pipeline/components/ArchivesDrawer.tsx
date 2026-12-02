@@ -7,6 +7,7 @@ import { useTranslation } from '@/providers/I18nProvider'
 import { Button } from '@/components/ui/Button'
 import { formatCompactAmount, formatFullAmount } from '@/lib/formatters'
 import { useProspectingCountryDetails } from '@/hooks/useProspectingCountry'
+import { getOrgDateKey, getOrgTimezone } from '@/lib/monthly-cycle'
 
 type ArchivedItem = {
   id: string
@@ -38,11 +39,16 @@ function parseTimestampMs(value: any): number | null {
   return null
 }
 
-function formatDate(value: any, lang: string = 'fr'): string {
+function formatDate(value: any, lang: string, countryCode?: string | null): string {
   const ts = parseTimestampMs(value)
   if (!ts) return 'N/D'
   try {
-    return new Date(ts).toLocaleDateString(lang === 'en' ? 'en-US' : 'fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
+    return new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'fr-FR', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      timeZone: getOrgTimezone(countryCode)
+    }).format(new Date(ts))
   } catch {
     return 'N/D'
   }
@@ -61,9 +67,16 @@ const statusColor: Record<string, string> = {
 }
 
 // ── Archives Drawer ──────────────────────────────────────────────────────────
-export function ArchivesDrawer() {
+export function ArchivesDrawer({
+  currency: orgCurrency,
+  countryCode
+}: {
+  currency?: string | null
+  countryCode?: string | null
+}) {
   const { t, lang } = useTranslation()
-  const { currency } = useProspectingCountryDetails()
+  const { currency: fallbackCurrency } = useProspectingCountryDetails()
+  const currency = orgCurrency || fallbackCurrency
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
@@ -87,8 +100,7 @@ export function ArchivesDrawer() {
       list = list.filter((item) => {
         const ts = parseTimestampMs(item.archivedAt)
         if (!ts) return false
-        const d = new Date(ts)
-        const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+        const ym = getOrgDateKey(countryCode, new Date(ts)).slice(0, 7)
         return ym === filterMonth
       })
     }
@@ -104,7 +116,7 @@ export function ArchivesDrawer() {
     }
 
     return list
-  }, [items, search, filterMonth])
+  }, [items, search, filterMonth, countryCode])
 
   // Mois disponibles pour le filtre
   const availableMonths = useMemo(() => {
@@ -112,13 +124,17 @@ export function ArchivesDrawer() {
     for (const item of items as ArchivedItem[]) {
       const ts = parseTimestampMs(item.archivedAt)
       if (!ts) continue
-      const d = new Date(ts)
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-      const label = d.toLocaleDateString(lang === 'en' ? 'en-US' : 'fr-FR', { month: 'long', year: 'numeric' })
+      const dateKey = getOrgDateKey(countryCode, new Date(ts))
+      const key = dateKey.slice(0, 7)
+      const label = new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'fr-FR', {
+        month: 'long',
+        year: 'numeric',
+        timeZone: getOrgTimezone(countryCode)
+      }).format(new Date(ts))
       if (!months.has(key)) months.set(key, label)
     }
     return Array.from(months.entries()).sort((a, b) => b[0].localeCompare(a[0]))
-  }, [items, lang])
+  }, [items, lang, countryCode])
 
   function toggleSelect(id: string) {
     setSelectedIds((prev) => {
@@ -491,10 +507,10 @@ export function ArchivesDrawer() {
                     </span>
                     {item.amount ? (
                       <span
-                        title={`${formatFullAmount(item.amount, lang)} ${item.currency || currency || 'XAF'}`}
+                        title={`${formatFullAmount(item.amount, lang)} ${item.currency || currency || ''}`}
                         style={{ fontSize: 11, fontWeight: 600, color: '#34d399' }}
                       >
-                        {formatCompactAmount(item.amount, lang)} {item.currency || currency || 'XAF'}
+                        {formatCompactAmount(item.amount, lang)} {item.currency || currency || ''}
                       </span>
                     ) : null}
                   </div>
@@ -515,7 +531,7 @@ export function ArchivesDrawer() {
                     )}
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                       <Calendar size={10} />
-                      {t('pipeline.archivedOn')} {formatDate(item.archivedAt, lang)}
+                      {t('pipeline.archivedOn')} {formatDate(item.archivedAt, lang, countryCode)}
                     </span>
                     {item.nextFollowUp && item.nextFollowUp < new Date().toISOString().slice(0, 10) && (
                       <span style={{ color: '#ef4444', display: 'inline-flex', alignItems: 'center', gap: 3 }}>

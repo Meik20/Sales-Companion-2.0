@@ -21,10 +21,11 @@ import { useTeamTargets, useSaveTeamTarget } from '@/features/pipeline/hooks/use
 import { useOrgPipeline, type OrgManagerStats } from '@/features/pipeline/hooks/useOrgPipeline'
 import { TeamManagerPerformanceCard } from '@/features/pipeline/components/TeamManagerPerformanceCard'
 import { ExecutiveInterimPipelineSection } from '@/features/pipeline/components/ExecutiveInterimPipelineSection'
-import { aggregateOrgSegmentTargets, calculatePipelineStats, parseDueDate, safeParseDate } from '@/lib/pipeline-metrics'
+import { aggregateOrgSegmentTargets, calculatePipelineStats, parseDueDate } from '@/lib/pipeline-metrics'
 import { formatCompactAmount } from '@/lib/formatters'
 import { matchesOrgSegment, isDirectionSegmentName } from '@/lib/org-scope'
-import { getOrgMonthPeriod } from '@/lib/monthly-cycle'
+import { getOrgDateKey, getOrgMonthPeriod } from '@/lib/monthly-cycle'
+import { getPipelineAging } from '@/lib/pipelineAging'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslation } from '@/providers/I18nProvider'
@@ -35,7 +36,7 @@ export default function PipelinePage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { user } = useCurrentUser()
-  const { currency: defaultCurrency } = useProspectingCountryDetails()
+  const { currency: defaultCurrency, code: userCountryCode } = useProspectingCountryDetails()
 
   // ── Rôles org ───────────────────────────────────────────────────────────
   const isExecutive = user?.role === 'manager' && user?.orgRole === 'executive'
@@ -45,8 +46,8 @@ export default function PipelinePage() {
 
   // Détermination du pays de l'organisation pour le fuseau horaire officiel
   const orgCountry = useMemo(() => {
-    return (user?.country || 'CM') as string
-  }, [user?.country])
+    return user?.country || userCountryCode
+  }, [user?.country, userCountryCode])
 
   // Période courante du mois ancrée sur la timezone locale de l'organisation (anti-décalage UTC)
   const currentMonthPeriod = useMemo(() => {
@@ -324,21 +325,29 @@ export default function PipelinePage() {
   const items = useMemo(() => userPipelineQuery.data ?? [], [userPipelineQuery.data])
   const userStats = useMemo(() => {
     const base = calculatePipelineStats(items as any[])
-    const todayStr = new Date().toISOString().slice(0, 10)
+    const now = new Date()
+    const todayStr = getOrgDateKey(orgCountry, now)
     let overdueCount = 0
     let stagnantCount = 0
     for (const item of items) {
       const st = ((item as any).status || '').toLowerCase().trim()
       if (['conclue', 'conclusion', 'won', 'closed', 'perdue', 'lost', 'perdu'].includes(st)) continue
-      const dueDate = parseDueDate(item as Record<string, unknown>)
+      const dueDate = parseDueDate(item as Record<string, unknown>, orgCountry)
       if (dueDate && dueDate < todayStr) overdueCount++
-      const refDate = safeParseDate((item as any).assignedAt || (item as any).createdAt)
-      const thresholdDays = ['negociation', 'negotiation', 'in_progress', 'en_cours'].includes(st) ? 30 : 14
-      if (refDate && Date.now() - refDate.getTime() > thresholdDays * 24 * 3600 * 1000) stagnantCount++
+      const aging = getPipelineAging(
+        (item as any).createdAt || (item as any).enteredAt,
+        st,
+        (item as any).assignedAt,
+        (item as any).updatedAt,
+        lang,
+        orgCountry,
+        now
+      )
+      if (aging.level === 'warning' || aging.level === 'alert') stagnantCount++
     }
     return { ...base, overdueCount, stagnantCount }
-  }, [items])
-  const userCurrency = defaultCurrency || 'XAF'
+  }, [items, orgCountry, lang])
+  const userCurrency = orgPipelineQuery.data?.currency || defaultCurrency
 
   const filteredItems = activeStage
     ? items.filter((i) => {
@@ -721,7 +730,7 @@ export default function PipelinePage() {
                     ? coordinatorSegmentsList.find((s) => s.segment === activeSegment && s.isInterim)?.display
                     : undefined
                 }
-                currency={orgPipelineQuery.data?.currency}
+                currency={orgPipelineQuery.data?.currency || defaultCurrency}
                 selectedPeriod={activePeriod}
                 onSelectPeriod={setSelectedPeriod}
                 countryCode={orgCountry}
@@ -754,6 +763,8 @@ export default function PipelinePage() {
                 isOrgView
                 managers={orgPipelineQuery.data?.managers}
                 observedSegment={activeSegment}
+                currency={orgPipelineQuery.data?.currency || defaultCurrency}
+                countryCode={orgCountry}
               />
             ) : null}
           </DataCard>
@@ -791,7 +802,7 @@ export default function PipelinePage() {
               targets={tmTarget}
               context="team"
               membersCount={members.filter((m) => (m as any).role !== 'support_agent').length}
-              currency={orgPipelineQuery.data?.currency}
+              currency={orgPipelineQuery.data?.currency || defaultCurrency}
               selectedPeriod={activePeriod}
               onSelectPeriod={setSelectedPeriod}
               countryCode={orgCountry}
@@ -810,6 +821,8 @@ export default function PipelinePage() {
               members={members}
               managerUid={user?.uid}
               enableArchive
+              currency={orgPipelineQuery.data?.currency || defaultCurrency}
+              countryCode={orgCountry}
             />
           ) : null}
         </DataCard>
@@ -1123,6 +1136,8 @@ export default function PipelinePage() {
                 items={filteredItems as any[]}
                 onStatusChange={handleStatusChange}
                 activeStage={activeStage}
+                currency={userCurrency}
+                countryCode={orgCountry}
               />
             ) : null}
           </DataCard>

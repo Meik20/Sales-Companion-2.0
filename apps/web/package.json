@@ -10,7 +10,8 @@
     "lint": "eslint src",
     "test": "vitest run",
     "test:emulator": "vitest run --config vitest.emulator.config.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "auth:storage": "node scripts/create-playwright-storage-state.mjs"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^18.0.1",

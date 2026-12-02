@@ -86,6 +86,23 @@ describe('pipeline-metrics canonical calculation rules', () => {
       expect(stats.activePipelineAmount).toBe(0)
       expect(stats.conversionRate).toBe(0)
     })
+
+    it('aggregates active opportunities across three field sales reps', () => {
+      const reps = ['rep-north', 'rep-center', 'rep-south']
+      const teamItems = reps.flatMap((assignedTo, index) => [
+        { id: `${assignedTo}-prospecting`, assignedTo, status: 'prospection', amount: (index + 1) * 10000 },
+        { id: `${assignedTo}-negotiation`, assignedTo, status: 'negociation', amount: (index + 1) * 5000 },
+        { id: `${assignedTo}-closed`, assignedTo, status: 'conclue', amount: 20000 }
+      ])
+
+      expect(new Set(teamItems.map((item) => item.assignedTo)).size).toBe(3)
+
+      const stats = calculatePipelineStats(teamItems)
+      expect(stats.activeCount).toBe(6)
+      expect(stats.activePipelineAmount).toBe(90000)
+      expect(stats.conclueCount).toBe(3)
+      expect(stats.concludedAmount).toBe(60000)
+    })
   })
 
   describe('calculateAttainmentRate and calculateRoRate', () => {
@@ -172,6 +189,12 @@ describe('pipeline-metrics canonical calculation rules', () => {
       expect(parseDueDate({ nextActionDate: '2026-11-15' })).toBe('2026-11-15')
       expect(parseDueDate({ reminderDate: { _seconds: 1763164800 } })).toMatch(/^\d{4}-\d{2}-\d{2}$/)
       expect(parseDueDate({})).toBeNull()
+    })
+
+    it('normalizes timestamp due dates in the organization timezone', () => {
+      const item = { nextFollowUp: '2026-11-30T23:30:00Z' }
+      expect(parseDueDate(item, 'CM')).toBe('2026-12-01')
+      expect(parseDueDate(item, 'SN')).toBe('2026-11-30')
     })
   })
 })

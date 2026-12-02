@@ -610,28 +610,10 @@ body {
     backdrop-filter: none !important; /* Règle UI §8 */
   }
 
-  .pipeline-tm-filter-sticky {
-    position: sticky;
-    top: -28px;
-    z-index: 20;
-    background: var(--background);
-    padding-top: 12px;
-    padding-bottom: 10px;
-    margin-top: -12px;
-    margin-bottom: 16px;
-    box-shadow: 0 4px 16px -4px rgba(0, 0, 0, 0.08);
-    backdrop-filter: none !important; /* Règle UI §8 */
-  }
-
-  /* Filtre par commercial dans le Kanban Pipeline (ManagerPipelineList) */
+  /* Pipeline filters remain in document flow: only Kanban columns scroll independently. */
+  .pipeline-tm-filter-sticky,
   .pipeline-member-filter-sticky {
-    position: sticky;
-    top: 0px;
-    z-index: 25;
-    background: var(--card, #131c2e) !important;
-    border: 1px solid var(--border, rgba(255, 255, 255, 0.12)) !important;
-    box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.25) !important;
-    backdrop-filter: none !important; /* Règle UI §8 : 100% opaque */
+    position: static;
   }
 
   /* Filtres de la table CRM (crm/page – reste épinglé lors du défilement des fiches clients) */
@@ -674,6 +656,31 @@ body {
   .crm-filters-sticky,
   .imports-filter-sticky {
     position: static;
+  }
+}
+
+/* Pipeline desktop: une seule vue d'ensemble, avec une zone de défilement indépendante par colonne.
+   Les headers restent épinglés dans leur propre colonne, sans chevaucher les barres de filtres
+   ni rendre toute la page responsable du scroll du Kanban. */
+@media (min-width: 768px) {
+  .pipeline-kanban-scroll-grid {
+    height: calc(100dvh - 260px);
+    min-height: 420px;
+    align-items: stretch !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+  }
+
+  .pipeline-kanban-column {
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .pipeline-kanban-column-header {
+    position: sticky;
+    top: 0;
   }
 }
 
