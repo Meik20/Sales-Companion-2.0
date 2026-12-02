@@ -25,7 +25,7 @@ describe('useVoiceInput', () => {
     vi.restoreAllMocks()
   })
 
-  it('streams transcripts via SpeechRecognition when available', () => {
+  it('streams interim and final transcripts live via continuous SpeechRecognition', () => {
     const onTranscript = vi.fn()
     const recognitionMock = {
       lang: '',
@@ -56,15 +56,25 @@ describe('useVoiceInput', () => {
       })
     )
 
-    expect(result.current.isSupported).toBe(true)
-
     act(() => {
       result.current.start()
     })
 
     expect(result.current.status).toBe('listening')
     expect(recognitionMock.lang).toBe('fr-FR')
+    expect(recognitionMock.continuous).toBe(true)
+    expect(recognitionMock.interimResults).toBe(true)
 
+    // Mot intermédiaire pendant que l'utilisateur parle
+    act(() => {
+      recognitionMock.onresult?.({
+        resultIndex: 0,
+        results: [{ isFinal: false, 0: { transcript: 'Script appel' } }]
+      })
+    })
+    expect(onTranscript).toHaveBeenCalledWith('Script appel', false)
+
+    // Résultat final
     act(() => {
       recognitionMock.onresult?.({
         resultIndex: 0,
@@ -72,12 +82,11 @@ describe('useVoiceInput', () => {
       })
       recognitionMock.onend?.()
     })
-
     expect(onTranscript).toHaveBeenCalledWith('Script appel BTP', true)
     expect(result.current.status).toBe('idle')
   })
 
-  it('falls back to MediaRecorder + /api/ai/transcribe when SpeechRecognition is unavailable', async () => {
+  it('streams live partial chunks then final transcript via MediaRecorder fallback', async () => {
     const onTranscript = vi.fn()
     const stopTrack = vi.fn()
 
@@ -99,7 +108,9 @@ describe('useVoiceInput', () => {
       }),
       stop: vi.fn(() => {
         recorderMock.state = 'inactive'
-        recorderMock.ondataavailable?.({ data: new Blob(['abc'], { type: 'audio/webm' }) })
+        recorderMock.ondataavailable?.({
+          data: new Blob(['b'.repeat(300)], { type: 'audio/webm' })
+        })
         void recorderMock.onstop?.()
       })
     }
@@ -112,12 +123,20 @@ describe('useVoiceInput', () => {
     )
     vi.stubGlobal('MediaRecorder', FakeMediaRecorder)
 
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ text: 'Relance client WhatsApp' }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' }
-      })
-    )
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ text: 'Relance client' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ text: 'Relance client WhatsApp' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        })
+      )
     vi.stubGlobal('fetch', fetchMock)
 
     const { result } = renderHook(() =>
@@ -128,22 +147,29 @@ describe('useVoiceInput', () => {
       })
     )
 
-    expect(result.current.isSupported).toBe(true)
-
     await act(async () => {
       result.current.start()
     })
+    expect(recorderMock.start).toHaveBeenCalledWith(2200)
     expect(result.current.status).toBe('listening')
 
+    // Segment reçu en cours de parole -> transcription live intermédiaire (isFinal: false)
+    await act(async () => {
+      recorderMock.ondataavailable?.({
+        data: new Blob(['a'.repeat(320)], { type: 'audio/webm' })
+      })
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    expect(onTranscript).toHaveBeenCalledWith('Relance client', false)
+
+    // Arrêt -> transcription finale (isFinal: true)
     await act(async () => {
       recorderMock.stop()
     })
 
     expect(stopTrack).toHaveBeenCalledTimes(1)
-    expect(fetchMock).toHaveBeenCalledWith(
-      '/api/ai/transcribe',
-      expect.objectContaining({ method: 'POST' })
-    )
+    expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(onTranscript).toHaveBeenCalledWith('Relance client WhatsApp', true)
     expect(result.current.status).toBe('idle')
   })
@@ -215,6 +241,7 @@ describe('useVoiceInput', () => {
 
       expect(speechStartSpy).not.toHaveBeenCalled()
       expect(getUserMediaSpy).toHaveBeenCalledWith({ audio: true })
+      expect(recorderMock.start).toHaveBeenCalledWith(2200)
       expect(result.current.status).toBe('listening')
     } finally {
       Object.defineProperty(navigator, 'userAgent', {

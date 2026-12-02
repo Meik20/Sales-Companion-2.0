@@ -5,6 +5,8 @@ import { isAndroidWebViewRuntime } from '@/lib/geolocation'
 
 export type VoiceInputStatus = 'idle' | 'listening' | 'transcribing'
 
+const LIVE_TRANSCRIBE_TIMESLICE_MS = 2200
+
 interface SpeechRecognitionAlternativeLike {
   transcript: string
 }
@@ -63,6 +65,30 @@ function pickAudioMimeType(): string {
   return candidates.find((m) => MediaRecorder.isTypeSupported(m)) ?? ''
 }
 
+function joinTranscriptSegments(results: ArrayLike<SpeechRecognitionResultLike>): {
+  text: string
+  hasFinal: boolean
+} {
+  let combined = ''
+  let hasFinal = false
+
+  for (let i = 0; i < results.length; i++) {
+    const item = results[i]
+    if (!item) continue
+    const piece = item[0]?.transcript ?? ''
+    if (piece) {
+      if (combined && !/\s$/.test(combined) && !/^\s/.test(piece)) {
+        combined += ` ${piece}`
+      } else {
+        combined += piece
+      }
+    }
+    if (item.isFinal) hasFinal = true
+  }
+
+  return { text: combined.trim(), hasFinal }
+}
+
 export interface UseVoiceInputOptions {
   lang: 'fr' | 'en'
   getAuthToken: () => Promise<string | null>
@@ -78,6 +104,8 @@ export function useVoiceInput({ lang, getAuthToken, onTranscript }: UseVoiceInpu
   const recorderRef = useRef<MediaRecorder | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const chunksRef = useRef<Blob[]>([])
+  const sessionIdRef = useRef(0)
+  const partialInFlightRef = useRef(false)
 
   useEffect(() => {
     setIsSupported(Boolean(getSpeechRecognitionCtor()) || supportsMediaRecorder())
@@ -91,6 +119,8 @@ export function useVoiceInput({ lang, getAuthToken, onTranscript }: UseVoiceInpu
   }, [])
 
   const cleanup = useCallback(() => {
+    sessionIdRef.current += 1
+    partialInFlightRef.current = false
     if (recognitionRef.current) {
       try {
         recognitionRef.current.onresult = null
@@ -116,6 +146,39 @@ export function useVoiceInput({ lang, getAuthToken, onTranscript }: UseVoiceInpu
 
   useEffect(() => cleanup, [cleanup])
 
+  const transcribeAudioBlob = useCallback(
+    async (blob: Blob, mimeType: string): Promise<string | null> => {
+      const token = await getAuthToken()
+      if (!token) {
+        throw new Error(lang === 'en' ? 'Session expired.' : 'Session expirée.')
+      }
+
+      const ext = mimeType.includes('mp4') ? 'm4a' : mimeType.includes('ogg') ? 'ogg' : 'webm'
+      const form = new FormData()
+      form.append('audio', blob, `voice.${ext}`)
+      form.append('lang', lang)
+
+      const res = await fetch('/api/ai/transcribe', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: form
+      })
+      const payload = (await res.json().catch(() => ({}))) as { text?: string; error?: string }
+
+      if (!res.ok) {
+        throw new Error(
+          payload.error ||
+            (lang === 'en'
+              ? 'Could not transcribe your voice message.'
+              : 'Impossible de transcrire le message vocal.')
+        )
+      }
+
+      return payload.text?.trim() || null
+    },
+    [getAuthToken, lang]
+  )
+
   const startMediaRecorder = useCallback(async () => {
     if (!supportsMediaRecorder()) {
       setError(
@@ -127,8 +190,16 @@ export function useVoiceInput({ lang, getAuthToken, onTranscript }: UseVoiceInpu
       return
     }
 
+    const activeSession = ++sessionIdRef.current
+    partialInFlightRef.current = false
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      if (activeSession !== sessionIdRef.current) {
+        stream.getTracks().forEach((t) => t.stop())
+        return
+      }
+
       streamRef.current = stream
       chunksRef.current = []
 
@@ -138,8 +209,37 @@ export function useVoiceInput({ lang, getAuthToken, onTranscript }: UseVoiceInpu
         : new MediaRecorder(stream)
 
       recorder.ondataavailable = (event: BlobEvent) => {
-        if (event.data && event.data.size > 0) {
-          chunksRef.current.push(event.data)
+        if (!event.data || event.data.size === 0 || activeSession !== sessionIdRef.current) {
+          return
+        }
+        chunksRef.current.push(event.data)
+
+        // Transcription progressive en temps réel pendant l'enregistrement (audio cumulatif)
+        if (
+          recorderRef.current?.state === 'recording' &&
+          !partialInFlightRef.current
+        ) {
+          const snapshotType = mimeType || chunksRef.current[0]?.type || 'audio/webm'
+          const snapshotBlob = new Blob(chunksRef.current, { type: snapshotType })
+          if (snapshotBlob.size < 256) return
+
+          partialInFlightRef.current = true
+          void transcribeAudioBlob(snapshotBlob, snapshotType)
+            .then((text) => {
+              if (
+                text &&
+                activeSession === sessionIdRef.current &&
+                recorderRef.current?.state === 'recording'
+              ) {
+                onTranscript(text, false)
+              }
+            })
+            .catch(() => {
+              // Ignorer une erreur transitoire sur un chunk intermédiaire
+            })
+            .finally(() => {
+              partialInFlightRef.current = false
+            })
         }
       }
 
@@ -149,7 +249,7 @@ export function useVoiceInput({ lang, getAuthToken, onTranscript }: UseVoiceInpu
         chunksRef.current = []
         recorderRef.current = null
 
-        if (collected.length === 0) {
+        if (collected.length === 0 || activeSession !== sessionIdRef.current) {
           setStatus('idle')
           return
         }
@@ -163,48 +263,30 @@ export function useVoiceInput({ lang, getAuthToken, onTranscript }: UseVoiceInpu
 
         setStatus('transcribing')
         try {
-          const token = await getAuthToken()
-          if (!token) {
-            throw new Error(lang === 'en' ? 'Session expired.' : 'Session expirée.')
+          const text = await transcribeAudioBlob(blob, finalType)
+          if (text && activeSession === sessionIdRef.current) {
+            onTranscript(text, true)
           }
-
-          const ext = finalType.includes('mp4') ? 'm4a' : finalType.includes('ogg') ? 'ogg' : 'webm'
-          const form = new FormData()
-          form.append('audio', blob, `voice.${ext}`)
-          form.append('lang', lang)
-
-          const res = await fetch('/api/ai/transcribe', {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${token}` },
-            body: form
-          })
-          const payload = (await res.json().catch(() => ({}))) as { text?: string; error?: string }
-
-          if (!res.ok || !payload.text) {
-            throw new Error(
-              payload.error ||
-                (lang === 'en'
-                  ? 'Could not transcribe your voice message.'
-                  : 'Impossible de transcrire le message vocal.')
+        } catch (err) {
+          if (activeSession === sessionIdRef.current) {
+            setError(
+              err instanceof Error
+                ? err.message
+                : lang === 'en'
+                  ? 'Voice transcription failed.'
+                  : 'Échec de la transcription vocale.'
             )
           }
-
-          onTranscript(payload.text, true)
-        } catch (err) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : lang === 'en'
-                ? 'Voice transcription failed.'
-                : 'Échec de la transcription vocale.'
-          )
         } finally {
-          setStatus('idle')
+          if (activeSession === sessionIdRef.current) {
+            setStatus('idle')
+          }
         }
       }
 
       recorderRef.current = recorder
-      recorder.start()
+      // Émet des segments toutes les ~2.2s pour afficher le texte dicté en direct
+      recorder.start(LIVE_TRANSCRIBE_TIMESLICE_MS)
       setStatus('listening')
     } catch (err) {
       stopMediaTracks()
@@ -224,41 +306,36 @@ export function useVoiceInput({ lang, getAuthToken, onTranscript }: UseVoiceInpu
         )
       }
     }
-  }, [getAuthToken, lang, onTranscript, stopMediaTracks])
+  }, [lang, onTranscript, stopMediaTracks, transcribeAudioBlob])
 
   const start = useCallback(() => {
     if (status !== 'idle') return
     setError(null)
 
     const RecognitionCtor = getSpeechRecognitionCtor()
-    // Dans Android WebView (APK), SpeechRecognition échoue souvent sur not-allowed / service-not-allowed
-    // sans déclencher onPermissionRequest(AUDIO_CAPTURE). On passe directement par MediaRecorder (getUserMedia).
+    // Dans Android WebView (APK), SpeechRecognition échoue souvent sans déclencher
+    // onPermissionRequest(AUDIO_CAPTURE) : MediaRecorder + snapshots progressifs assure la dictée en direct.
     if (!RecognitionCtor || (isAndroidWebViewRuntime() && supportsMediaRecorder())) {
       void startMediaRecorder()
       return
     }
 
+    const activeSession = ++sessionIdRef.current
+
     try {
       const recognition = new RecognitionCtor()
       recognition.lang = lang === 'en' ? 'en-US' : 'fr-FR'
       recognition.interimResults = true
-      recognition.continuous = false
+      recognition.continuous = true
       recognition.maxAlternatives = 1
 
       let finishedWithFallback = false
 
       recognition.onresult = (event) => {
-        let combined = ''
-        let hasFinal = false
-        for (let i = 0; i < event.results.length; i++) {
-          const item = event.results[i]
-          if (!item) continue
-          combined += item[0]?.transcript ?? ''
-          if (item.isFinal) hasFinal = true
-        }
-        const cleaned = combined.trim()
-        if (cleaned) {
-          onTranscript(cleaned, hasFinal)
+        if (activeSession !== sessionIdRef.current) return
+        const { text, hasFinal } = joinTranscriptSegments(event.results)
+        if (text) {
+          onTranscript(text, hasFinal)
         }
       }
 
@@ -267,8 +344,6 @@ export function useVoiceInput({ lang, getAuthToken, onTranscript }: UseVoiceInpu
         if (code === 'aborted' || code === 'no-speech') {
           return
         }
-        // Si SpeechRecognition est bloqué/indisponible alors que MediaRecorder est supporté,
-        // on bascule automatiquement vers getUserMedia + /api/ai/transcribe.
         if (
           (code === 'service-not-allowed' ||
             code === 'network' ||
@@ -298,7 +373,7 @@ export function useVoiceInput({ lang, getAuthToken, onTranscript }: UseVoiceInpu
 
       recognition.onend = () => {
         recognitionRef.current = null
-        if (!finishedWithFallback) {
+        if (!finishedWithFallback && activeSession === sessionIdRef.current) {
           setStatus('idle')
         }
       }
