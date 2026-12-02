@@ -285,37 +285,37 @@ export function TeamManagerPerformanceCard({
   const alertCount = stats.overdueCount + stats.stagnantCount
 
   return (
-    <div style={{ marginBottom: 12 }}>
-      {/* ── Barre de stats compacte sur une ligne (48 px, sans bordure imbriquée) ── */}
+    <div className="mb-2 sm:mb-3">
+      {/* ── Barre de stats compacte : grille 2×2 serrée sur mobile, 1 ligne (48px) sur desktop ── */}
       <div
-        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-border bg-card px-3.5 py-2"
+        className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 sm:gap-x-4 rounded-xl border border-border bg-card px-3 py-2 sm:px-3.5"
         style={{ minHeight: 48 }}
       >
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 min-w-0">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-x-3 gap-y-1.5 sm:gap-x-4 min-w-0">
           {/* 1. Opportunités (Portefeuille actif) */}
           <div
-            className="inline-flex items-center gap-1.5 text-[13px]"
+            className="inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] min-w-0"
             title={`${stats.prospectionCount} ${t('pipeline.inProspection')} · ${stats.negociationCount} ${t('pipeline.inNegotiation')}`}
           >
-            <TrendingUp size={14} className="text-primary shrink-0" />
-            <span className="text-muted-foreground font-medium">
+            <TrendingUp size={13} className="text-primary shrink-0" />
+            <span className="text-muted-foreground font-medium truncate">
               {lang === 'en' ? 'Opportunities' : 'Opportunités'}
             </span>
-            <span className="font-bold text-foreground tabular-nums">{stats.activeCount}</span>
+            <span className="font-bold text-foreground tabular-nums shrink-0">{stats.activeCount}</span>
           </div>
 
           <span aria-hidden="true" className="hidden sm:inline-block h-3.5 w-px bg-border" />
 
           {/* 2. Valeur du pipeline */}
           <div
-            className="inline-flex items-center gap-1.5 text-[13px]"
+            className="inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] min-w-0"
             title={`${new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'fr-FR').format(stats.activePipelineAmount)} ${currency || ''}`}
           >
-            <Banknote size={14} className="text-amber-600 dark:text-amber-400 shrink-0" />
-            <span className="text-muted-foreground font-medium">
+            <Banknote size={13} className="text-amber-600 dark:text-amber-400 shrink-0" />
+            <span className="text-muted-foreground font-medium truncate">
               {lang === 'en' ? 'Value' : 'Valeur'}
             </span>
-            <span className="font-bold text-foreground tabular-nums">
+            <span className="font-bold text-foreground tabular-nums shrink-0">
               {formatCompactAmount(stats.activePipelineAmount, lang)} {currency || ''}
             </span>
           </div>
@@ -325,8 +325,9 @@ export function TeamManagerPerformanceCard({
           {/* 3. Retards (cliquable → OverdueFollowUpsDrawer) */}
           <button
             type="button"
+            data-compact-btn="true"
             onClick={() => setShowOverdueDrawer(true)}
-            className="inline-flex items-center gap-1.5 text-[13px] cursor-pointer hover:opacity-80 transition-opacity bg-transparent border-0 p-0"
+            className="inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] min-w-0 cursor-pointer hover:opacity-80 transition-opacity bg-transparent border-0 p-0 text-left"
             title={
               alertCount > 0
                 ? `${stats.overdueCount} ${t('pipeline.overdueAlert')} · ${stats.stagnantCount} ${lang === 'en' ? 'stagnant' : 'stagnant(s)'}`
@@ -334,15 +335,15 @@ export function TeamManagerPerformanceCard({
             }
           >
             {alertCount > 0 ? (
-              <AlertTriangle size={14} className="text-red-500 shrink-0" />
+              <AlertTriangle size={13} className="text-red-500 shrink-0" />
             ) : (
-              <Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <Check size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
             )}
-            <span className="text-muted-foreground font-medium">
+            <span className="text-muted-foreground font-medium truncate">
               {lang === 'en' ? 'Overdue' : 'Retards'}
             </span>
             <span
-              className={`font-bold tabular-nums ${alertCount > 0
+              className={`font-bold tabular-nums shrink-0 ${alertCount > 0
                   ? 'text-red-600 dark:text-red-400'
                   : 'text-emerald-600 dark:text-emerald-400'
                 }`}
@@ -355,18 +356,18 @@ export function TeamManagerPerformanceCard({
 
           {/* 4. Taux R/O */}
           <div
-            className="inline-flex items-center gap-1.5 text-[13px] cursor-help"
+            className="inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] min-w-0 cursor-help"
             title={
               lang === 'en'
                 ? `R/O Rate: ${roRate}% (${displayConclue}${tgtVol ? `/${tgtVol}` : ''} deals · ${formatCompactAmount(displayAmount, lang)}${tgtVal ? `/${formatCompactAmount(tgtVal, lang)}` : ''} ${currency || ''})`
                 : `Taux R/O : ${roRate}% (${displayConclue}${tgtVol ? `/${tgtVol}` : ''} conclues · ${formatCompactAmount(displayAmount, lang)}${tgtVal ? `/${formatCompactAmount(tgtVal, lang)}` : ''} ${currency || ''})`
             }
           >
-            <Trophy size={14} style={{ color: roColor }} className="shrink-0" />
-            <span className="text-muted-foreground font-medium">
+            <Trophy size={13} style={{ color: roColor }} className="shrink-0" />
+            <span className="text-muted-foreground font-medium truncate">
               {lang === 'en' ? 'R/O Rate' : 'Taux R/O'}
             </span>
-            <span className="font-bold tabular-nums" style={{ color: roColor }}>
+            <span className="font-bold tabular-nums shrink-0" style={{ color: roColor }}>
               {roRate}%
             </span>
           </div>
@@ -374,18 +375,19 @@ export function TeamManagerPerformanceCard({
 
         {/* Contrôles contextuels compacts à droite (période, intérim, filtre actif) */}
         {(onSelectPeriod || interimZoneLabel || (!isGlobal && onClear)) && (
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-1.5 pt-1 sm:pt-0 border-t border-border/60 sm:border-t-0 shrink-0">
             {interimZoneLabel && (
-              <span className="inline-flex items-center rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">
+              <span className="inline-flex items-center rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">
                 {lang === 'en' ? 'Interim:' : 'Intérim :'} {interimZoneLabel}
               </span>
             )}
             {onSelectPeriod && availablePeriods.length > 0 && (
               <select
+                data-compact-select="true"
                 value={activePeriod}
                 onChange={(e) => onSelectPeriod(e.target.value)}
                 aria-label={lang === 'en' ? 'Selected period' : 'Période sélectionnée'}
-                className="h-7 rounded-lg border border-border bg-secondary/50 px-2 text-[11.5px] font-semibold text-foreground focus:border-primary focus:outline-none cursor-pointer"
+                className="h-8 sm:h-7 rounded-lg border border-border bg-secondary/50 px-2 text-[12px] sm:text-[11.5px] font-semibold text-foreground focus:border-primary focus:outline-none cursor-pointer"
               >
                 {availablePeriods.map((p) => (
                   <option key={p.key} value={p.key}>
@@ -397,6 +399,7 @@ export function TeamManagerPerformanceCard({
             {!isGlobal && onClear && (
               <button
                 type="button"
+                data-compact-btn="true"
                 onClick={onClear}
                 className="inline-flex items-center gap-1 rounded-lg border border-border bg-secondary/60 px-2.5 py-1 text-[11.5px] font-semibold text-foreground hover:bg-secondary cursor-pointer transition-colors"
                 title={t('pipeline.viewAllOrg') || 'Voir toutes les équipes'}

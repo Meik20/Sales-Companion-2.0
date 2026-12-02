@@ -94,6 +94,7 @@ export function ProfileFilterDropdown({
     <div ref={containerRef} style={{ position: 'relative', flexShrink: 0 }}>
       <button
         type="button"
+        data-compact-btn="true"
         onClick={() => setOpen((prev) => !prev)}
         aria-haspopup="listbox"
         aria-expanded={open}

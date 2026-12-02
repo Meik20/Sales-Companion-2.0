@@ -15,6 +15,7 @@ import {
 import { doc, setDoc, getDoc, Timestamp } from 'firebase/firestore'
 import { auth, firestore, googleProvider } from '@/services/firebase/client'
 import { normalizeNiu } from '@/lib/org'
+import { isMobileExperience, MOBILE_LOGOUT_STORAGE_KEY } from '@/lib/runtime'
 
 type RegisterInput = {
   email: string
@@ -244,9 +245,17 @@ export function useAuthActions() {
     try {
       if (typeof window !== 'undefined') {
         sessionStorage.removeItem('sc_user_profile_cache')
+        if (isMobileExperience()) {
+          sessionStorage.setItem(MOBILE_LOGOUT_STORAGE_KEY, '1')
+        } else {
+          sessionStorage.removeItem(MOBILE_LOGOUT_STORAGE_KEY)
+        }
       }
       await signOut(auth)
     } catch (error) {
+      if (typeof window !== 'undefined') {
+        sessionStorage.removeItem(MOBILE_LOGOUT_STORAGE_KEY)
+      }
       throw error
     }
   }

@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useState, useMemo, useEffect } from 'react'
 import { X, Archive, RotateCcw, Search, Calendar, User, Building2, AlertTriangle } from 'lucide-react'
@@ -164,14 +164,15 @@ export function ArchivesDrawer({
   const triggerButton = (
     <button
       type="button"
+      data-compact-btn="true"
       onClick={() => setOpen(true)}
-      className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-amber-900 dark:text-amber-300 font-bold text-[13px] cursor-pointer transition-all hover:bg-amber-100 dark:hover:bg-amber-500/20 shadow-xs"
+      className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] whitespace-nowrap shrink-0 rounded-lg border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-amber-900 dark:text-amber-300 font-bold text-[12px] cursor-pointer transition-all hover:bg-amber-100 dark:hover:bg-amber-500/20 shadow-xs"
     >
-      <Archive size={15} className="text-amber-700 dark:text-amber-400" />
+      <Archive size={14} className="text-amber-700 dark:text-amber-400 shrink-0" />
       {t('pipeline.archivesTitle')}
       {items.length > 0 && (
         <span
-          className="bg-amber-600 text-white rounded-full px-2 py-0.5 text-[10.5px] font-black"
+          className="bg-amber-600 text-white rounded-full px-1.5 py-0.5 text-[10px] font-black"
         >
           {items.length}
         </span>

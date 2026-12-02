@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useState } from 'react'
 import Link from 'next/link'
@@ -20,7 +20,7 @@ import { useTranslation } from '@/providers/I18nProvider'
 import { routes } from '@/constants/routes'
 import { useLandingCountry } from '@/features/landing/landing-country'
 import { ScIcon } from '@/components/ui/ScIcon'
-import { openAppInstallModal } from '@/components/pwa/AppInstallModal'
+import { triggerOfficialAppDownload } from '@/components/pwa/AppInstallModal'
 
 export function Hero() {
   const { lang, t } = useTranslation()
@@ -96,11 +96,11 @@ export function Hero() {
             </Link>
             <button
               type="button"
-              onClick={() => openAppInstallModal()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-5 py-3.5 text-sm font-semibold text-foreground transition-all hover:bg-secondary hover:border-primary/40 active:scale-[0.98]"
+              onClick={() => triggerOfficialAppDownload()}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-5 py-3.5 text-sm font-semibold text-foreground transition-all hover:bg-secondary hover:border-primary/40 active:scale-[0.98] cursor-pointer"
             >
               <Smartphone className="h-4 w-4 text-[#1B7A3E]" />
-              {isEn ? 'Get Mobile App' : "Télécharger l'application"}
+              {isEn ? 'Get Mobile App (APK · iOS)' : "Télécharger l'app (APK · iOS)"}
             </button>
             <a
               href="#fonctionnalites"

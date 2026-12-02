@@ -17,6 +17,7 @@ import {
   type CountryCode
 } from '@sales-companion/shared'
 import { useTranslation } from '@/providers/I18nProvider'
+import { resolveCountryLandmark } from '@/lib/country-landmarks'
 
 const COUNTRY_COOKIE = 'sc_country'
 
@@ -409,17 +410,7 @@ function buildLandingCountry(code: CountryCode, isEn: boolean): LandingCountry {
     kanbanTech: details.kanbanTech,
     neighborhoods: details.neighborhoods,
     testimonials: details.testimonials,
-    landmarkWatermark: (
-      {
-        CM: '/images/landmarks/cm-reunification-monument.webp',
-        SN: '/images/landmarks/sn-renaissance.webp',
-        CI: '/images/landmarks/ci-pont-hkb.webp',
-        BJ: '/images/landmarks/bj-amazone.webp',
-        TG: '/images/landmarks/tg-independance.webp',
-        CF: '/images/landmarks/cf-colombe-monument.webp',
-        TD: '/images/landmarks/td-place-nation.webp',
-      } as Record<string, string>
-    )[code] ?? undefined
+    landmarkWatermark: resolveCountryLandmark(code).imageUrl
   }
 }
 

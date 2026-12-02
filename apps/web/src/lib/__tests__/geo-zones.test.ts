@@ -3,7 +3,9 @@ import {
   findNearestGeoZone,
   calculateDistanceKm,
   formatDistance,
-  resolveCompanyCoordinates
+  resolveCompanyCoordinates,
+  isWithinCountryBounds,
+  getPrimaryGeoZonesForCountry
 } from '../geo-zones'
 
 describe('geo-zones findNearestGeoZone', () => {
@@ -77,6 +79,18 @@ describe('geospatial distance and coordinates resolution', () => {
     expect(coords).not.toBeNull()
     const distFromAkwa = calculateDistanceKm(4.051, 9.702, coords!.lat, coords!.lng)
     expect(distFromAkwa).toBeGreaterThan(12) // Over 12 km from center
+  })
+
+  it('validates coordinates against supported country bounds', () => {
+    expect(isWithinCountryBounds(4.05, 9.7, 'CM')).toBe(true)
+    expect(isWithinCountryBounds(48.8566, 2.3522, 'CM')).toBe(false)
+    expect(isWithinCountryBounds(14.69, -17.44, 'SN')).toBe(true)
+  })
+
+  it('returns distinct regional hub cities for one-tap fallback', () => {
+    const hubs = getPrimaryGeoZonesForCountry('CM', 4)
+    expect(hubs).toHaveLength(4)
+    expect(new Set(hubs.map((h) => h.region)).size).toBe(4)
   })
 })
 

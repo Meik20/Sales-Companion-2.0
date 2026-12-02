@@ -46,8 +46,11 @@ import {
   FileText,
   RotateCcw,
   Route,
-  Navigation
+  Navigation,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { getPipelineAging, getDealSeverityScore } from '@/lib/pipelineAging'
 import { PipelineCardBadges } from './PipelineCardBadges'
 import { formatCompactAmount, formatFullAmount } from '@/lib/formatters'
@@ -915,6 +918,7 @@ function TargetsButton({ members }: { members?: Member[] }) {
       {/* Compact trigger button – aligned with ExportButton */}
       <button
         type="button"
+        data-compact-btn="true"
         onClick={() => setOpen(true)}
         style={{
           display: 'inline-flex',
@@ -924,7 +928,9 @@ function TargetsButton({ members }: { members?: Member[] }) {
             'linear-gradient(135deg, rgba(16,185,129,0.10) 0%, rgba(5,150,105,0.10) 100%)',
           border: '1px solid rgba(16,185,129,0.35)',
           borderRadius: 8,
-          padding: '6px 13px',
+          padding: '6px 12px',
+          minHeight: 34,
+          flexShrink: 0,
           cursor: 'pointer',
           color: 'var(--pipeline-concluded-color, #047857)',
           fontWeight: 700,
@@ -1568,12 +1574,16 @@ function ExportButton({
       {/* Trigger compact */}
       <button
         type="button"
+        data-compact-btn="true"
         onClick={() => setOpen(true)}
         style={{
           display: 'inline-flex',
           alignItems: 'center',
           gap: 6,
           padding: '6px 12px',
+          minHeight: 34,
+          flexShrink: 0,
+          whiteSpace: 'nowrap',
           borderRadius: 8,
           border: '1px solid var(--border, rgba(255,255,255,0.12))',
           background: 'var(--secondary, #1e2a3b)',
@@ -1866,6 +1876,10 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
   useEffect(() => {
     setIsMounted(true)
   }, [])
+  const isDesktop = useMediaQuery('(min-width: 768px)')
+  const [mobileActiveStage, setMobileActiveStage] = useState<string>('prospection')
+  const [mobilePageByStage, setMobilePageByStage] = useState<Record<string, number>>({})
+  const [mobileTouchStartX, setMobileTouchStartX] = useState<number | null>(null)
 
   // ── Sélection pour archivage ──────────────────────────────────────────────
   const [selectedForArchive, setSelectedForArchive] = useState<Set<string>>(new Set())
@@ -2272,87 +2286,98 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
         </div>
       )}
 
-      {/* ── Sélecteur d'activité individuelle par commercial (Team Manager uniquement, masqué en vue Org SM) ───────────── */}
+      {/* ── Sélecteur d'activité individuelle par commercial (compact sur 1 ligne sur mobile) ───────────── */}
       {!isOrgView && (
         <div
           className="pipeline-member-filter-sticky"
-          style={{
-            marginBottom: 16,
-            background: 'var(--card, #131c2e)',
-            border: '1px solid var(--border, rgba(255,255,255,0.08))',
-            borderRadius: 12,
-            padding: '12px 16px',
-            boxShadow: '0 4px 20px rgba(0,0,0,0.1)'
-          }}
+          style={
+            isMounted && !isDesktop
+              ? { marginBottom: 8 }
+              : {
+                  marginBottom: 16,
+                  background: 'var(--card, #131c2e)',
+                  border: '1px solid var(--border, rgba(255,255,255,0.08))',
+                  borderRadius: 12,
+                  padding: '12px 16px',
+                  boxShadow: '0 4px 20px rgba(0,0,0,0.1)'
+                }
+          }
         >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: 10,
-              gap: 8,
-              flexWrap: 'wrap'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Users size={14} style={{ color: '#818cf8' }} />
-              <span
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  letterSpacing: '.06em',
-                  color: 'var(--foreground, #f1f5f9)'
-                }}
-              >
-                {isOrgView ? t('pipeline.pipelineByTM') : t('pipeline.pipelineByMember')}
-              </span>
-              <span style={{ fontSize: 11, color: 'var(--muted-foreground, #94a3b8)' }}>
-                ({isOrgView
-                  ? t('pipeline.teamManagerCount', { count: memberSummaries.length })
-                  : t('pipeline.memberCount', { count: memberSummaries.length })})
-              </span>
+          {(!isMounted || isDesktop) && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginBottom: 10,
+                gap: 8,
+                flexWrap: 'wrap'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Users size={14} style={{ color: '#818cf8' }} />
+                <span
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    letterSpacing: '.06em',
+                    color: 'var(--foreground, #f1f5f9)'
+                  }}
+                >
+                  {isOrgView ? t('pipeline.pipelineByTM') : t('pipeline.pipelineByMember')}
+                </span>
+                <span style={{ fontSize: 11, color: 'var(--muted-foreground, #94a3b8)' }}>
+                  ({isOrgView
+                    ? t('pipeline.teamManagerCount', { count: memberSummaries.length })
+                    : t('pipeline.memberCount', { count: memberSummaries.length })})
+                </span>
+              </div>
 
+              {selectedMemberId !== 'all' && (
+                <button
+                  type="button"
+                  data-compact-btn="true"
+                  onClick={() => setSelectedMemberId('all')}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: '#818cf8',
+                    fontSize: 11,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    padding: '2px 6px'
+                  }}
+                >
+                  <X size={11} />
+                  {isOrgView ? t('pipeline.seeAllTMs') : t('pipeline.seeAllTeam')}
+                </button>
+              )}
             </div>
-
-            {selectedMemberId !== 'all' && (
-              <button
-                onClick={() => setSelectedMemberId('all')}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: '#818cf8',
-                  fontSize: 11,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  padding: '2px 6px'
-                }}
-              >
-                <X size={11} />
-                {isOrgView ? t('pipeline.seeAllTMs') : t('pipeline.seeAllTeam')}
-              </button>
-            )}
-          </div>
+          )}
 
           {/* ── Barre de filtre membres ─────────────────────────────────── */}
           <div
+            className={isMounted && !isDesktop ? 'pipeline-tabs-scroll' : undefined}
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: 8,
-              flexWrap: 'wrap'
+              gap: isMounted && !isDesktop ? 6 : 8,
+              flexWrap: isMounted && !isDesktop ? 'nowrap' : 'wrap',
+              overflowX: isMounted && !isDesktop ? 'auto' : undefined
             }}
           >
             {/* Pill : Toute l'équipe / Tous les TMs */}
             <button
               type="button"
+              data-compact-btn="true"
               onClick={() => setSelectedMemberId('all')}
               style={{
-                padding: '6px 14px',
+                padding: isMounted && !isDesktop ? '5px 11px' : '6px 14px',
+                minHeight: 34,
                 borderRadius: 20,
                 fontSize: 12,
                 fontWeight: 600,
@@ -2367,14 +2392,15 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 6,
-                flexShrink: 0
+                flexShrink: 0,
+                whiteSpace: 'nowrap'
               }}
             >
               <span>{isOrgView ? t('pipeline.allTMs') : t('pipeline.allTeam')}</span>
               {!isOrgView && (
                 <span
                   style={{
-                    fontSize: 13,
+                    fontSize: 11.5,
                     padding: '1px 6px',
                     borderRadius: 10,
                     background:
@@ -2393,9 +2419,11 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
             {unassignedCount > 0 && (
               <button
                 type="button"
+                data-compact-btn="true"
                 onClick={() => setSelectedMemberId('unassigned')}
                 style={{
-                  padding: '6px 14px',
+                  padding: isMounted && !isDesktop ? '5px 11px' : '6px 14px',
+                  minHeight: 34,
                   borderRadius: 20,
                   fontSize: 12,
                   fontWeight: 600,
@@ -2412,13 +2440,14 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 6,
-                  flexShrink: 0
+                  flexShrink: 0,
+                  whiteSpace: 'nowrap'
                 }}
               >
                 <span>{t('pipeline.unassigned')}</span>
                 <span
                   style={{
-                    fontSize: 13,
+                    fontSize: 11.5,
                     padding: '1px 6px',
                     borderRadius: 10,
                     background:
@@ -2445,7 +2474,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                 placeholder={isOrgView ? t('pipeline.filterByTM') : t('pipeline.filterByMember')}
                 searchPlaceholder={lang === 'en' ? 'Search by name…' : 'Rechercher par nom…'}
                 emptyLabel={lang === 'en' ? 'No match found' : 'Aucun résultat'}
-                minWidth={210}
+                minWidth={isMounted && !isDesktop ? 160 : 210}
                 options={memberSummaries.map((m) => ({
                   id: m.uid,
                   label: m.name,
@@ -2975,25 +3004,31 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
         </div>
       )}
 
-      {/* ── Barre d'actions compacte (Objectifs, Export performances, Visites GPS & Archives) ── */}
+      {/* ── Barre d'actions compacte (1 ligne scrollable sur mobile, alignée à droite sur desktop) ── */}
       <div
+        className={isMounted && !isDesktop ? 'pipeline-tabs-scroll' : undefined}
         style={{
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'flex-end',
-          flexWrap: 'wrap',
-          gap: 10,
-          marginBottom: 12
+          justifyContent: isMounted && !isDesktop ? 'flex-start' : 'flex-end',
+          flexWrap: isMounted && !isDesktop ? 'nowrap' : 'wrap',
+          overflowX: isMounted && !isDesktop ? 'auto' : undefined,
+          gap: isMounted && !isDesktop ? 6 : 10,
+          marginBottom: isMounted && !isDesktop ? 8 : 12
         }}
       >
         <button
           type="button"
+          data-compact-btn="true"
           onClick={() => setShowFieldVisitsDrawer(true)}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: 6,
             padding: '6px 12px',
+            minHeight: 34,
+            flexShrink: 0,
+            whiteSpace: 'nowrap',
             fontSize: 12,
             fontWeight: 700,
             borderRadius: 8,
@@ -3036,82 +3071,236 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
         countryCode={countryCode}
       />
 
-      <div
-        className="pipeline-kanban-scroll-grid"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: 16
-        }}
-      >
-        {Object.entries(grouped).map(([status, groupItems]) => {
-          return (
-            <div
-              key={status}
-              className="pipeline-kanban-column"
-              style={{ display: 'flex', flexDirection: 'column' }}
-            >
+      {(() => {
+        const stageEntries = Object.entries(grouped)
+        const stageDotColor: Record<string, string> = {
+          prospection: '#2F5BEA',
+          negociation: '#d97706',
+          conclue: '#047857',
+          perdue: '#dc2626'
+        }
+        const isMobileView = isMounted && !isDesktop
+        const effectiveMobileStage = grouped[mobileActiveStage]
+          ? mobileActiveStage
+          : (stageEntries[0]?.[0] || 'prospection')
+        const visibleEntries = isMobileView
+          ? stageEntries.filter(([st]) => st === effectiveMobileStage)
+          : stageEntries
+        const activeStageIndex = Math.max(
+          0,
+          stageEntries.findIndex(([st]) => st === effectiveMobileStage)
+        )
+        const handleMobileTouchStart = (e: React.TouchEvent) => {
+          const touch = e.targetTouches[0]
+          if (touch) setMobileTouchStartX(touch.clientX)
+        }
+        const handleMobileTouchEnd = (e: React.TouchEvent) => {
+          if (mobileTouchStartX === null || stageEntries.length <= 1) return
+          const touch = e.changedTouches[0]
+          if (!touch) return
+          const diff = mobileTouchStartX - touch.clientX
+          if (diff > 50) {
+            const nextStage = stageEntries[(activeStageIndex + 1) % stageEntries.length]?.[0]
+            if (nextStage) setMobileActiveStage(nextStage)
+          } else if (diff < -50) {
+            const prevStage =
+              stageEntries[(activeStageIndex - 1 + stageEntries.length) % stageEntries.length]?.[0]
+            if (prevStage) setMobileActiveStage(prevStage)
+          }
+          setMobileTouchStartX(null)
+        }
+
+        return (
+          <>
+            {/* Barre d'onglets d'étapes sticky sur mobile (< 768px) pour basculer sans scroller 20+ cartes */}
+            {isMobileView && stageEntries.length > 0 && (
               <div
-                className="pipeline-kanban-column-header"
+                className="pipeline-mobile-stage-tabs"
+                role="tablist"
+                aria-label={lang === 'en' ? 'Pipeline stages' : 'Étapes du pipeline'}
                 style={{
-                  zIndex: 10,
+                  position: 'sticky',
+                  top: -12,
+                  zIndex: 15,
                   backgroundColor: 'var(--card, #121826)',
-                  paddingTop: 6,
-                  paddingBottom: 8,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 8,
-                  marginBottom: 6
+                  opacity: 1,
+                  border: '1px solid var(--border, rgba(255,255,255,0.1))',
+                  borderRadius: 12,
+                  padding: '8px',
+                  marginBottom: 10,
+                  boxShadow: '0 4px 14px rgba(0, 0, 0, 0.14)'
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Badge variant={statusVariant[status] ?? 'default'}>
-                    {statusLabel[status]} ({groupItems.length})
-                  </Badge>
-                  {status === 'conclue' && !isOrgView && isEndOfMonthPeriod && groupItems.length > 0 && (
-                    <button
-                      type="button"
-                      title={t('pipeline.transferToClients')}
-                      onClick={() => handleOpenTransferModal(groupItems)}
-                      disabled={transferMutation.isPending}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 4,
-                        padding: '2px 8px',
-                        fontSize: 10.5,
-                        fontWeight: 700,
-                        borderRadius: 6,
-                        background: 'rgba(16, 185, 129, 0.15)',
-                        border: '1px solid rgba(16, 185, 129, 0.4)',
-                        color: '#10b981',
-                        cursor: transferMutation.isPending ? 'not-allowed' : 'pointer',
-                        transition: 'all 150ms ease'
-                      }}
-                    >
-                      <FolderArchive size={11} />
-                      <span>{t('pipeline.transferToClients')}</span>
-                    </button>
-                  )}
+                <div
+                  className="pipeline-tabs-scroll"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    overflowX: 'auto',
+                    WebkitOverflowScrolling: 'touch'
+                  }}
+                >
+                  {stageEntries.map(([st, stItems]) => {
+                    const isSelected = st === effectiveMobileStage
+                    const dotColor = stageDotColor[st] || '#2F5BEA'
+                    return (
+                      <button
+                        key={st}
+                        type="button"
+                        role="tab"
+                        aria-selected={isSelected}
+                        data-compact-btn="true"
+                        onClick={() => setMobileActiveStage(st)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          padding: '7px 11px',
+                          minHeight: 36,
+                          borderRadius: 999,
+                          fontSize: 12,
+                          fontWeight: isSelected ? 700 : 600,
+                          whiteSpace: 'nowrap',
+                          flexShrink: 0,
+                          cursor: 'pointer',
+                          border: isSelected
+                            ? `1px solid ${dotColor}`
+                            : '1px solid var(--border, rgba(255,255,255,0.1))',
+                          backgroundColor: isSelected
+                            ? `${dotColor}18`
+                            : 'var(--secondary, #1a2234)',
+                          color: isSelected
+                            ? 'var(--foreground, #f8fafc)'
+                            : 'var(--muted-foreground, #94a3b8)',
+                          transition: 'all 150ms ease'
+                        }}
+                      >
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            width: 8,
+                            height: 8,
+                            borderRadius: '999px',
+                            backgroundColor: dotColor,
+                            flexShrink: 0
+                          }}
+                        />
+                        <span>{statusLabel[st] ?? st}</span>
+                        <span
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 700,
+                            padding: '1px 6px',
+                            borderRadius: 999,
+                            backgroundColor: isSelected ? dotColor : 'var(--card, #121826)',
+                            color: isSelected ? '#ffffff' : 'var(--foreground, #f8fafc)'
+                          }}
+                        >
+                          {stItems.length}
+                        </span>
+                      </button>
+                    )
+                  })}
                 </div>
               </div>
+            )}
 
-              {/* Corps de colonne indépendant, avec son propre scroll vertical */}
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 8,
-                  flexGrow: 1
-                }}
-              >
-                {groupItems.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-border/70 px-4 py-8 text-center text-[13px] text-muted-foreground">
-                    {lang === 'en' ? 'No opportunities in this stage' : 'Aucune opportunité à cette étape'}
-                  </div>
-                ) : null}
-                {groupItems.map((item) => (
+            <div
+              className="pipeline-kanban-scroll-grid"
+              onTouchStart={isMobileView ? handleMobileTouchStart : undefined}
+              onTouchEnd={isMobileView ? handleMobileTouchEnd : undefined}
+              style={{
+                display: 'grid',
+                gridTemplateColumns: isMobileView ? '1fr' : undefined,
+                gap: 16,
+                ['--kanban-cols' as string]: Math.max(1, stageEntries.length)
+              }}
+            >
+              {visibleEntries.map(([status, groupItems]) => {
+                const MOBILE_PAGE_SIZE = 20
+                const totalMobilePages = Math.max(1, Math.ceil(groupItems.length / MOBILE_PAGE_SIZE))
+                const currentMobilePage = Math.min(mobilePageByStage[status] || 1, totalMobilePages)
+                const renderedItems = isMobileView
+                  ? groupItems.slice(
+                      (currentMobilePage - 1) * MOBILE_PAGE_SIZE,
+                      currentMobilePage * MOBILE_PAGE_SIZE
+                    )
+                  : groupItems
+
+                return (
+                  <div
+                    key={status}
+                    className="pipeline-kanban-column"
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      paddingRight: isMobileView ? 0 : 4
+                    }}
+                  >
+                    <div
+                      className="pipeline-kanban-column-header"
+                      style={{
+                        zIndex: 10,
+                        backgroundColor: 'var(--card, #121826)',
+                        opacity: 1,
+                        paddingTop: 8,
+                        paddingBottom: 10,
+                        borderBottom: '1px solid var(--border, rgba(255,255,255,0.08))',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 8,
+                        marginBottom: 8
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <Badge variant={statusVariant[status] ?? 'default'}>
+                          {statusLabel[status]} ({groupItems.length})
+                        </Badge>
+                        {status === 'conclue' && !isOrgView && isEndOfMonthPeriod && groupItems.length > 0 && (
+                          <button
+                            type="button"
+                            title={t('pipeline.transferToClients')}
+                            onClick={() => handleOpenTransferModal(groupItems)}
+                            disabled={transferMutation.isPending}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              padding: '2px 8px',
+                              fontSize: 10.5,
+                              fontWeight: 700,
+                              borderRadius: 6,
+                              background: 'rgba(16, 185, 129, 0.15)',
+                              border: '1px solid rgba(16, 185, 129, 0.4)',
+                              color: '#10b981',
+                              cursor: transferMutation.isPending ? 'not-allowed' : 'pointer',
+                              transition: 'all 150ms ease'
+                            }}
+                          >
+                            <FolderArchive size={11} />
+                            <span>{t('pipeline.transferToClients')}</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Liste des cartes de la colonne (scroll indépendant porté par .pipeline-kanban-column sur desktop) */}
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 8,
+                        flexGrow: 1
+                      }}
+                    >
+                      {groupItems.length === 0 ? (
+                        <div className="rounded-xl border border-dashed border-border/70 px-4 py-8 text-center text-[13px] text-muted-foreground">
+                          {lang === 'en' ? 'No opportunities in this stage' : 'Aucune opportunité à cette étape'}
+                        </div>
+                      ) : null}
+                      {renderedItems.map((item) => (
                   <div
                     key={item.id}
                     onClick={() => setSelectedItem(item)}
@@ -3350,26 +3539,96 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                   </div>
                 ))}
 
-                {groupItems.length === 0 && (
-                  <div
-                    style={{
-                      padding: '20px 14px',
-                      background: 'var(--secondary, #1e2a3b)',
-                      border: '1px dashed var(--border, rgba(255,255,255,0.1))',
-                      borderRadius: 10,
-                      textAlign: 'center',
-                      fontSize: 12,
-                      color: 'var(--muted-foreground, #94a3b8)'
-                    }}
-                  >
-                    {t('pipeline.noProspect')}
+                      {isMobileView && totalMobilePages > 1 && (
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            marginTop: 8,
+                            padding: '8px 10px',
+                            borderRadius: 10,
+                            background: 'var(--secondary, #1a2234)',
+                            border: '1px solid var(--border, rgba(255,255,255,0.1))'
+                          }}
+                        >
+                          <button
+                            type="button"
+                            data-compact-btn="true"
+                            disabled={currentMobilePage <= 1}
+                            onClick={() =>
+                              setMobilePageByStage((prev) => ({
+                                ...prev,
+                                [status]: Math.max(1, currentMobilePage - 1)
+                              }))
+                            }
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              padding: '6px 10px',
+                              minHeight: 34,
+                              fontSize: 12,
+                              fontWeight: 600,
+                              borderRadius: 6,
+                              background: 'transparent',
+                              color:
+                                currentMobilePage <= 1
+                                  ? 'var(--muted-foreground, #64748b)'
+                                  : 'var(--foreground, #f1f5f9)',
+                              border: '1px solid var(--border, rgba(255,255,255,0.1))',
+                              cursor: currentMobilePage <= 1 ? 'not-allowed' : 'pointer',
+                              opacity: currentMobilePage <= 1 ? 0.45 : 1
+                            }}
+                          >
+                            <ChevronLeft size={14} />
+                            <span>{lang === 'en' ? 'Prev' : 'Préc.'}</span>
+                          </button>
+                          <span style={{ fontSize: 12, color: 'var(--muted-foreground, #94a3b8)', fontWeight: 600 }}>
+                            {currentMobilePage} / {totalMobilePages}
+                          </span>
+                          <button
+                            type="button"
+                            data-compact-btn="true"
+                            disabled={currentMobilePage >= totalMobilePages}
+                            onClick={() =>
+                              setMobilePageByStage((prev) => ({
+                                ...prev,
+                                [status]: Math.min(totalMobilePages, currentMobilePage + 1)
+                              }))
+                            }
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              padding: '6px 10px',
+                              minHeight: 34,
+                              fontSize: 12,
+                              fontWeight: 600,
+                              borderRadius: 6,
+                              background: 'transparent',
+                              color:
+                                currentMobilePage >= totalMobilePages
+                                  ? 'var(--muted-foreground, #64748b)'
+                                  : 'var(--foreground, #f1f5f9)',
+                              border: '1px solid var(--border, rgba(255,255,255,0.1))',
+                              cursor: currentMobilePage >= totalMobilePages ? 'not-allowed' : 'pointer',
+                              opacity: currentMobilePage >= totalMobilePages ? 0.45 : 1
+                            }}
+                          >
+                            <span>{lang === 'en' ? 'Next' : 'Suiv.'}</span>
+                            <ChevronRight size={14} />
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                )}
-              </div>
+                )
+              })}
             </div>
-          )
-        })}
-      </div>
+          </>
+        )
+      })()}
 
       <ConfirmDialog
         isOpen={Boolean(itemToDelete)}

@@ -17,6 +17,7 @@ import { useProspectingCountry } from '@/hooks/useProspectingCountry'
 import { getCountryName } from '@sales-companion/shared'
 import { DEPLOYMENT_CONFIG } from '@/lib/deployment-config'
 import { getRoleDisplayLabel, getRoleBadgeStyle } from '@/lib/role-labels'
+import { isMobileExperience } from '@/lib/runtime'
 
 function getUserInitials(user?: { name?: string | null; email?: string | null } | null): string {
   if (!user) return '?'
@@ -48,9 +49,14 @@ export function AppHeader({ onOpenMenuAction }: { onOpenMenuAction?: () => void 
 
   const handleLogout = async () => {
     try {
+      const mobileTarget = isMobileExperience()
       await logout()
       setIsProfileOpen(false)
-      router.push(routes.login)
+      if (mobileTarget) {
+        window.location.replace(routes.welcome)
+      } else {
+        router.push(routes.login)
+      }
     } catch (err) {
       console.error(err)
     }

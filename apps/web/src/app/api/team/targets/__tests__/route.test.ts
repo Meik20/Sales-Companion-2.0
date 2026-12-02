@@ -3,26 +3,28 @@ import { NextRequest } from 'next/server'
 import { GET } from '../route'
 
 const mocks = vi.hoisted(() => {
+  const now = new Date()
+  const currentPeriod = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
   const mockTargets: Array<Record<string, any>> = [
     // Cible pour le membre actif Landry
     {
-      id: 'tm-1_landry-uid_2026-11',
+      id: `tm-1_landry-uid_${currentPeriod}`,
       managerUid: 'tm-1',
       memberId: 'landry-uid',
       memberName: 'Landry FU',
       targetVolume: 50,
       targetValue: 300000,
-      period: '2026-11'
+      period: currentPeriod
     },
     // Cible orpheline d'un ancien membre qui a quitté l'équipe
     {
-      id: 'tm-1_old-rep-uid_2026-11',
+      id: `tm-1_old-rep-uid_${currentPeriod}`,
       managerUid: 'tm-1',
       memberId: 'old-rep-uid',
       memberName: 'Ancien Commercial',
       targetVolume: 50,
       targetValue: 300000,
-      period: '2026-11'
+      period: currentPeriod
     }
   ]
 

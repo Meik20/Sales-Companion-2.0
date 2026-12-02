@@ -17,7 +17,7 @@ import {
 import { useTranslation } from '@/providers/I18nProvider'
 import { routes } from '@/constants/routes'
 import { useLandingCountry } from '@/features/landing/landing-country'
-import { openAppInstallModal } from '@/components/pwa/AppInstallModal'
+import { triggerOfficialAppDownload } from '@/components/pwa/AppInstallModal'
 
 interface DeepDiveFeature {
   tag: string
@@ -322,7 +322,7 @@ export function Features() {
                   {feature.ctaLink === '#download-app' ? (
                     <button
                       type="button"
-                      onClick={() => openAppInstallModal()}
+                      onClick={() => triggerOfficialAppDownload()}
                       className="inline-flex items-center gap-2 rounded-xl bg-secondary px-5 py-2.5 text-sm font-semibold text-foreground transition-all hover:bg-primary hover:text-primary-foreground hover:scale-[1.02] active:scale-[0.98] border border-border hover:border-primary cursor-pointer"
                     >
                       {feature.ctaText}

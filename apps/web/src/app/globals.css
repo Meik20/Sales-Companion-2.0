@@ -1,4 +1,4 @@
-﻿@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Source+Sans+3:ital,wght@0,300;0,400;0,500;0,600;0,700;0,900;1,300;1,400;1,600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Source+Sans+3:ital,wght@0,300;0,400;0,500;0,600;0,700;0,900;1,300;1,400;1,600&display=swap');
 
 @import '../../../../theme.css';
 @import '../styles/firebase-theme.css';
@@ -664,8 +664,10 @@ body {
    ni rendre toute la page responsable du scroll du Kanban. */
 @media (min-width: 768px) {
   .pipeline-kanban-scroll-grid {
-    height: calc(100dvh - 260px);
-    min-height: 420px;
+    width: 100%;
+    min-width: 0;
+    height: clamp(440px, calc(100dvh - 280px), 780px);
+    grid-template-columns: repeat(var(--kanban-cols, 4), minmax(250px, 1fr)) !important;
     align-items: stretch !important;
     overflow-x: auto !important;
     overflow-y: hidden !important;
@@ -676,12 +678,22 @@ body {
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
+    scrollbar-width: thin;
   }
 
   .pipeline-kanban-column-header {
     position: sticky;
     top: 0;
+    z-index: 10;
   }
+}
+
+.pipeline-tabs-scroll::-webkit-scrollbar {
+  display: none;
+}
+.pipeline-tabs-scroll {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* ── Tablette (< 1024px) ── */
@@ -728,18 +740,21 @@ body {
     border-bottom: 1px solid var(--cr-separator-color) !important;
   }
 
-  /* Tap targets – min 44px (WCAG) */
-  button,
-  a[role='button'] {
+  /* Tap targets – min 44px (WCAG), hors contrôles compacts marqués explicitement */
+  button:not([data-compact-btn='true']),
+  a[role='button']:not([data-compact-btn='true']) {
     min-height: 44px;
   }
 
   /* Inputs et selects */
   input,
-  select,
+  select:not([data-compact-select='true']),
   textarea {
     min-height: 44px;
     font-size: 16px !important; /* évite le zoom iOS */
+  }
+  select[data-compact-select='true'] {
+    min-height: 32px;
   }
 
   /* Cards full width sur petits écrans */

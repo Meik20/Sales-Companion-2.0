@@ -6,7 +6,8 @@ import { isSupabaseCompaniesConfigured, searchSupabaseCompanies } from '@/lib/su
 import {
   calculateDistanceKm,
   formatDistance,
-  resolveCompanyCoordinates
+  resolveCompanyCoordinates,
+  isWithinCountryBounds as isWithinCountry
 } from '@/lib/geo-zones'
 import {
   hasCrossCountryAccess,
@@ -27,29 +28,6 @@ async function getAdminModules() {
  * Recherche dans la table Supabase "companies" (annuaire B2B consolidé).
  * Déduit 1 crédit par recherche pour l'utilisateur authentifié.
  */
-const COUNTRY_BOUNDS: Record<
-  string,
-  { minLat: number; maxLat: number; minLng: number; maxLng: number }
-> = {
-  CM: { minLat: 1.5, maxLat: 13.2, minLng: 8.0, maxLng: 16.3 },
-  SN: { minLat: 12.2, maxLat: 16.8, minLng: -17.8, maxLng: -11.2 },
-  CI: { minLat: 4.2, maxLat: 10.8, minLng: -8.7, maxLng: -2.4 },
-  BJ: { minLat: 6.1, maxLat: 12.6, minLng: 0.6, maxLng: 3.9 },
-  TG: { minLat: 5.8, maxLat: 11.3, minLng: -0.3, maxLng: 1.9 },
-  TD: { minLat: 7.0, maxLat: 23.6, minLng: 14.0, maxLng: 24.1 },
-  CF: { minLat: 2.1, maxLat: 11.1, minLng: 14.0, maxLng: 27.6 }
-}
-
-function isWithinCountry(lat: number, lng: number, country: string) {
-  const bounds = COUNTRY_BOUNDS[country]
-  return Boolean(
-    bounds &&
-    lat >= bounds.minLat &&
-    lat <= bounds.maxLat &&
-    lng >= bounds.minLng &&
-    lng <= bounds.maxLng
-  )
-}
 
 export async function GET(request: NextRequest) {
   try {

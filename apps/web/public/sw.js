@@ -1,6 +1,6 @@
 // Service Worker for Sales Companion PWA
-// v14 — Actualisation PWA short_name SC 2.0 et revalidation dynamique du manifeste
-const CACHE_NAME = 'sales-companion-v14'
+// v15 — Bypass téléchargements APK officiels (/downloads/)
+const CACHE_NAME = 'sales-companion-v15'
 
 // Listen for explicit skip waiting request
 self.addEventListener('message', (event) => {
@@ -80,6 +80,9 @@ self.addEventListener('fetch', (event) => {
 
   // ── 2. Skip external / third-party requests
   if (url.origin !== self.location.origin) return
+
+  // ── 2b. Never intercept binary APK downloads under /downloads/
+  if (url.pathname.startsWith('/downloads/')) return
 
   // ── 3. API calls — strictly Network Only, fallback to offline JSON (never cached)
   if (url.pathname.startsWith('/api/')) {

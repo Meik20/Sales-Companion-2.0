@@ -415,32 +415,32 @@ export default function PipelinePage() {
       {/* Barre de stats compacte sur une ligne (48 px, sans bordure imbriquée) */}
       {user?.role === 'member' || user?.role === 'independent' ? (
         <div
-          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-border bg-card px-3.5 py-2 mb-3"
+          className="rounded-xl border border-border bg-card px-3 py-2 sm:px-3.5 mb-2.5 sm:mb-3"
           style={{ minHeight: 48 }}
         >
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 min-w-0">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-x-3 gap-y-1.5 sm:gap-x-4 min-w-0">
             <div
-              className="inline-flex items-center gap-1.5 text-[13px]"
+              className="inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] min-w-0"
               title={`${userStats.prospectionCount} ${t('pipeline.inProspection')} · ${userStats.negociationCount} ${t('pipeline.inNegotiation')}`}
             >
-              <TrendingUp size={14} className="text-primary shrink-0" />
-              <span className="text-muted-foreground font-medium">
+              <TrendingUp size={13} className="text-primary shrink-0" />
+              <span className="text-muted-foreground font-medium truncate">
                 {lang === 'en' ? 'Opportunities' : 'Opportunités'}
               </span>
-              <span className="font-bold text-foreground tabular-nums">{userStats.activeCount}</span>
+              <span className="font-bold text-foreground tabular-nums shrink-0">{userStats.activeCount}</span>
             </div>
 
             <span aria-hidden="true" className="hidden sm:inline-block h-3.5 w-px bg-border" />
 
             <div
-              className="inline-flex items-center gap-1.5 text-[13px]"
+              className="inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] min-w-0"
               title={`${new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'fr-FR').format(userStats.activePipelineAmount)} ${userCurrency}`}
             >
-              <Banknote size={14} className="text-amber-600 dark:text-amber-400 shrink-0" />
-              <span className="text-muted-foreground font-medium">
+              <Banknote size={13} className="text-amber-600 dark:text-amber-400 shrink-0" />
+              <span className="text-muted-foreground font-medium truncate">
                 {lang === 'en' ? 'Value' : 'Valeur'}
               </span>
-              <span className="font-bold text-foreground tabular-nums">
+              <span className="font-bold text-foreground tabular-nums shrink-0">
                 {formatCompactAmount(userStats.activePipelineAmount, lang)} {userCurrency}
               </span>
             </div>
@@ -448,7 +448,7 @@ export default function PipelinePage() {
             <span aria-hidden="true" className="hidden sm:inline-block h-3.5 w-px bg-border" />
 
             <div
-              className="inline-flex items-center gap-1.5 text-[13px]"
+              className="inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] min-w-0"
               title={
                 userStats.overdueCount + userStats.stagnantCount > 0
                   ? `${userStats.overdueCount} ${t('pipeline.overdueAlert')} · ${userStats.stagnantCount} ${lang === 'en' ? 'stagnant' : 'stagnant(s)'}`
@@ -456,15 +456,15 @@ export default function PipelinePage() {
               }
             >
               {userStats.overdueCount + userStats.stagnantCount > 0 ? (
-                <AlertTriangle size={14} className="text-red-500 shrink-0" />
+                <AlertTriangle size={13} className="text-red-500 shrink-0" />
               ) : (
-                <Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <Check size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
               )}
-              <span className="text-muted-foreground font-medium">
+              <span className="text-muted-foreground font-medium truncate">
                 {lang === 'en' ? 'Overdue' : 'Retards'}
               </span>
               <span
-                className={`font-bold tabular-nums ${
+                className={`font-bold tabular-nums shrink-0 ${
                   userStats.overdueCount + userStats.stagnantCount > 0
                     ? 'text-red-600 dark:text-red-400'
                     : 'text-emerald-600 dark:text-emerald-400'
@@ -478,14 +478,15 @@ export default function PipelinePage() {
 
             <button
               type="button"
+              data-compact-btn="true"
               onClick={() => handleStageClick('conclue')}
-              className={`inline-flex items-center gap-1.5 text-[13px] cursor-pointer bg-transparent border-0 p-0 transition-opacity hover:opacity-80 ${
+              className={`inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] min-w-0 cursor-pointer bg-transparent border-0 p-0 text-left transition-opacity hover:opacity-80 ${
                 activeStage === 'conclue' ? 'underline underline-offset-4' : ''
               }`}
             >
-              <CheckCircle2 size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span className="text-muted-foreground font-medium">{t('pipeline.closed')}</span>
-              <span className="font-bold text-foreground tabular-nums">{userStats.conclueCount}</span>
+              <CheckCircle2 size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span className="text-muted-foreground font-medium truncate">{t('pipeline.closed')}</span>
+              <span className="font-bold text-foreground tabular-nums shrink-0">{userStats.conclueCount}</span>
             </button>
           </div>
         </div>

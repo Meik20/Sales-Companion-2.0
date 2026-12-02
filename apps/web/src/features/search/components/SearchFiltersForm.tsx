@@ -1,11 +1,9 @@
-﻿'use client'
+'use client'
 
 import { FormEvent, useState, useEffect } from 'react'
 import { useTranslation } from '@/providers/I18nProvider'
-import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useProspectingCountry } from '@/hooks/useProspectingCountry'
 import { useShortcutCounts } from '@/features/search/hooks/useShortcutCounts'
-import { GEOGRAPHY } from '@sales-companion/shared'
 import {
   Search,
   HardHat,
@@ -16,7 +14,10 @@ import {
   Stethoscope,
   LayoutGrid,
   Home,
-  X
+  X,
+  MapPin,
+  AlertTriangle,
+  RefreshCw
 } from 'lucide-react'
 
 // ─── Data ────────────────────────────────────────────────────────────────────
@@ -33,35 +34,6 @@ const REGION_KEYS: Record<string, string> = {
   'Sud-Ouest': 'sudOuest'
 }
 
-const SECTORS = [
-  'Commerce',
-  'BTP & Construction',
-  'Industrie manufacturière',
-  'Agriculture & Agroalimentaire',
-  'Services & Conseil',
-  'Transport & Logistique',
-  'Hôtellerie & Restauration',
-  'Santé',
-  'Éducation & Formation',
-  'Technologies & Numérique',
-  'Finance & Assurance',
-  'Énergie & Mines'
-]
-const SECTOR_KEYS: Record<string, string> = {
-  Commerce: 'commerce',
-  'BTP & Construction': 'btp',
-  'Industrie manufacturière': 'industrie',
-  'Agriculture & Agroalimentaire': 'agro',
-  'Services & Conseil': 'services',
-  'Transport & Logistique': 'transport',
-  'Hôtellerie & Restauration': 'hotellerie',
-  Santé: 'sante',
-  'Éducation & Formation': 'education',
-  'Technologies & Numérique': 'tech',
-  'Finance & Assurance': 'finance',
-  'Énergie & Mines': 'energie'
-}
-
 const QUICK_SECTORS = [
   { key: null as null | 'btp' | 'commerce' | 'tech' | 'agro' | 'transport' | 'sante', labelKey: 'search.quickAll', value: '', icon: LayoutGrid },
   { key: 'btp' as const, labelKey: 'search.btp', value: 'BTP & Construction', icon: HardHat },
@@ -72,7 +44,13 @@ const QUICK_SECTORS = [
   { key: 'sante' as const, labelKey: 'search.sante', value: 'Santé', icon: Stethoscope }
 ]
 
-import { findNearestGeoZone } from '@/lib/geo-zones'
+import {
+  findNearestGeoZone,
+  getPrimaryGeoZonesForCountry,
+  isWithinCountryBounds,
+  type GeoZone
+} from '@/lib/geo-zones'
+import { requestUserPosition } from '@/lib/geolocation'
 
 type Filters = {
   sector?: string
@@ -88,23 +66,18 @@ type Props = { initialValues?: Filters; onSubmit: (v: Filters) => void; onHome?:
 
 // ─── Component ───────────────────────────────────────────────────────────────
 export function SearchFiltersForm({ initialValues = {}, onSubmit, onHome }: Props) {
-  const { t } = useTranslation()
-  const { user } = useCurrentUser()
+  const { t, lang } = useTranslation()
   // Pays de prospection actif : cookie sc_country (landing) > user.country (Firestore)
   const userCountry = useProspectingCountry()
   const { data: shortcutCounts } = useShortcutCounts()
-  const geography = GEOGRAPHY[userCountry] ?? GEOGRAPHY.CM!
-  const regions = geography.regions
   const [query, setQuery] = useState(initialValues.query ?? '')
   const [sector, setSector] = useState(initialValues.sector ?? '')
   const [region, setRegion] = useState(initialValues.region ?? '')
   const [city, setCity] = useState(initialValues.city ?? '')
-  const [showAdvanced, setShowAdvanced] = useState(false)
   const [geoState, setGeoState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle')
-  const [geoMsg, setGeoMsg] = useState('')
-
-  // Cities available for the selected region
-  const availableCities = region ? (geography.citiesByRegion[region] ?? []) : []
+  const [geoErrorReason, setGeoErrorReason] = useState<
+    null | 'unsupported' | 'denied' | 'unavailable' | 'out_of_country'
+  >(null)
 
   useEffect(() => {
     setQuery(initialValues.query ?? '')
@@ -113,7 +86,10 @@ export function SearchFiltersForm({ initialValues = {}, onSubmit, onHome }: Prop
     setCity(initialValues.city ?? '')
     if (!initialValues.lat && !initialValues.lng) {
       setGeoState('idle')
-      setGeoMsg('')
+      setGeoErrorReason(null)
+    } else {
+      setGeoState('done')
+      setGeoErrorReason(null)
     }
   }, [
     initialValues.query,
@@ -131,7 +107,7 @@ export function SearchFiltersForm({ initialValues = {}, onSubmit, onHome }: Prop
       setRegion('')
       setCity('')
       setGeoState('idle')
-      setGeoMsg('')
+      setGeoErrorReason(null)
     }
     window.addEventListener('sc_search_reset', onReset)
     return () => window.removeEventListener('sc_search_reset', onReset)
@@ -151,11 +127,6 @@ export function SearchFiltersForm({ initialValues = {}, onSubmit, onHome }: Prop
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
-
-  function handleRegionChange(r: string) {
-    setRegion(r)
-    setCity('') // always reset city when region changes
-  }
 
   function submit(overrides: Partial<Filters> = {}) {
     onSubmit({
@@ -177,7 +148,7 @@ export function SearchFiltersForm({ initialValues = {}, onSubmit, onHome }: Prop
     setRegion('')
     setCity('')
     setGeoState('idle')
-    setGeoMsg('')
+    setGeoErrorReason(null)
     onSubmit({})
   }
 
@@ -191,70 +162,43 @@ export function SearchFiltersForm({ initialValues = {}, onSubmit, onHome }: Prop
     })
   }
 
-  function handleLocateMe() {
-    if (!navigator.geolocation) {
-      setGeoState('error')
-      setGeoMsg(t('search.locationNotSupported'))
-      return
-    }
-    // Réinitialiser avant chaque tentative pour débloquer les re-clics successifs
-    setGeoState('idle')
-    setGeoState('loading')
-    setGeoMsg('')
-
-    const onPosSuccess = (pos: GeolocationPosition) => {
-      const { latitude, longitude } = pos.coords
-      const z = findNearestGeoZone(latitude, longitude, userCountry)
-      setRegion(z.region)
-      setCity(z.city)
-      setGeoState('done')
-      setGeoMsg(`${z.city} (${z.region})`)
-      onSubmit({
-        query: query || undefined,
-        sector: sector || undefined,
-        region: z.region,
-        city: z.city,
-        lat: latitude.toString(),
-        lng: longitude.toString(),
-        radius: '10000', // Default 10km radius
-        ts: Date.now().toString()
-      })
-    }
-
-    const onPosError = (err: GeolocationPositionError) => {
-      if (err.code === 1) {
-        setGeoState('error')
-        setGeoMsg(t('search.locationDenied'))
-        return
-      }
-
-      // Repli immédiat en basse précision (Wi-Fi / antenne cellulaire) si GPS satellite a expiré
-      navigator.geolocation.getCurrentPosition(
-        onPosSuccess,
-        () => {
-          setGeoState('error')
-          setGeoMsg(t('search.locationUnavailable'))
-        },
-        {
-          enableHighAccuracy: false,
-          timeout: 8000,
-          maximumAge: 30000
-        }
-      )
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      onPosSuccess,
-      onPosError,
-      {
-        enableHighAccuracy: true,
-        timeout: 6000,
-        maximumAge: 0 // Toujours solliciter une position fraîche
-      }
-    )
+  function submitAroundZone(latitude: number, longitude: number, z: GeoZone) {
+    setRegion(z.region)
+    setCity(z.city)
+    setGeoState('done')
+    setGeoErrorReason(null)
+    onSubmit({
+      query: query || undefined,
+      sector: sector || undefined,
+      region: z.region,
+      city: z.city,
+      lat: latitude.toString(),
+      lng: longitude.toString(),
+      radius: '10000',
+      ts: Date.now().toString()
+    })
   }
 
-  const hasFilters = !!(query || sector || region || city)
+  async function handleLocateMe() {
+    setGeoErrorReason(null)
+    setGeoState('loading')
+
+    const res = await requestUserPosition()
+    if (!res.ok) {
+      setGeoState('error')
+      setGeoErrorReason(res.reason)
+      return
+    }
+
+    if (!isWithinCountryBounds(res.latitude, res.longitude, userCountry)) {
+      setGeoState('error')
+      setGeoErrorReason('out_of_country')
+      return
+    }
+
+    const z = findNearestGeoZone(res.latitude, res.longitude, userCountry)
+    submitAroundZone(res.latitude, res.longitude, z)
+  }
 
   return (
     <>
@@ -588,6 +532,7 @@ export function SearchFiltersForm({ initialValues = {}, onSubmit, onHome }: Prop
                   {onHome && (
                     <button
                       type="button"
+                      data-compact-btn="true"
                       className="sc-home-btn"
                       onClick={onHome}
                       aria-label={t('search.goHome' as any) || 'Accueil'}
@@ -596,12 +541,24 @@ export function SearchFiltersForm({ initialValues = {}, onSubmit, onHome }: Prop
                       {t('search.goHome' as any) || 'Accueil'}
                     </button>
                   )}
+                  <button
+                    type="button"
+                    data-compact-btn="true"
+                    className={`sc-pill${geoState === 'done' ? ' active' : ''}`}
+                    onClick={() => void handleLocateMe()}
+                    disabled={geoState === 'loading'}
+                    aria-label={t('search.aroundMe')}
+                  >
+                    <MapPin size={14} style={{ flexShrink: 0 }} />
+                    {geoState === 'loading' ? t('sidebar.detecting') : t('search.aroundMe')}
+                  </button>
                   {QUICK_SECTORS.map((s) => {
                     const pillCount = s.key ? (shortcutCounts?.pills?.[s.key] ?? 0) : 0
                     return (
                       <button
                         key={s.value}
                         type="button"
+                        data-compact-btn="true"
                         className={`sc-pill${sector === s.value ? ' active' : ''}`}
                         onClick={() => applyQuickSector(s.value)}
                       >
@@ -614,6 +571,61 @@ export function SearchFiltersForm({ initialValues = {}, onSubmit, onHome }: Prop
                 </div>
               </div>
             </div>
+
+            {geoErrorReason && (
+              <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[11.5px] text-foreground">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-amber-700 dark:text-amber-300">
+                    <AlertTriangle size={13} className="shrink-0" />
+                    {geoErrorReason === 'denied'
+                      ? lang === 'en'
+                        ? 'Location permission blocked — enable Location in app/site settings or choose a city:'
+                        : 'Localisation bloquée — autorisez la localisation dans les paramètres ou choisissez une ville :'
+                      : geoErrorReason === 'out_of_country'
+                        ? lang === 'en'
+                          ? 'GPS coordinates outside active country — choose a city:'
+                          : 'Position GPS hors du pays actif — choisissez une ville :'
+                        : lang === 'en'
+                          ? 'GPS unavailable — retry or choose a city:'
+                          : 'GPS indisponible — réessayez ou choisissez une ville :'}
+                  </span>
+                  <button
+                    type="button"
+                    data-compact-btn="true"
+                    onClick={() => setGeoErrorReason(null)}
+                    aria-label={lang === 'en' ? 'Close' : 'Fermer'}
+                    className="rounded p-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {getPrimaryGeoZonesForCountry(userCountry, 4).map((zone) => (
+                    <button
+                      key={`${zone.country}-${zone.city}`}
+                      type="button"
+                      data-compact-btn="true"
+                      onClick={() => submitAroundZone(zone.lat, zone.lng, zone)}
+                      className="inline-flex items-center gap-1 rounded-md border border-primary/30 bg-card px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10 cursor-pointer"
+                    >
+                      <MapPin size={11} />
+                      <span>{zone.city}</span>
+                    </button>
+                  ))}
+                  {geoErrorReason !== 'unsupported' && (
+                    <button
+                      type="button"
+                      data-compact-btn="true"
+                      onClick={() => void handleLocateMe()}
+                      className="inline-flex items-center gap-1 rounded-md border border-border bg-secondary px-2 py-1 text-[11px] font-semibold text-foreground hover:bg-secondary/80 cursor-pointer"
+                    >
+                      <RefreshCw size={11} />
+                      <span>{lang === 'en' ? 'Retry' : 'Réessayer'}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* ── Active filter chips – only shown when there are visible chips (not just sector) ── */}
             {!!(query || region || city) && (

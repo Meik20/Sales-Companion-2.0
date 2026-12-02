@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { PropsWithChildren, useEffect, useState, useRef } from 'react'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
@@ -8,6 +8,7 @@ import { ScIcon } from '@/components/ui/ScIcon'
 import { usePathname, useRouter } from 'next/navigation'
 import { routes } from '@/constants/routes'
 import { useToast } from '@/hooks/useToast'
+import { MOBILE_LOGOUT_STORAGE_KEY } from '@/lib/runtime'
 
 export function AuthGuard({ children }: PropsWithChildren) {
   const { user, loading } = useCurrentUser()
@@ -184,6 +185,14 @@ export function AuthGuard({ children }: PropsWithChildren) {
 
   useEffect(() => {
     if (!loading && !user) {
+      const isMobileLogout =
+        typeof window !== 'undefined' &&
+        sessionStorage.getItem(MOBILE_LOGOUT_STORAGE_KEY) === '1'
+      if (isMobileLogout) {
+        sessionStorage.removeItem(MOBILE_LOGOUT_STORAGE_KEY)
+        window.location.replace(routes.welcome)
+        return
+      }
       window.location.replace('/')
     }
   }, [user, loading])

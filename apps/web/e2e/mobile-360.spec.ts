@@ -20,7 +20,7 @@ test.describe('Mobile 360px & réseau 3G — zéro débordement horizontal', () 
       })
     }
 
-    for (const path of ['/login', '/register', '/support']) {
+    for (const path of ['/login', '/register', '/support', '/welcome']) {
       await page.goto(path, { waitUntil: 'domcontentloaded' })
       await expect(page.locator('body')).toBeVisible()
       const overflow = await page.evaluate(() => {
@@ -28,6 +28,12 @@ test.describe('Mobile 360px & réseau 3G — zéro débordement horizontal', () 
       })
       expect(overflow).toBeLessThanOrEqual(2)
     }
+
+    await page.goto('/welcome', { waitUntil: 'domcontentloaded' })
+    await expect(
+      page.getByRole('heading', { name: /(Bienvenue sur Sales Companion 2\.0|Welcome to Sales Companion 2\.0)/i })
+    ).toBeVisible()
+    await expect(page.locator('a[href="/login"]')).toBeVisible()
   })
 
   test('le Pipeline s affiche sans débordement horizontal à 360px (authentifié)', async ({ browser }) => {
@@ -42,10 +48,38 @@ test.describe('Mobile 360px & réseau 3G — zéro débordement horizontal', () 
     await expect(page.locator('.pipeline-kanban-column').first()).toBeVisible({ timeout: 20_000 })
     await expect(page).toHaveURL(/\/pipeline(?:[/?#]|$)/)
     await expect(page.locator('body')).toBeVisible()
+
+    // Vérifie la présence d'onglets d'étapes sur mobile et la bascule en 1 tap
+    const stageTabs = page.locator('[role="tablist"] [role="tab"]')
+    const tabCount = await stageTabs.count()
+    expect(tabCount).toBeGreaterThanOrEqual(3)
+    await stageTabs.nth(1).click()
+    await expect(stageTabs.nth(1)).toHaveAttribute('aria-selected', 'true')
+    await expect(page.locator('.pipeline-kanban-column')).toHaveCount(1)
+
     const overflow = await page.evaluate(() => {
       return document.documentElement.scrollWidth - document.documentElement.clientWidth
     })
     expect(overflow).toBeLessThanOrEqual(2)
+    await context.close()
+  })
+
+  test('le Pipeline tablette (768px) garde toutes les colonnes sur une seule rangée', async ({ browser }) => {
+    test.skip(!HAS_AUTH_STATE, 'PLAYWRIGHT_STORAGE_STATE absent')
+    const context = await browser.newContext({
+      viewport: { width: 768, height: 1024 },
+      storageState: STORAGE_STATE
+    })
+    const page = await context.newPage()
+    await page.goto('/pipeline', { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('.pipeline-kanban-column').first()).toBeVisible({ timeout: 20_000 })
+
+    const tops = await page
+      .locator('.pipeline-kanban-column')
+      .evaluateAll((cols) => cols.map((c) => Math.round(c.getBoundingClientRect().top)))
+    expect(tops.length).toBeGreaterThanOrEqual(3)
+    expect(new Set(tops).size).toBe(1)
+
     await context.close()
   })
 

@@ -400,106 +400,85 @@ function MobileKanban({
   const colAmount = colItems.reduce((acc, it) => acc + (Number(it.amount) || 0), 0)
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-      {/* Active column header with step indicator and prev/next navigation - Sticky on mobile scroll */}
+    <div className="pipeline-kanban-column" style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+      {/* En-tête sticky sur mobile : étape active + barre d'onglets nommés avec compteurs */}
       <div
+        className="pipeline-kanban-column-header"
         style={{
           position: 'sticky',
           top: '-12px',
           zIndex: 15,
           display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
+          flexDirection: 'column',
           gap: 8,
-          padding: '10px 14px',
-          backgroundColor: 'var(--card, #131c2e)',
+          padding: '10px 12px',
+          backgroundColor: 'var(--card, #121826)',
           backgroundImage: activeCol.gradient,
+          opacity: 1,
           border: `1px solid ${activeCol.border}`,
           borderRadius: '14px 14px 0 0',
-          borderBottom: 'none',
+          borderBottom: `1px solid ${activeCol.border}`,
           boxShadow: '0 4px 14px -2px rgba(0, 0, 0, 0.25)'
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flexWrap: 'wrap' }}>
-          <activeCol.icon size={16} color={activeCol.accent} strokeWidth={2.5} className="shrink-0" />
-          <span
-            style={{
-              fontSize: 13,
-              fontWeight: 800,
-              color: activeCol.color,
-              fontFamily: "'Syne', sans-serif",
-              letterSpacing: '-0.01em',
-              whiteSpace: 'nowrap'
-            }}
-          >
-            {t(activeCol.labelKey) || activeCol.label}
-          </span>
-          <span
-            style={{
-              fontSize: 11,
-              fontWeight: 700,
-              color: activeCol.accent,
-              background: `${activeCol.accent}22`,
-              border: `1px solid ${activeCol.accent}44`,
-              borderRadius: 6,
-              padding: '1px 6px'
-            }}
-          >
-            {colItems.length}
-          </span>
-          {colAmount > 0 && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flexWrap: 'wrap' }}>
+            <activeCol.icon size={16} color={activeCol.accent} strokeWidth={2.5} className="shrink-0" />
+            <span
+              style={{
+                fontSize: 13,
+                fontWeight: 800,
+                color: activeCol.color,
+                fontFamily: "'Syne', sans-serif",
+                letterSpacing: '-0.01em',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              {t(activeCol.labelKey) || activeCol.label}
+            </span>
             <span
               style={{
                 fontSize: 11,
                 fontWeight: 700,
-                color: activeCol.color,
-                background: `${activeCol.accent}15`,
-                border: `1px solid ${activeCol.accent}33`,
+                color: activeCol.accent,
+                background: `${activeCol.accent}22`,
+                border: `1px solid ${activeCol.accent}44`,
                 borderRadius: 6,
-                padding: '1px 6px',
-                whiteSpace: 'nowrap'
+                padding: '1px 6px'
               }}
-              title={`${formatFullAmount(colAmount, lang)} ${currency || ''}`}
             >
-              {formatCompactAmount(colAmount, lang)} {currency || ''}
+              {colItems.length}
             </span>
-          )}
-        </div>
-
-        {/* Mini dot indicators & navigation arrows */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            {COLUMNS.map((c, idx) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => setActiveTab(c.id as any)}
-                aria-label={c.label}
+            {colAmount > 0 && (
+              <span
                 style={{
-                  width: idx === colIndex ? 16 : 6,
-                  height: 6,
-                  borderRadius: 3,
-                  background: idx === colIndex ? activeCol.accent : 'var(--muted-foreground, #64748b)',
-                  opacity: idx === colIndex ? 1 : 0.35,
-                  border: 'none',
-                  padding: 0,
-                  cursor: 'pointer',
-                  transition: 'all 200ms ease'
+                  fontSize: 11,
+                  fontWeight: 700,
+                  color: activeCol.color,
+                  background: `${activeCol.accent}15`,
+                  border: `1px solid ${activeCol.accent}33`,
+                  borderRadius: 6,
+                  padding: '1px 6px',
+                  whiteSpace: 'nowrap'
                 }}
-              />
-            ))}
+                title={`${formatFullAmount(colAmount, lang)} ${currency || ''}`}
+              >
+                {formatCompactAmount(colAmount, lang)} {currency || ''}
+              </span>
+            )}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 3, marginLeft: 4 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
             <button
               type="button"
+              data-compact-btn="true"
               onClick={() => setActiveTab(prevCol.id as any)}
-              aria-label="Étape précédente"
+              aria-label={lang === 'en' ? 'Previous stage' : 'Étape précédente'}
               style={{
-                width: 26,
-                height: 26,
-                borderRadius: 7,
-                background: 'var(--secondary, #1e2a3b)',
+                width: 30,
+                height: 30,
+                borderRadius: 8,
+                background: 'var(--secondary, #1a2234)',
                 border: `1px solid ${activeCol.border}`,
                 display: 'flex',
                 alignItems: 'center',
@@ -512,13 +491,14 @@ function MobileKanban({
             </button>
             <button
               type="button"
+              data-compact-btn="true"
               onClick={() => setActiveTab(nextCol.id as any)}
-              aria-label="Étape suivante"
+              aria-label={lang === 'en' ? 'Next stage' : 'Étape suivante'}
               style={{
-                width: 26,
-                height: 26,
-                borderRadius: 7,
-                background: 'var(--secondary, #1e2a3b)',
+                width: 30,
+                height: 30,
+                borderRadius: 8,
+                background: 'var(--secondary, #1a2234)',
                 border: `1px solid ${activeCol.border}`,
                 display: 'flex',
                 alignItems: 'center',
@@ -530,6 +510,82 @@ function MobileKanban({
               <ChevronRight size={14} />
             </button>
           </div>
+        </div>
+
+        {/* Onglets nommés horizontaux pour changer d'étape en 1 tap */}
+        <div
+          className="pipeline-tabs-scroll"
+          role="tablist"
+          aria-label={lang === 'en' ? 'Pipeline stages' : 'Étapes du pipeline'}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            overflowX: 'auto',
+            WebkitOverflowScrolling: 'touch'
+          }}
+        >
+          {COLUMNS.map((c) => {
+            const isSelected = c.id === activeTab
+            const count = columns[c.id]?.length ?? 0
+            return (
+              <button
+                key={c.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                data-compact-btn="true"
+                onClick={() => setActiveTab(c.id as any)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  padding: '5px 10px',
+                  minHeight: 34,
+                  borderRadius: 999,
+                  fontSize: 11.5,
+                  fontWeight: isSelected ? 700 : 600,
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                  cursor: 'pointer',
+                  border: isSelected
+                    ? `1px solid ${c.accent}`
+                    : '1px solid var(--border, rgba(255,255,255,0.12))',
+                  backgroundColor: isSelected
+                    ? `${c.accent}22`
+                    : 'var(--card, #121826)',
+                  color: isSelected
+                    ? 'var(--foreground, #f8fafc)'
+                    : 'var(--muted-foreground, #94a3b8)',
+                  transition: 'all 150ms ease'
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: 7,
+                    height: 7,
+                    borderRadius: '999px',
+                    backgroundColor: c.accent,
+                    flexShrink: 0
+                  }}
+                />
+                <span>{t(c.labelKey) || c.label}</span>
+                <span
+                  style={{
+                    fontSize: 10.5,
+                    fontWeight: 700,
+                    padding: '1px 5px',
+                    borderRadius: 999,
+                    backgroundColor: isSelected ? c.accent : 'var(--secondary, #1a2234)',
+                    color: isSelected ? '#ffffff' : 'var(--foreground, #f8fafc)'
+                  }}
+                >
+                  {count}
+                </span>
+              </button>
+            )
+          })}
         </div>
       </div>
 
@@ -772,7 +828,7 @@ export function UserPipelineKanban({
           gap: 16,
           overflowX: 'auto',
           paddingBottom: 8,
-          alignItems: 'start'
+          ['--kanban-cols' as string]: COLUMNS.length
         }}
       >
         {COLUMNS.map((col) => {
@@ -794,8 +850,7 @@ export function UserPipelineKanban({
               style={{
                 background: 'var(--secondary, rgba(0,0,0,0.02))',
                 display: 'flex',
-                flexDirection: 'column',
-                minHeight: 320
+                flexDirection: 'column'
               }}
             >
               {/* Header sticky interne: il reste accroché à sa propre colonne */}
@@ -969,12 +1024,16 @@ export function UserPipelineKanban({
               {totalPages > 1 && (
                 <div
                   style={{
+                    position: 'sticky',
+                    bottom: 0,
+                    zIndex: 10,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     padding: '10px 14px',
                     borderTop: `1px solid ${col.border}`,
-                    background: 'var(--card, #131c2e)',
+                    backgroundColor: 'var(--card, #121826)',
+                    opacity: 1,
                     flexShrink: 0
                   }}
                 >

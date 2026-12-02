@@ -111,6 +111,53 @@ export const COUNTRY_GEO_ZONES: Record<string, GeoZone[]> = {
 }
 
 /**
+ * Bornes géographiques approximatives par pays supporté (validation GPS).
+ */
+export const COUNTRY_BOUNDS: Record<
+  string,
+  { minLat: number; maxLat: number; minLng: number; maxLng: number }
+> = {
+  CM: { minLat: 1.5, maxLat: 13.2, minLng: 8.0, maxLng: 16.3 },
+  SN: { minLat: 12.2, maxLat: 16.8, minLng: -17.8, maxLng: -11.2 },
+  CI: { minLat: 4.2, maxLat: 10.8, minLng: -8.7, maxLng: -2.4 },
+  BJ: { minLat: 6.1, maxLat: 12.6, minLng: 0.6, maxLng: 3.9 },
+  TG: { minLat: 5.8, maxLat: 11.3, minLng: -0.3, maxLng: 1.9 },
+  TD: { minLat: 7.0, maxLat: 23.6, minLng: 14.0, maxLng: 24.1 },
+  CF: { minLat: 2.1, maxLat: 11.1, minLng: 14.0, maxLng: 27.6 }
+}
+
+export function isWithinCountryBounds(lat: number, lng: number, countryCode: string): boolean {
+  const bounds = COUNTRY_BOUNDS[countryCode?.toUpperCase()]
+  return Boolean(
+    bounds &&
+      lat >= bounds.minLat &&
+      lat <= bounds.maxLat &&
+      lng >= bounds.minLng &&
+      lng <= bounds.maxLng
+  )
+}
+
+/**
+ * Retourne les pôles urbains principaux d'un pays (un par région dans la limite demandée)
+ * pour proposer un repli immédiat en 1 tap si la géolocalisation GPS est bloquée.
+ */
+export function getPrimaryGeoZonesForCountry(countryCode = 'CM', limit = 4): GeoZone[] {
+  const zones = COUNTRY_GEO_ZONES[countryCode?.toUpperCase()] || COUNTRY_GEO_ZONES.CM || []
+  const seenRegions = new Set<string>()
+  const result: GeoZone[] = []
+
+  for (const z of zones) {
+    if (!seenRegions.has(z.region)) {
+      seenRegions.add(z.region)
+      result.push(z)
+      if (result.length >= limit) break
+    }
+  }
+
+  return result
+}
+
+/**
  * Calcule la zone urbaine la plus proche des coordonnées GPS données.
  */
 export function findNearestGeoZone(lat: number, lng: number, countryCode = 'CM'): GeoZone {

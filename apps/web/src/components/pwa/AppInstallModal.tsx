@@ -28,6 +28,9 @@ type PlatformTab = 'android' | 'ios' | 'desktop'
 const DISMISS_KEY = 'sc_app_install_modal_dismissed_until'
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000
 
+export const ANDROID_APK_URL = '/downloads/sc-2-0.apk'
+export const ANDROID_APK_FILENAME = 'Sales-Companion-2.0.apk'
+
 function detectPlatform(): PlatformTab {
   if (typeof navigator === 'undefined') return 'desktop'
   const ua = navigator.userAgent || ''
@@ -60,6 +63,25 @@ export function openAppInstallModal(platform?: PlatformTab) {
   )
 }
 
+/**
+ * Déclenche directement le téléchargement de l'APK officiel sur Android
+ * tout en ouvrant la modale d'instructions d'installation.
+ */
+export function triggerOfficialAppDownload(platform?: PlatformTab) {
+  if (typeof window === 'undefined') return
+  const targetPlatform = platform ?? detectPlatform()
+  if (targetPlatform === 'android' && !checkIsStandalone()) {
+    const link = document.createElement('a')
+    link.href = ANDROID_APK_URL
+    link.download = ANDROID_APK_FILENAME
+    link.rel = 'noopener noreferrer'
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+  }
+  openAppInstallModal(targetPlatform)
+}
+
 export function AppInstallModal() {
   const { lang } = useTranslation()
   const isEn = lang === 'en'
@@ -84,7 +106,14 @@ export function AppInstallModal() {
     setDetectedOS(os)
     setActiveTab(os)
 
-    // Écoute de l'événement natif Android / Chrome
+    // Ouverture automatique via QR code / lien direct (?install=1)
+    const params = new URLSearchParams(window.location.search)
+    if (!standalone && params.get('install') === '1') {
+      setIsOpen(true)
+    }
+
+    // Écoute de l'événement natif navigateur (supprime la mini-barre PWA par défaut sur Android
+    // afin de privilégier l'APK officiel comme application unique)
     const installPromptHandler = (e: Event) => {
       e.preventDefault()
       setDeferredPrompt(e as BeforeInstallPromptEvent)
@@ -118,15 +147,16 @@ export function AppInstallModal() {
       const isDismissed = dismissedUntil && Number(dismissedUntil) > Date.now()
 
       if (!isDismissed) {
-        // Déclencher après 10 secondes d'attention ou au premier scroll
+        const delayMs = os === 'desktop' ? 8000 : 3500
+        const scrollThreshold = os === 'desktop' ? 400 : 200
         const timer = setTimeout(() => {
           startTransition(() => {
             setShowPromptBanner(true)
           })
-        }, 10000)
+        }, delayMs)
 
         const scrollHandler = () => {
-          if (window.scrollY > 400) {
+          if (window.scrollY > scrollThreshold) {
             setShowPromptBanner(true)
             window.removeEventListener('scroll', scrollHandler)
           }
@@ -178,8 +208,9 @@ export function AppInstallModal() {
     }
   }
 
-  // URL pour le QR Code desktop
-  const qrTargetUrl = typeof window !== 'undefined' ? window.location.origin : 'https://salescompanion2-0.com'
+  // URL pour le QR Code desktop (?install=1 ouvre l'installeur adapté Android APK / iOS)
+  const qrTargetUrl =
+    typeof window !== 'undefined' ? `${window.location.origin}/?install=1` : 'https://salescompanion2-0.com/?install=1'
   const qrApiUrl = `/api/qr?data=${encodeURIComponent(qrTargetUrl)}`
 
   return (
@@ -244,33 +275,67 @@ export function AppInstallModal() {
               </div>
 
               <p style={{ margin: '4px 0 10px', fontSize: 11.5, color: 'var(--muted-foreground, #94a3b8)', lineHeight: 1.4 }}>
-                {isEn
-                  ? 'Install the app on your device for instant offline access during field visits.'
-                  : "Téléchargez l'application sur votre appareil pour prospecter même sans connexion."}
+                {detectedOS === 'android'
+                  ? isEn
+                    ? 'Download the official Android app (.apk · 1.7 MB) for full field prospecting.'
+                    : "Téléchargez l'application officielle Android (.apk · 1,7 Mo) pour prospecter sur le terrain."
+                  : isEn
+                    ? 'Get the official mobile app on your device for instant field access.'
+                    : "Téléchargez l'application officielle sur votre téléphone pour prospecter sur le terrain."}
               </p>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <button
-                  type="button"
-                  onClick={handleOpenFromBanner}
-                  style={{
-                    backgroundColor: '#1B7A3E',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: 8,
-                    padding: '6px 14px',
-                    fontSize: 11.5,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    boxShadow: '0 2px 8px rgba(27, 122, 62, 0.35)'
-                  }}
-                >
-                  <Download size={13} />
-                  <span>{isEn ? 'Download App' : "Télécharger l'app"}</span>
-                </button>
+                {detectedOS === 'android' ? (
+                  <a
+                    href={ANDROID_APK_URL}
+                    download={ANDROID_APK_FILENAME}
+                    onClick={() => {
+                      setShowPromptBanner(false)
+                      setActiveTab('android')
+                      setIsOpen(true)
+                    }}
+                    style={{
+                      backgroundColor: '#1B7A3E',
+                      color: '#ffffff',
+                      border: 'none',
+                      borderRadius: 8,
+                      padding: '6px 14px',
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      textDecoration: 'none',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      boxShadow: '0 2px 8px rgba(27, 122, 62, 0.35)'
+                    }}
+                  >
+                    <Download size={13} />
+                    <span>{isEn ? 'Download APK (1.7 MB)' : 'Télécharger APK (1,7 Mo)'}</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleOpenFromBanner}
+                    style={{
+                      backgroundColor: '#1B7A3E',
+                      color: '#ffffff',
+                      border: 'none',
+                      borderRadius: 8,
+                      padding: '6px 14px',
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      boxShadow: '0 2px 8px rgba(27, 122, 62, 0.35)'
+                    }}
+                  >
+                    <Download size={13} />
+                    <span>{isEn ? 'Download App' : "Télécharger l'app"}</span>
+                  </button>
+                )}
 
                 <button
                   type="button"
@@ -459,7 +524,7 @@ export function AppInstallModal() {
 
             {/* Corps de la modale selon l'onglet actif */}
             <div style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-              {/* ── ONGLET ANDROID ── */}
+              {/* ── ONGLET ANDROID (APK OFFICIEL) ── */}
               {activeTab === 'android' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                   <div
@@ -475,112 +540,99 @@ export function AppInstallModal() {
                   >
                     <Sparkles size={18} style={{ color: '#1B7A3E', flexShrink: 0, marginTop: 2 }} />
                     <div style={{ fontSize: 12, color: 'var(--foreground, #ffffff)', lineHeight: 1.45 }}>
-                      <strong>{isEn ? 'Instant 1-tap install' : 'Installation directe en 1 clic'}</strong>
+                      <strong>
+                        {isEn
+                          ? 'Official Android Application (APK · 1.7 MB)'
+                          : 'Application Android Officielle (APK · 1,7 Mo)'}
+                      </strong>
                       <p style={{ margin: '2px 0 0', color: 'var(--muted-foreground, #94a3b8)', fontSize: 11.5 }}>
                         {isEn
-                          ? 'No app store required. Works 100% offline with full database sync.'
-                          : 'Aucun Play Store requis. Fonctionne 100% hors-ligne avec synchronisation automatique.'}
+                          ? 'Direct download without Play Store. Dedicated native package with full synchronization.'
+                          : 'Téléchargement direct officiel sans Play Store. Package Android dédié avec synchronisation complète.'}
                       </p>
                     </div>
                   </div>
 
-                  {deferredPrompt && (
-                    <button
-                      type="button"
-                      onClick={handleNativeInstall}
-                      style={{
-                        backgroundColor: '#1B7A3E',
-                        color: '#ffffff',
-                        border: 'none',
-                        borderRadius: 12,
-                        padding: '12px 18px',
-                        fontSize: 13,
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 8,
-                        boxShadow: '0 4px 14px rgba(27, 122, 62, 0.4)',
-                        transition: 'transform 100ms ease'
-                      }}
-                    >
-                      <Download size={16} />
-                      <span>{isEn ? 'Install App on this Android Device' : "Installer l'application sur cet appareil Android"}</span>
-                    </button>
-                  )}
+                  <a
+                    href={ANDROID_APK_URL}
+                    download={ANDROID_APK_FILENAME}
+                    style={{
+                      backgroundColor: '#1B7A3E',
+                      color: '#ffffff',
+                      border: 'none',
+                      borderRadius: 12,
+                      padding: '13px 18px',
+                      fontSize: 13.5,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      textDecoration: 'none',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 8,
+                      boxShadow: '0 4px 14px rgba(27, 122, 62, 0.4)',
+                      transition: 'transform 100ms ease'
+                    }}
+                  >
+                    <Download size={17} />
+                    <span>
+                      {isEn
+                        ? 'Download Sales-Companion-2.0.apk'
+                        : 'Télécharger Sales-Companion-2.0.apk'}
+                    </span>
+                  </a>
 
-                  {installSuccess ? (
-                    <div
-                      style={{
-                        padding: 12,
-                        borderRadius: 10,
-                        backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                        border: '1px solid rgba(16, 185, 129, 0.35)',
-                        color: '#10b981',
-                        fontSize: 12,
-                        fontWeight: 600,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 8
-                      }}
-                    >
-                      <Check size={16} />
-                      <span>{isEn ? 'App successfully installed on your device!' : 'Application installée avec succès sur votre appareil !'}</span>
-                    </div>
-                  ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                      <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted-foreground, #94a3b8)', textTransform: 'uppercase' }}>
-                        {isEn ? 'How to install manually from Chrome / Edge:' : 'Instructions d’installation depuis Chrome / Edge :'}
-                      </span>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted-foreground, #94a3b8)', textTransform: 'uppercase' }}>
+                      {isEn ? '3 quick steps to install on Android:' : 'Installation en 3 étapes rapides sur Android :'}
+                    </span>
 
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        {[
-                          {
-                            step: '1',
-                            text: isEn
-                              ? 'Tap the three dots menu (⋮) at the top right of your browser.'
-                              : 'Appuyez sur le menu (⋮) en haut à droite de votre navigateur.'
-                          },
-                          {
-                            step: '2',
-                            text: isEn
-                              ? 'Select "Install app" or "Add to Home screen".'
-                              : 'Sélectionnez « Installer l’application » ou « Ajouter à l’écran d’accueil ».'
-                          },
-                          {
-                            step: '3',
-                            text: isEn
-                              ? 'Confirm by tapping "Install". The Sales Companion 2.0 icon is now on your home screen.'
-                              : 'Confirmez en appuyant sur « Installer ». L’icône officielle s’ajoute immédiatement à votre écran d’accueil.'
-                          }
-                        ].map((s) => (
-                          <div key={s.step} style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-                            <span
-                              style={{
-                                width: 22,
-                                height: 22,
-                                borderRadius: '50%',
-                                backgroundColor: 'rgba(27, 122, 62, 0.2)',
-                                color: '#1B7A3E',
-                                fontSize: 11,
-                                fontWeight: 800,
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                flexShrink: 0
-                              }}
-                            >
-                              {s.step}
-                            </span>
-                            <span style={{ fontSize: 12, color: 'var(--foreground, #ffffff)', lineHeight: 1.45 }}>
-                              {s.text}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      {[
+                        {
+                          step: '1',
+                          text: isEn
+                            ? 'Tap the green button above to download Sales-Companion-2.0.apk.'
+                            : 'Appuyez sur le bouton vert ci-dessus pour télécharger Sales-Companion-2.0.apk.'
+                        },
+                        {
+                          step: '2',
+                          text: isEn
+                            ? 'Open the completed download notification (or your phone’s Downloads folder).'
+                            : 'Ouvrez la notification de téléchargement terminé (ou le dossier Téléchargements).'
+                        },
+                        {
+                          step: '3',
+                          text: isEn
+                            ? 'If prompted, allow "Install unknown apps" for your browser, then tap "Install".'
+                            : 'Si Android le demande, autorisez « Installer des applications inconnues » pour votre navigateur, puis touchez « Installer ».'
+                        }
+                      ].map((s) => (
+                        <div key={s.step} style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                          <span
+                            style={{
+                              width: 22,
+                              height: 22,
+                              borderRadius: '50%',
+                              backgroundColor: 'rgba(27, 122, 62, 0.2)',
+                              color: '#1B7A3E',
+                              fontSize: 11,
+                              fontWeight: 800,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              flexShrink: 0
+                            }}
+                          >
+                            {s.step}
+                          </span>
+                          <span style={{ fontSize: 12, color: 'var(--foreground, #ffffff)', lineHeight: 1.45 }}>
+                            {s.text}
+                          </span>
+                        </div>
+                      ))}
                     </div>
-                  )}
+                  </div>
                 </div>
               )}
 
@@ -721,12 +773,55 @@ export function AppInstallModal() {
 
                     <p style={{ margin: 0, fontSize: 11.5, color: 'var(--muted-foreground, #94a3b8)', maxWidth: 360, lineHeight: 1.45 }}>
                       {isEn
-                        ? 'Point your phone camera at this QR code to open and install Sales Companion on Android or iPhone.'
-                        : 'Pointez l’appareil photo de votre smartphone vers ce code pour ouvrir et installer Sales Companion sur Android ou iPhone.'}
+                        ? 'Point your phone camera at this QR code to download the Android APK or install on iPhone.'
+                        : 'Pointez l’appareil photo de votre smartphone vers ce code pour télécharger l’APK Android ou installer sur iPhone.'}
                     </p>
+
+                    <a
+                      href={ANDROID_APK_URL}
+                      download={ANDROID_APK_FILENAME}
+                      style={{
+                        backgroundColor: '#1B7A3E',
+                        color: '#ffffff',
+                        borderRadius: 10,
+                        padding: '9px 14px',
+                        fontSize: 12,
+                        fontWeight: 700,
+                        textDecoration: 'none',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6
+                      }}
+                    >
+                      <Download size={14} />
+                      <span>
+                        {isEn
+                          ? 'Download Android APK directly (1.7 MB)'
+                          : "Télécharger l'APK Android sur cet ordinateur (1,7 Mo)"}
+                      </span>
+                    </a>
                   </div>
 
-                  {deferredPrompt && (
+                  {installSuccess ? (
+                    <div
+                      style={{
+                        padding: 10,
+                        borderRadius: 10,
+                        backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                        border: '1px solid rgba(16, 185, 129, 0.35)',
+                        color: '#10b981',
+                        fontSize: 12,
+                        fontWeight: 600,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 8
+                      }}
+                    >
+                      <Check size={16} />
+                      <span>{isEn ? 'Desktop app installed!' : 'Application installée sur cet ordinateur !'}</span>
+                    </div>
+                  ) : deferredPrompt ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'center' }}>
                       <span style={{ fontSize: 11, color: 'var(--muted-foreground, #94a3b8)' }}>
                         {isEn ? 'Or install as a desktop application on this PC/Mac:' : 'Ou installez comme application de bureau sur cet ordinateur :'}
@@ -752,7 +847,7 @@ export function AppInstallModal() {
                         <span>{isEn ? 'Install Desktop App' : "Installer l'application bureau"}</span>
                       </button>
                     </div>
-                  )}
+                  ) : null}
                 </div>
               )}
 

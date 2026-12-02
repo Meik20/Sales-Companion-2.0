@@ -90,6 +90,17 @@ const nextConfig: NextConfig = {
         headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }]
       },
 
+      // ── Téléchargement APK officiel Android ───────────────────────────────
+      {
+        source: '/downloads/:path*.apk',
+        headers: [
+          { key: 'Content-Type', value: 'application/vnd.android.package-archive' },
+          { key: 'Content-Disposition', value: 'attachment; filename="Sales-Companion-2.0.apk"' },
+          { key: 'Cache-Control', value: 'public, max-age=3600, must-revalidate' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' }
+        ]
+      },
+
       // ── Sitemap & robots.txt : accès libre pour les crawlers SEO ───────
       {
         source: '/(sitemap.xml|robots.txt)',

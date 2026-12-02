@@ -8,7 +8,7 @@ import { useTranslation } from '@/providers/I18nProvider'
 import { routes } from '@/constants/routes'
 import { useLandingCountry } from '@/features/landing/landing-country'
 import { CountryFlag } from '@/components/ui/CountrySelect'
-import { openAppInstallModal } from '@/components/pwa/AppInstallModal'
+import { triggerOfficialAppDownload } from '@/components/pwa/AppInstallModal'
 
 const LinkedInIcon = ({ className }: { className?: string }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor">
@@ -102,11 +102,11 @@ export function CtaFooter() {
             </Link>
             <button
               type="button"
-              onClick={() => openAppInstallModal()}
+              onClick={() => triggerOfficialAppDownload()}
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-5 py-3.5 text-sm font-semibold text-white backdrop-blur-md transition-all hover:bg-white/20 hover:border-white/50 cursor-pointer"
             >
               <Smartphone className="h-4 w-4 text-white" />
-              {isEn ? 'Download App (Android & iOS)' : "Télécharger l'application (Android & iOS)"}
+              {isEn ? 'Download App (Android APK & iOS)' : "Télécharger l'app (Android APK & iOS)"}
             </button>
           </div>
           <p className="relative z-10 mx-auto mt-4 text-xs text-emerald-200/90 font-medium">
@@ -169,7 +169,7 @@ export function CtaFooter() {
                     {link.href === '#download-app' ? (
                       <button
                         type="button"
-                        onClick={() => openAppInstallModal()}
+                        onClick={() => triggerOfficialAppDownload()}
                         className="text-muted-foreground transition-colors hover:text-foreground text-left cursor-pointer"
                       >
                         {link.label}

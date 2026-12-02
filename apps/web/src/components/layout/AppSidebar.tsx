@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useState, useEffect } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
@@ -34,13 +34,15 @@ import {
   Check,
   PanelLeftClose,
   PanelLeftOpen,
-  X
+  X,
+  AlertTriangle,
+  RefreshCw
 } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useTranslation } from '@/providers/I18nProvider'
 import { useNetworkStatus } from '@/hooks/useNetworkStatus'
 import { GEOGRAPHY } from '@sales-companion/shared'
-import { isMobileRuntime } from '@/lib/runtime'
+import { isMobileRuntime, isMobileExperience } from '@/lib/runtime'
 import { ScIcon } from '@/components/ui/ScIcon'
 import { getRoleDisplayLabel, getRoleBadgeStyle } from '@/lib/role-labels'
 
@@ -190,7 +192,13 @@ const SECTOR_KEYS: Record<string, string> = {
   'Finance & Assurance': 'finance',
   'Énergie & Mines': 'energie'
 }
-import { findNearestGeoZone } from '@/lib/geo-zones'
+import {
+  findNearestGeoZone,
+  getPrimaryGeoZonesForCountry,
+  isWithinCountryBounds,
+  type GeoZone
+} from '@/lib/geo-zones'
+import { requestUserPosition } from '@/lib/geolocation'
 
 // ── Section label separator ─────────────────────────────────────────────
 function SectionLabel({ children, collapsed }: { children: string; collapsed?: boolean }) {
@@ -227,6 +235,9 @@ export function AppSidebar({
   const [city, setCity] = useState('')
   const [sector, setSector] = useState('')
   const [geoState, setGeoState] = useState<'idle' | 'loading' | 'done'>('idle')
+  const [geoErrorReason, setGeoErrorReason] = useState<
+    null | 'unsupported' | 'denied' | 'unavailable' | 'out_of_country'
+  >(null)
 
   const { theme, setTheme, resolvedTheme } = useTheme()
   const { t, lang, setLang } = useTranslation()
@@ -242,6 +253,7 @@ export function AppSidebar({
       setCity('')
       setSector('')
       setGeoState('idle')
+      setGeoErrorReason(null)
     }
     window.addEventListener('sc_search_reset', handleReset)
     return () => window.removeEventListener('sc_search_reset', handleReset)
@@ -271,79 +283,48 @@ export function AppSidebar({
 
   const prospectingCountry = useProspectingCountry()
 
-  function handleLocateMe() {
-    if (!navigator.geolocation) {
-      pushToast({
-        type: 'error',
-        title: t('search.locationNotSupported' as any) || 'Géolocalisation non supportée par votre navigateur.'
-      })
+  function navigateAroundCoordinates(latitude: number, longitude: number, zone: GeoZone) {
+    setRegion(zone.region)
+    setCity(zone.city)
+    setGeoState('done')
+    setGeoErrorReason(null)
+
+    const rValue = radius === 'National' ? 50000 : parseInt(radius, 10) * 1000
+    const params = new URLSearchParams()
+    params.set('lat', latitude.toString())
+    params.set('lng', longitude.toString())
+    params.set('radius', rValue.toString())
+    params.set('region', zone.region)
+    params.set('city', zone.city)
+    if (sector) params.set('sector', sector)
+    // Timestamp anti-cache : garantit que Next.js navigue et que React Query
+    // déclenche un nouveau fetch même si lat/lng sont identiques au précédent.
+    params.set('ts', Date.now().toString())
+
+    router.push(`/search?${params.toString()}`)
+    onCloseAction?.()
+  }
+
+  async function handleLocateMe() {
+    setGeoErrorReason(null)
+    setGeoState('loading')
+
+    const res = await requestUserPosition()
+    if (!res.ok) {
+      setGeoState('idle')
+      setGeoErrorReason(res.reason)
       return
     }
 
-    setGeoState('loading')
-
-    const onPosSuccess = (pos: GeolocationPosition) => {
-      const { latitude, longitude } = pos.coords
-      const z = findNearestGeoZone(latitude, longitude, prospectingCountry)
-      setRegion(z.region)
-      setCity(z.city)
-      setGeoState('done')
-
-      const rValue = radius === 'National' ? 50000 : parseInt(radius) * 1000
-      const params = new URLSearchParams()
-      params.set('lat', latitude.toString())
-      params.set('lng', longitude.toString())
-      params.set('radius', rValue.toString())
-      params.set('region', z.region)
-      params.set('city', z.city)
-      if (sector) params.set('sector', sector)
-      // Timestamp anti-cache : garantit que Next.js navigue et que React Query
-      // déclenche un nouveau fetch même si lat/lng sont identiques au précédent.
-      params.set('ts', Date.now().toString())
-
-      router.push(`/search?${params.toString()}`)
-      onCloseAction?.()
+    const { latitude, longitude } = res
+    if (!isWithinCountryBounds(latitude, longitude, prospectingCountry)) {
+      setGeoState('idle')
+      setGeoErrorReason('out_of_country')
+      return
     }
 
-    const onPosError = (err: GeolocationPositionError) => {
-      if (err.code === 1) {
-        // Permission explicitement refusée par l'utilisateur
-        setGeoState('idle')
-        pushToast({
-          type: 'error',
-          title: t('search.locationDenied' as any) || 'Accès à la position refusé. Veuillez autoriser la géolocalisation.'
-        })
-        return
-      }
-
-      // Si haute précision satellite (GPS pur) a expiré ou indisponible en intérieur,
-      // on tente immédiatement un repli en basse précision (Wi-Fi / triangulation réseau)
-      navigator.geolocation.getCurrentPosition(
-        onPosSuccess,
-        () => {
-          setGeoState('idle')
-          pushToast({
-            type: 'error',
-            title: t('search.locationUnavailable' as any) || 'Position géographique temporairement indisponible.'
-          })
-        },
-        {
-          enableHighAccuracy: false,
-          timeout: 8000,
-          maximumAge: 30000
-        }
-      )
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      onPosSuccess,
-      onPosError,
-      {
-        enableHighAccuracy: true,
-        timeout: 6000,
-        maximumAge: 0 // Toujours solliciter une mesure fraîche
-      }
-    )
+    const z = findNearestGeoZone(latitude, longitude, prospectingCountry)
+    navigateAroundCoordinates(latitude, longitude, z)
   }
 
   if (!user) return null
@@ -352,9 +333,13 @@ export function AppSidebar({
 
   const handleLogout = async () => {
     try {
+      const mobileTarget = isMobileExperience()
       await logout()
       pushToast({ type: 'success', title: t('sidebar.logoutSuccess') })
       if (onCloseAction) onCloseAction()
+      if (mobileTarget) {
+        window.location.replace(routes.welcome)
+      }
     } catch {
       pushToast({ type: 'error', title: t('sidebar.logoutError') })
     }
@@ -523,6 +508,83 @@ export function AppSidebar({
                     <option className="bg-popover text-foreground">National</option>
                   </select>
                 </div>
+
+                {/* Aide contextuelle & repli 1-tap par ville si GPS bloqué / hors zone */}
+                {geoErrorReason && (
+                  <div className="mt-1 rounded-lg border border-amber-500/35 bg-amber-500/10 p-2.5 text-[11px] leading-snug text-foreground">
+                    <div className="flex items-start justify-between gap-1.5">
+                      <div className="flex items-start gap-1.5 font-semibold text-amber-700 dark:text-amber-300">
+                        <AlertTriangle size={13} className="mt-0.5 shrink-0" />
+                        <span>
+                          {geoErrorReason === 'denied'
+                            ? lang === 'en'
+                              ? 'Location permission blocked'
+                              : 'Localisation bloquée'
+                            : geoErrorReason === 'out_of_country'
+                              ? lang === 'en'
+                                ? 'Position outside active country'
+                                : 'Position hors du pays actif'
+                              : geoErrorReason === 'unsupported'
+                                ? lang === 'en'
+                                  ? 'Geolocation unsupported'
+                                  : 'Géolocalisation indisponible'
+                                : lang === 'en'
+                                  ? 'GPS signal unavailable'
+                                  : 'Signal GPS indisponible'}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        data-compact-btn="true"
+                        onClick={() => setGeoErrorReason(null)}
+                        aria-label={lang === 'en' ? 'Close' : 'Fermer'}
+                        className="rounded p-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+
+                    <p className="mt-1 text-[10.5px] text-muted-foreground">
+                      {geoErrorReason === 'denied'
+                        ? lang === 'en'
+                          ? 'Enable Location in your app/site permissions and turn on device GPS, or pick a hub below:'
+                          : 'Activez la localisation dans les paramètres de l’app/site et le GPS du téléphone, ou choisissez un pôle :'
+                        : geoErrorReason === 'out_of_country'
+                          ? lang === 'en'
+                            ? 'Your current GPS coordinates are outside this country. Pick a local hub below:'
+                            : 'Votre GPS est hors de ce pays. Choisissez un pôle ci-dessous :'
+                          : lang === 'en'
+                            ? 'Could not lock your position. Retry or pick a local hub:'
+                            : 'Impossible de fixer votre position. Réessayez ou choisissez un pôle :'}
+                    </p>
+
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      {getPrimaryGeoZonesForCountry(prospectingCountry, 4).map((zone) => (
+                        <button
+                          key={`${zone.country}-${zone.city}`}
+                          type="button"
+                          data-compact-btn="true"
+                          onClick={() => navigateAroundCoordinates(zone.lat, zone.lng, zone)}
+                          className="inline-flex items-center gap-1 rounded-md border border-primary/30 bg-card px-2 py-1 text-[10.5px] font-semibold text-primary hover:bg-primary/10 cursor-pointer"
+                        >
+                          <MapPin size={10} />
+                          <span>{zone.city}</span>
+                        </button>
+                      ))}
+                      {geoErrorReason !== 'unsupported' && (
+                        <button
+                          type="button"
+                          data-compact-btn="true"
+                          onClick={() => void handleLocateMe()}
+                          className="inline-flex items-center gap-1 rounded-md border border-border bg-secondary px-2 py-1 text-[10.5px] font-semibold text-foreground hover:bg-secondary/80 cursor-pointer"
+                        >
+                          <RefreshCw size={10} />
+                          <span>{lang === 'en' ? 'Retry' : 'Réessayer'}</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <SectionDivider collapsed={isNavCollapsed} />
