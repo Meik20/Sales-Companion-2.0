@@ -198,7 +198,11 @@ import {
   isWithinCountryBounds,
   type GeoZone
 } from '@/lib/geo-zones'
-import { requestUserPosition } from '@/lib/geolocation'
+import {
+  getGeolocationHelpCopy,
+  requestUserPosition,
+  type GeolocationFailureReason
+} from '@/lib/geolocation'
 
 // ── Section label separator ─────────────────────────────────────────────
 function SectionLabel({ children, collapsed }: { children: string; collapsed?: boolean }) {
@@ -235,9 +239,8 @@ export function AppSidebar({
   const [city, setCity] = useState('')
   const [sector, setSector] = useState('')
   const [geoState, setGeoState] = useState<'idle' | 'loading' | 'done'>('idle')
-  const [geoErrorReason, setGeoErrorReason] = useState<
-    null | 'unsupported' | 'denied' | 'unavailable' | 'out_of_country'
-  >(null)
+  const [geoErrorReason, setGeoErrorReason] = useState<null | GeolocationFailureReason>(null)
+  const [geoErrorIsWebView, setGeoErrorIsWebView] = useState(false)
 
   const { theme, setTheme, resolvedTheme } = useTheme()
   const { t, lang, setLang } = useTranslation()
@@ -254,6 +257,7 @@ export function AppSidebar({
       setSector('')
       setGeoState('idle')
       setGeoErrorReason(null)
+      setGeoErrorIsWebView(false)
     }
     window.addEventListener('sc_search_reset', handleReset)
     return () => window.removeEventListener('sc_search_reset', handleReset)
@@ -307,12 +311,14 @@ export function AppSidebar({
 
   async function handleLocateMe() {
     setGeoErrorReason(null)
+    setGeoErrorIsWebView(false)
     setGeoState('loading')
 
     const res = await requestUserPosition()
     if (!res.ok) {
       setGeoState('idle')
       setGeoErrorReason(res.reason)
+      setGeoErrorIsWebView(Boolean(res.isWebView))
       return
     }
 
@@ -509,82 +515,59 @@ export function AppSidebar({
                   </select>
                 </div>
 
-                {/* Aide contextuelle & repli 1-tap par ville si GPS bloqué / hors zone */}
-                {geoErrorReason && (
-                  <div className="mt-1 rounded-lg border border-amber-500/35 bg-amber-500/10 p-2.5 text-[11px] leading-snug text-foreground">
-                    <div className="flex items-start justify-between gap-1.5">
-                      <div className="flex items-start gap-1.5 font-semibold text-amber-700 dark:text-amber-300">
-                        <AlertTriangle size={13} className="mt-0.5 shrink-0" />
-                        <span>
-                          {geoErrorReason === 'denied'
-                            ? lang === 'en'
-                              ? 'Location permission blocked'
-                              : 'Localisation bloquée'
-                            : geoErrorReason === 'out_of_country'
-                              ? lang === 'en'
-                                ? 'Position outside active country'
-                                : 'Position hors du pays actif'
-                              : geoErrorReason === 'unsupported'
-                                ? lang === 'en'
-                                  ? 'Geolocation unsupported'
-                                  : 'Géolocalisation indisponible'
-                                : lang === 'en'
-                                  ? 'GPS signal unavailable'
-                                  : 'Signal GPS indisponible'}
-                        </span>
+                {/* Aide contextuelle & repli 1-tap par ville si GPS bloqué / WebView APK / hors zone */}
+                {geoErrorReason && (() => {
+                  const help = getGeolocationHelpCopy(geoErrorReason, lang, {
+                    isWebView: geoErrorIsWebView
+                  })
+                  return (
+                    <div className="mt-1 rounded-lg border border-amber-500/35 bg-amber-500/10 p-2.5 text-[11px] leading-snug text-foreground">
+                      <div className="flex items-start justify-between gap-1.5">
+                        <div className="flex items-start gap-1.5 font-semibold text-amber-700 dark:text-amber-300">
+                          <AlertTriangle size={13} className="mt-0.5 shrink-0" />
+                          <span>{help.title}</span>
+                        </div>
+                        <button
+                          type="button"
+                          data-compact-btn="true"
+                          onClick={() => setGeoErrorReason(null)}
+                          aria-label={lang === 'en' ? 'Close' : 'Fermer'}
+                          className="rounded p-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
+                        >
+                          <X size={12} />
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        data-compact-btn="true"
-                        onClick={() => setGeoErrorReason(null)}
-                        aria-label={lang === 'en' ? 'Close' : 'Fermer'}
-                        className="rounded p-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
-                      >
-                        <X size={12} />
-                      </button>
-                    </div>
 
-                    <p className="mt-1 text-[10.5px] text-muted-foreground">
-                      {geoErrorReason === 'denied'
-                        ? lang === 'en'
-                          ? 'Enable Location in your app/site permissions and turn on device GPS, or pick a hub below:'
-                          : 'Activez la localisation dans les paramètres de l’app/site et le GPS du téléphone, ou choisissez un pôle :'
-                        : geoErrorReason === 'out_of_country'
-                          ? lang === 'en'
-                            ? 'Your current GPS coordinates are outside this country. Pick a local hub below:'
-                            : 'Votre GPS est hors de ce pays. Choisissez un pôle ci-dessous :'
-                          : lang === 'en'
-                            ? 'Could not lock your position. Retry or pick a local hub:'
-                            : 'Impossible de fixer votre position. Réessayez ou choisissez un pôle :'}
-                    </p>
+                      <p className="mt-1 text-[10.5px] text-muted-foreground">{help.description}</p>
 
-                    <div className="mt-2 flex flex-wrap gap-1">
-                      {getPrimaryGeoZonesForCountry(prospectingCountry, 4).map((zone) => (
-                        <button
-                          key={`${zone.country}-${zone.city}`}
-                          type="button"
-                          data-compact-btn="true"
-                          onClick={() => navigateAroundCoordinates(zone.lat, zone.lng, zone)}
-                          className="inline-flex items-center gap-1 rounded-md border border-primary/30 bg-card px-2 py-1 text-[10.5px] font-semibold text-primary hover:bg-primary/10 cursor-pointer"
-                        >
-                          <MapPin size={10} />
-                          <span>{zone.city}</span>
-                        </button>
-                      ))}
-                      {geoErrorReason !== 'unsupported' && (
-                        <button
-                          type="button"
-                          data-compact-btn="true"
-                          onClick={() => void handleLocateMe()}
-                          className="inline-flex items-center gap-1 rounded-md border border-border bg-secondary px-2 py-1 text-[10.5px] font-semibold text-foreground hover:bg-secondary/80 cursor-pointer"
-                        >
-                          <RefreshCw size={10} />
-                          <span>{lang === 'en' ? 'Retry' : 'Réessayer'}</span>
-                        </button>
-                      )}
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {getPrimaryGeoZonesForCountry(prospectingCountry, 4).map((zone) => (
+                          <button
+                            key={`${zone.country}-${zone.city}`}
+                            type="button"
+                            data-compact-btn="true"
+                            onClick={() => navigateAroundCoordinates(zone.lat, zone.lng, zone)}
+                            className="inline-flex items-center gap-1 rounded-md border border-primary/30 bg-card px-2 py-1 text-[10.5px] font-semibold text-primary hover:bg-primary/10 cursor-pointer"
+                          >
+                            <MapPin size={10} />
+                            <span>{zone.city}</span>
+                          </button>
+                        ))}
+                        {help.allowRetry && (
+                          <button
+                            type="button"
+                            data-compact-btn="true"
+                            onClick={() => void handleLocateMe()}
+                            className="inline-flex items-center gap-1 rounded-md border border-border bg-secondary px-2 py-1 text-[10.5px] font-semibold text-foreground hover:bg-secondary/80 cursor-pointer"
+                          >
+                            <RefreshCw size={10} />
+                            <span>{lang === 'en' ? 'Retry' : 'Réessayer'}</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )
+                })()}
               </div>
 
               <SectionDivider collapsed={isNavCollapsed} />

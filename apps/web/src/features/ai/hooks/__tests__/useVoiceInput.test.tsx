@@ -1,0 +1,150 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { renderHook, act } from '@testing-library/react'
+import { useVoiceInput } from '../useVoiceInput'
+
+describe('useVoiceInput', () => {
+  const originalSpeech = (window as unknown as Record<string, unknown>).SpeechRecognition
+  const originalWebkitSpeech = (window as unknown as Record<string, unknown>).webkitSpeechRecognition
+  const originalMediaRecorder = globalThis.MediaRecorder
+  const originalMediaDevices = navigator.mediaDevices
+
+  beforeEach(() => {
+    delete (window as unknown as Record<string, unknown>).SpeechRecognition
+    delete (window as unknown as Record<string, unknown>).webkitSpeechRecognition
+  })
+
+  afterEach(() => {
+    ;(window as unknown as Record<string, unknown>).SpeechRecognition = originalSpeech
+    ;(window as unknown as Record<string, unknown>).webkitSpeechRecognition = originalWebkitSpeech
+    globalThis.MediaRecorder = originalMediaRecorder
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: originalMediaDevices,
+      configurable: true
+    })
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('streams transcripts via SpeechRecognition when available', () => {
+    const onTranscript = vi.fn()
+    const recognitionMock = {
+      lang: '',
+      interimResults: false,
+      continuous: false,
+      maxAlternatives: 1,
+      onresult: null as ((e: any) => void) | null,
+      onerror: null as ((e: any) => void) | null,
+      onend: null as (() => void) | null,
+      start: vi.fn(),
+      stop: vi.fn(() => {
+        recognitionMock.onend?.()
+      }),
+      abort: vi.fn()
+    }
+
+    function FakeSpeechRecognition() {
+      return recognitionMock
+    }
+
+    ;(window as unknown as Record<string, unknown>).SpeechRecognition = FakeSpeechRecognition
+
+    const { result } = renderHook(() =>
+      useVoiceInput({
+        lang: 'fr',
+        getAuthToken: vi.fn().mockResolvedValue('tok'),
+        onTranscript
+      })
+    )
+
+    expect(result.current.isSupported).toBe(true)
+
+    act(() => {
+      result.current.start()
+    })
+
+    expect(result.current.status).toBe('listening')
+    expect(recognitionMock.lang).toBe('fr-FR')
+
+    act(() => {
+      recognitionMock.onresult?.({
+        resultIndex: 0,
+        results: [{ isFinal: true, 0: { transcript: 'Script appel BTP' } }]
+      })
+      recognitionMock.onend?.()
+    })
+
+    expect(onTranscript).toHaveBeenCalledWith('Script appel BTP', true)
+    expect(result.current.status).toBe('idle')
+  })
+
+  it('falls back to MediaRecorder + /api/ai/transcribe when SpeechRecognition is unavailable', async () => {
+    const onTranscript = vi.fn()
+    const stopTrack = vi.fn()
+
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: {
+        getUserMedia: vi.fn().mockResolvedValue({
+          getTracks: () => [{ stop: stopTrack }]
+        })
+      },
+      configurable: true
+    })
+
+    const recorderMock = {
+      state: 'inactive' as 'inactive' | 'recording',
+      ondataavailable: null as ((e: any) => void) | null,
+      onstop: null as (() => void | Promise<void>) | null,
+      start: vi.fn(() => {
+        recorderMock.state = 'recording'
+      }),
+      stop: vi.fn(() => {
+        recorderMock.state = 'inactive'
+        recorderMock.ondataavailable?.({ data: new Blob(['abc'], { type: 'audio/webm' }) })
+        void recorderMock.onstop?.()
+      })
+    }
+
+    const FakeMediaRecorder = Object.assign(
+      function FakeMediaRecorderCtor() {
+        return recorderMock
+      },
+      { isTypeSupported: vi.fn(() => true) }
+    )
+    vi.stubGlobal('MediaRecorder', FakeMediaRecorder)
+
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ text: 'Relance client WhatsApp' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      })
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const { result } = renderHook(() =>
+      useVoiceInput({
+        lang: 'fr',
+        getAuthToken: vi.fn().mockResolvedValue('tok-123'),
+        onTranscript
+      })
+    )
+
+    expect(result.current.isSupported).toBe(true)
+
+    await act(async () => {
+      result.current.start()
+    })
+    expect(result.current.status).toBe('listening')
+
+    await act(async () => {
+      recorderMock.stop()
+    })
+
+    expect(stopTrack).toHaveBeenCalledTimes(1)
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/ai/transcribe',
+      expect.objectContaining({ method: 'POST' })
+    )
+    expect(onTranscript).toHaveBeenCalledWith('Relance client WhatsApp', true)
+    expect(result.current.status).toBe('idle')
+  })
+})

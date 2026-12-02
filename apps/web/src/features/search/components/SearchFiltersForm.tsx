@@ -50,7 +50,11 @@ import {
   isWithinCountryBounds,
   type GeoZone
 } from '@/lib/geo-zones'
-import { requestUserPosition } from '@/lib/geolocation'
+import {
+  getGeolocationHelpCopy,
+  requestUserPosition,
+  type GeolocationFailureReason
+} from '@/lib/geolocation'
 
 type Filters = {
   sector?: string
@@ -75,9 +79,8 @@ export function SearchFiltersForm({ initialValues = {}, onSubmit, onHome }: Prop
   const [region, setRegion] = useState(initialValues.region ?? '')
   const [city, setCity] = useState(initialValues.city ?? '')
   const [geoState, setGeoState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle')
-  const [geoErrorReason, setGeoErrorReason] = useState<
-    null | 'unsupported' | 'denied' | 'unavailable' | 'out_of_country'
-  >(null)
+  const [geoErrorReason, setGeoErrorReason] = useState<null | GeolocationFailureReason>(null)
+  const [geoErrorIsWebView, setGeoErrorIsWebView] = useState(false)
 
   useEffect(() => {
     setQuery(initialValues.query ?? '')
@@ -181,12 +184,14 @@ export function SearchFiltersForm({ initialValues = {}, onSubmit, onHome }: Prop
 
   async function handleLocateMe() {
     setGeoErrorReason(null)
+    setGeoErrorIsWebView(false)
     setGeoState('loading')
 
     const res = await requestUserPosition()
     if (!res.ok) {
       setGeoState('error')
       setGeoErrorReason(res.reason)
+      setGeoErrorIsWebView(Boolean(res.isWebView))
       return
     }
 
@@ -572,60 +577,58 @@ export function SearchFiltersForm({ initialValues = {}, onSubmit, onHome }: Prop
               </div>
             </div>
 
-            {geoErrorReason && (
-              <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[11.5px] text-foreground">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-amber-700 dark:text-amber-300">
-                    <AlertTriangle size={13} className="shrink-0" />
-                    {geoErrorReason === 'denied'
-                      ? lang === 'en'
-                        ? 'Location permission blocked — enable Location in app/site settings or choose a city:'
-                        : 'Localisation bloquée — autorisez la localisation dans les paramètres ou choisissez une ville :'
-                      : geoErrorReason === 'out_of_country'
-                        ? lang === 'en'
-                          ? 'GPS coordinates outside active country — choose a city:'
-                          : 'Position GPS hors du pays actif — choisissez une ville :'
-                        : lang === 'en'
-                          ? 'GPS unavailable — retry or choose a city:'
-                          : 'GPS indisponible — réessayez ou choisissez une ville :'}
-                  </span>
-                  <button
-                    type="button"
-                    data-compact-btn="true"
-                    onClick={() => setGeoErrorReason(null)}
-                    aria-label={lang === 'en' ? 'Close' : 'Fermer'}
-                    className="rounded p-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
-                  >
-                    <X size={13} />
-                  </button>
-                </div>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {getPrimaryGeoZonesForCountry(userCountry, 4).map((zone) => (
-                    <button
-                      key={`${zone.country}-${zone.city}`}
-                      type="button"
-                      data-compact-btn="true"
-                      onClick={() => submitAroundZone(zone.lat, zone.lng, zone)}
-                      className="inline-flex items-center gap-1 rounded-md border border-primary/30 bg-card px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10 cursor-pointer"
-                    >
-                      <MapPin size={11} />
-                      <span>{zone.city}</span>
-                    </button>
-                  ))}
-                  {geoErrorReason !== 'unsupported' && (
+            {geoErrorReason && (() => {
+              const help = getGeolocationHelpCopy(geoErrorReason, lang, {
+                isWebView: geoErrorIsWebView
+              })
+              return (
+                <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[11.5px] text-foreground">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="inline-flex items-center gap-1.5 font-semibold text-amber-700 dark:text-amber-300">
+                        <AlertTriangle size={13} className="shrink-0" />
+                        <span>{help.title}</span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">{help.description}</p>
+                    </div>
                     <button
                       type="button"
                       data-compact-btn="true"
-                      onClick={() => void handleLocateMe()}
-                      className="inline-flex items-center gap-1 rounded-md border border-border bg-secondary px-2 py-1 text-[11px] font-semibold text-foreground hover:bg-secondary/80 cursor-pointer"
+                      onClick={() => setGeoErrorReason(null)}
+                      aria-label={lang === 'en' ? 'Close' : 'Fermer'}
+                      className="rounded p-0.5 text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
                     >
-                      <RefreshCw size={11} />
-                      <span>{lang === 'en' ? 'Retry' : 'Réessayer'}</span>
+                      <X size={13} />
                     </button>
-                  )}
+                  </div>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {getPrimaryGeoZonesForCountry(userCountry, 4).map((zone) => (
+                      <button
+                        key={`${zone.country}-${zone.city}`}
+                        type="button"
+                        data-compact-btn="true"
+                        onClick={() => submitAroundZone(zone.lat, zone.lng, zone)}
+                        className="inline-flex items-center gap-1 rounded-md border border-primary/30 bg-card px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10 cursor-pointer"
+                      >
+                        <MapPin size={11} />
+                        <span>{zone.city}</span>
+                      </button>
+                    ))}
+                    {help.allowRetry && (
+                      <button
+                        type="button"
+                        data-compact-btn="true"
+                        onClick={() => void handleLocateMe()}
+                        className="inline-flex items-center gap-1 rounded-md border border-border bg-secondary px-2 py-1 text-[11px] font-semibold text-foreground hover:bg-secondary/80 cursor-pointer"
+                      >
+                        <RefreshCw size={11} />
+                        <span>{lang === 'en' ? 'Retry' : 'Réessayer'}</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
+              )
+            })()}
 
             {/* ── Active filter chips – only shown when there are visible chips (not just sector) ── */}
             {!!(query || region || city) && (

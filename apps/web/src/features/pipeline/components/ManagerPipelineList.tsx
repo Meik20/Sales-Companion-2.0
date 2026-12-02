@@ -3466,44 +3466,131 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                             if (isSeniorLead) {
                               return null
                             }
+                            const supervisorName =
+                              (item as any).managerName || (lang === 'en' ? 'Supervisor' : 'Superviseur')
+                            const hasAssignedRep = Boolean(
+                              item.assignedTo && item.assignedTo !== (item as any).managerUid
+                            )
+                            const repName = hasAssignedRep
+                              ? (resolveMemberLabel(item, members) ??
+                                  (lang === 'en' ? 'Sales Rep' : 'Commercial'))
+                              : null
+                            const showSupervisor =
+                              selectedMemberId === 'all' || selectedMemberId === 'unassigned'
+
+                            if (!showSupervisor && !repName) {
+                              return null
+                            }
+
+                            const fullAssignmentTitle = repName
+                              ? `${lang === 'en' ? 'Supervisor' : 'Superviseur'} : ${supervisorName} · ${lang === 'en' ? 'Sales Rep' : 'Commercial'} : ${repName}`
+                              : `${lang === 'en' ? 'Supervisor' : 'Superviseur'} : ${supervisorName}`
+
                             return (
                               <div
+                                title={fullAssignmentTitle}
                                 style={{
-                                  fontSize: 13,
-                                  color: 'rgba(99,102,241,0.85)',
-                                  marginTop: 3,
+                                  fontSize: 11,
+                                  lineHeight: 1.3,
+                                  color: 'rgba(99,102,241,0.9)',
+                                  marginTop: 6,
+                                  paddingTop: 5,
+                                  borderTop: '1px solid var(--border, rgba(255,255,255,0.06))',
                                   display: 'flex',
                                   alignItems: 'center',
                                   gap: 4,
+                                  minWidth: 0,
                                   fontWeight: 500
                                 }}
                               >
-                                <Users size={11} />
-                                <span>{lang === 'en' ? 'Supervisor' : 'Superviseur'} : {(item as any).managerName || (lang === 'en' ? 'Supervisor' : 'Superviseur')}</span>
-                                {item.assignedTo && item.assignedTo !== (item as any).managerUid && (
-                                  <span style={{ opacity: 0.75 }}>
-                                    → {resolveMemberLabel(item, members) ?? (lang === 'en' ? 'Sales Rep' : 'Commercial')}
-                                  </span>
+                                {showSupervisor ? (
+                                  <>
+                                    <Users size={11} className="shrink-0" />
+                                    <span
+                                      style={{
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                        whiteSpace: 'nowrap',
+                                        minWidth: 0,
+                                        flex: repName ? '0 1 auto' : '1 1 0%'
+                                      }}
+                                    >
+                                      {supervisorName}
+                                    </span>
+                                    {repName && (
+                                      <>
+                                        <ChevronRight
+                                          size={10}
+                                          className="shrink-0"
+                                          style={{ opacity: 0.65 }}
+                                        />
+                                        <span
+                                          style={{
+                                            overflow: 'hidden',
+                                            textOverflow: 'ellipsis',
+                                            whiteSpace: 'nowrap',
+                                            minWidth: 0,
+                                            flex: '1 1 0%',
+                                            opacity: 0.85
+                                          }}
+                                        >
+                                          {repName}
+                                        </span>
+                                      </>
+                                    )}
+                                  </>
+                                ) : (
+                                  <>
+                                    <User size={10} className="shrink-0" />
+                                    <span
+                                      style={{
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                        whiteSpace: 'nowrap',
+                                        minWidth: 0
+                                      }}
+                                    >
+                                      {repName}
+                                    </span>
+                                  </>
                                 )}
                               </div>
                             )
                           })()
                         ) : (
-                          item.assignedTo && item.assignedTo !== managerUid && (
-                            <div
-                              style={{
-                                fontSize: 13,
-                                color: 'rgba(99,102,241,0.7)',
-                                marginTop: 3,
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 4
-                              }}
-                            >
-                              <User size={10} />
-                              {resolveMemberLabel(item, members) ?? t('sidebar.member')}
-                            </div>
-                          )
+                          item.assignedTo && item.assignedTo !== managerUid && (() => {
+                            const repName = resolveMemberLabel(item, members) ?? t('sidebar.member')
+                            return (
+                              <div
+                                title={repName}
+                                style={{
+                                  fontSize: 11,
+                                  lineHeight: 1.3,
+                                  color: 'rgba(99,102,241,0.8)',
+                                  marginTop: 6,
+                                  paddingTop: 5,
+                                  borderTop: '1px solid var(--border, rgba(255,255,255,0.06))',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: 4,
+                                  minWidth: 0,
+                                  fontWeight: 500
+                                }}
+                              >
+                                <User size={10} className="shrink-0" />
+                                <span
+                                  style={{
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                    minWidth: 0
+                                  }}
+                                >
+                                  {repName}
+                                </span>
+                              </div>
+                            )
+                          })()
                         )}
                       </div>
                       <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
