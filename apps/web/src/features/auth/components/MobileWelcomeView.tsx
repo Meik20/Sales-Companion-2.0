@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, Globe, LogIn } from 'lucide-react'
+import { Globe, LogIn } from 'lucide-react'
 import { getCountryName } from '@sales-companion/shared'
 import { ScIcon } from '@/components/ui/ScIcon'
 import { routes } from '@/constants/routes'
@@ -114,7 +114,6 @@ export function MobileWelcomeView() {
         >
           <LogIn size={18} />
           <span>{isEn ? 'Sign in' : 'Se connecter'}</span>
-          <ArrowRight size={16} />
         </Link>
 
         <Link
