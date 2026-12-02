@@ -31,6 +31,7 @@ import {
   LayoutGrid,
   List,
   TrendingUp,
+  Handshake,
   Check,
   Clock,
   CheckCircle2,
@@ -699,98 +700,95 @@ function ProspectModal({
             }}
           />
 
-          {/* Status Actions */}
-          {onStatusChange && (
-            <div
-              style={{
-                marginTop: 24,
-                paddingTop: 16,
-                borderTop: '1px solid var(--border, rgba(255, 255, 255, 0.08))',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: 12
-              }}
-            >
-              {/* Option d'échec / Perte (Action négative à gauche, discrète et élégante) */}
-              <div>
-                {item.status !== 'perdue' && item.status !== 'lost' && (
-                  <button
-                    type="button"
-                    onClick={() => setShowLostModal(true)}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      padding: '7px 12px',
-                      borderRadius: 8,
-                      border: '1px solid rgba(239, 68, 68, 0.35)',
-                      background: 'rgba(239, 68, 68, 0.06)',
-                      color: '#ef4444',
-                      fontSize: 12,
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      transition: 'all 150ms ease'
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.background = 'rgba(239, 68, 68, 0.14)'
-                      e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.6)'
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.background = 'rgba(239, 68, 68, 0.06)'
-                      e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.35)'
-                    }}
-                  >
-                    <XCircle size={14} />
-                    <span>{lang === 'en' ? 'Mark as Lost' : 'Marquer comme perdue'}</span>
-                  </button>
-                )}
-              </div>
+          {/* Actions de statut hiérarchisées : progression en grille équilibrée + action destructive isolée en bas sur mobile */}
+          {onStatusChange && (() => {
+            const st = (item.status || '').toLowerCase().trim()
+            const showProspection = st !== 'prospection' && st !== 'prospect'
+            const showNegociation = st !== 'negociation' && st !== 'negotiation'
+            const showConclue = st !== 'conclue' && st !== 'conclusion'
+            const showLost = st !== 'perdue' && st !== 'lost'
+            const stageActionCount =
+              Number(showProspection) + Number(showNegociation) + Number(showConclue)
 
-              {/* Progression du Pipeline (Actions d'avancement à droite) */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                {item.status !== 'prospection' && item.status !== 'prospect' && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      onStatusChange(item.id, 'prospection')
-                      onClose()
-                    }}
-                  >
-                    {t('pipeline.prospection')}
-                  </Button>
-                )}
-                {item.status !== 'negociation' && item.status !== 'negotiation' && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      onStatusChange(item.id, 'negociation')
-                      onClose()
-                    }}
-                  >
-                    {t('pipeline.negotiation')}
-                  </Button>
-                )}
-                {item.status !== 'conclue' && item.status !== 'conclusion' && (
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    onClick={() => {
-                      onStatusChange(item.id, 'conclue')
-                      onClose()
-                    }}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                  >
-                    <Check size={14} />
-                    {t('pipeline.closed')}
-                  </Button>
+            return (
+              <div className="mt-6 pt-4 border-t border-border flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
+                {/* Action destructive : pleine largeur et isolée en bas sur mobile, discrète à gauche sur desktop */}
+                <div className="w-full sm:w-auto">
+                  {showLost && (
+                    <button
+                      type="button"
+                      data-compact-btn="true"
+                      onClick={() => setShowLostModal(true)}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[40px] px-3.5 py-2 rounded-xl border border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400 text-xs font-semibold cursor-pointer transition-all duration-150 hover:bg-red-500/18 hover:border-red-500/55 active:scale-[0.98]"
+                    >
+                      <XCircle size={14} className="shrink-0" />
+                      <span>{lang === 'en' ? 'Mark as Lost' : 'Marquer comme perdue'}</span>
+                    </button>
+                  )}
+                </div>
+
+                {/* Progression du pipeline : boutons homogènes et alignés */}
+                {stageActionCount > 0 && (
+                  <div className="w-full sm:w-auto flex flex-col gap-2">
+                    <span className="text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground sm:hidden">
+                      {lang === 'en' ? 'Move stage' : 'Changer d’étape'}
+                    </span>
+                    <div
+                      className={`grid gap-2 sm:flex sm:items-center ${
+                        stageActionCount >= 2 ? 'grid-cols-2' : 'grid-cols-1'
+                      }`}
+                    >
+                      {showProspection && (
+                        <button
+                          type="button"
+                          data-compact-btn="true"
+                          onClick={() => {
+                            onStatusChange(item.id, 'prospection')
+                            onClose()
+                          }}
+                          className="inline-flex items-center justify-center gap-1.5 min-h-[42px] sm:min-h-[36px] px-3.5 py-2 rounded-xl border border-primary/35 bg-primary/10 text-primary text-xs font-semibold cursor-pointer transition-all duration-150 hover:bg-primary/20 hover:border-primary/55 active:scale-[0.98]"
+                        >
+                          <TrendingUp size={14} className="shrink-0" />
+                          <span>{t('pipeline.prospection')}</span>
+                        </button>
+                      )}
+                      {showNegociation && (
+                        <button
+                          type="button"
+                          data-compact-btn="true"
+                          onClick={() => {
+                            onStatusChange(item.id, 'negociation')
+                            onClose()
+                          }}
+                          className="inline-flex items-center justify-center gap-1.5 min-h-[42px] sm:min-h-[36px] px-3.5 py-2 rounded-xl border border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-semibold cursor-pointer transition-all duration-150 hover:bg-amber-500/20 hover:border-amber-500/55 active:scale-[0.98]"
+                        >
+                          <Handshake size={14} className="shrink-0" />
+                          <span>{t('pipeline.negotiation')}</span>
+                        </button>
+                      )}
+                      {showConclue && (
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          data-compact-btn="true"
+                          onClick={() => {
+                            onStatusChange(item.id, 'conclue')
+                            onClose()
+                          }}
+                          className={`min-h-[42px] sm:min-h-[36px] px-4 rounded-xl font-semibold shadow-sm ${
+                            stageActionCount === 3 ? 'col-span-2 sm:col-span-1' : ''
+                          }`}
+                        >
+                          <Check size={14} className="shrink-0" />
+                          <span>{t('pipeline.closed')}</span>
+                        </Button>
+                      )}
+                    </div>
+                  </div>
                 )}
               </div>
-            </div>
-          )}
+            )
+          })()}
         </div>
       </div>
 

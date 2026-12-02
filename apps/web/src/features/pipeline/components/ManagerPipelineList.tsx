@@ -659,48 +659,17 @@ function ProspectModal({
 
           {/* Actions Footer (Option B : Marquer comme perdue conservé pour le Team Manager, exclu pour le Senior Manager) */}
           {!['perdue', 'lost', 'conclue', 'conclusion', 'won', 'closed'].includes((item.status || '').toLowerCase()) && !isOrgView && (
-            <div
-              style={{
-                marginTop: 24,
-                paddingTop: 16,
-                borderTop: '1px solid var(--border, rgba(255, 255, 255, 0.08))',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 10
-              }}
-            >
-              <span style={{ fontSize: 12, color: 'var(--muted-foreground, #94a3b8)' }}>
+            <div className="mt-6 pt-4 border-t border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+              <span className="text-xs font-medium text-muted-foreground">
                 {lang === 'en' ? 'Close opportunity' : 'Clôture de l’opportunité'}
               </span>
               <button
                 type="button"
+                data-compact-btn="true"
                 onClick={() => setShowLostModal(true)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  padding: '7px 14px',
-                  borderRadius: 8,
-                  border: '1px solid rgba(239, 68, 68, 0.35)',
-                  background: 'rgba(239, 68, 68, 0.06)',
-                  color: '#ef4444',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  transition: 'all 150ms ease'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = 'rgba(239, 68, 68, 0.14)';
-                  e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.6)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = 'rgba(239, 68, 68, 0.06)';
-                  e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.35)';
-                }}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[40px] sm:min-h-[36px] px-3.5 py-2 rounded-xl border border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400 text-xs font-semibold cursor-pointer transition-all duration-150 hover:bg-red-500/18 hover:border-red-500/55 active:scale-[0.98]"
               >
-                <XCircle size={14} />
+                <XCircle size={14} className="shrink-0" />
                 <span>{lang === 'en' ? 'Mark as Lost' : 'Marquer comme perdue'}</span>
               </button>
             </div>
@@ -3131,14 +3100,16 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                 aria-label={lang === 'en' ? 'Pipeline stages' : 'Étapes du pipeline'}
                 style={{
                   position: 'sticky',
-                  top: 0,
+                  top: -12,
                   zIndex: 15,
+                  marginTop: -12,
                   marginLeft: -16,
                   marginRight: -16,
-                  padding: '8px 16px',
+                  padding: '20px 16px 8px',
                   marginBottom: 10,
                   backgroundColor: 'var(--card, #121826)',
                   opacity: 1,
+                  borderRadius: 0,
                   borderBottom: '1px solid var(--border, rgba(255,255,255,0.1))',
                   boxShadow: '0 4px 12px rgba(0, 0, 0, 0.16)'
                 }}

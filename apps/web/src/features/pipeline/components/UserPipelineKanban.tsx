@@ -161,7 +161,7 @@ function KanbanCard({
   item: PipelineItem
   col: (typeof COLUMNS)[0]
   onItemClick: (item: PipelineItem) => void
-  onStatusChange: (id: string, status: 'prospection' | 'negociation' | 'conclue') => void
+  onStatusChange: (id: string, status: 'prospection' | 'negociation' | 'conclue' | 'perdue') => void
   isMobile: boolean
   dragHandleProps?: any
   draggableProps?: any
@@ -288,42 +288,58 @@ function KanbanCard({
             />
           </div>
 
-          {/* Mobile: quick move buttons */}
+          {/* Mobile: quick move pills compacts et sémantiques */}
           {isMobile && (
             <div
-              style={{ display: 'flex', gap: 6, marginTop: 10 }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: 6,
+                marginTop: 10,
+                paddingTop: 8,
+                borderTop: '1px solid var(--border, rgba(255,255,255,0.06))'
+              }}
               onClick={(e) => e.stopPropagation()}
             >
-              {otherCols.map((targetCol) => (
-                <button
-                  key={targetCol.id}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    onStatusChange(
-                      item.id,
-                      targetCol.id as 'prospection' | 'negociation' | 'conclue'
-                    )
-                  }}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    fontSize: 13,
-                    fontWeight: 700,
-                    color: targetCol.accent,
-                    background: `${targetCol.accent}12`,
-                    border: `1px solid ${targetCol.accent}33`,
-                    borderRadius: 6,
-                    padding: '3px 8px',
-                    cursor: 'pointer',
-                    fontFamily: 'inherit',
-                    transition: 'all 150ms ease'
-                  }}
-                >
-                  <ChevronRight size={10} />
-                  {t(targetCol.labelKey) || targetCol.label}
-                </button>
-              ))}
+              {otherCols.map((targetCol) => {
+                const TargetIcon = targetCol.icon
+                const isLost = targetCol.id === 'perdue'
+                return (
+                  <button
+                    key={targetCol.id}
+                    type="button"
+                    data-compact-btn="true"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onStatusChange(
+                        item.id,
+                        targetCol.id as 'prospection' | 'negociation' | 'conclue' | 'perdue'
+                      )
+                    }}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      minHeight: 28,
+                      fontSize: 11.5,
+                      fontWeight: 600,
+                      color: targetCol.accent,
+                      background: isLost ? 'rgba(239, 68, 68, 0.08)' : `${targetCol.accent}14`,
+                      border: isLost ? '1px solid rgba(239, 68, 68, 0.25)' : `1px solid ${targetCol.accent}35`,
+                      borderRadius: 999,
+                      padding: '4px 10px',
+                      marginLeft: isLost ? 'auto' : undefined,
+                      cursor: 'pointer',
+                      fontFamily: 'inherit',
+                      transition: 'all 150ms ease'
+                    }}
+                  >
+                    <TargetIcon size={12} strokeWidth={2.2} className="shrink-0" />
+                    <span>{t(targetCol.labelKey) || targetCol.label}</span>
+                  </button>
+                )
+              })}
             </div>
           )}
         </div>
@@ -410,21 +426,24 @@ function MobileKanban({
       {/* Ancre 0px pour restaurer la position indépendante de chaque colonne sur mobile */}
       <div ref={stickyAnchorRef} aria-hidden="true" style={{ height: 0 }} />
 
-      {/* En-tête sticky unique sur mobile : onglets horizontaux d'étapes avec compteurs (sans doublon) */}
+      {/* En-tête sticky unique sur mobile : bandeau opaque plein-bord sans fuite au-dessus ni sur les côtés */}
       <div
         className="pipeline-kanban-column-header"
         style={{
           position: 'sticky',
-          top: 0,
+          top: -12,
           zIndex: 15,
           display: 'flex',
           flexDirection: 'column',
-          padding: '8px 10px',
+          marginTop: -12,
+          marginLeft: -16,
+          marginRight: -16,
+          padding: '20px 16px 8px',
+          marginBottom: 8,
           backgroundColor: 'var(--card, #121826)',
-          backgroundImage: activeCol.gradient,
           opacity: 1,
-          border: `1px solid ${activeCol.border}`,
-          borderRadius: '12px 12px 0 0',
+          borderRadius: 0,
+          borderBottom: '1px solid var(--border, rgba(255,255,255,0.1))',
           boxShadow: '0 4px 12px rgba(0, 0, 0, 0.16)'
         }}
       >
@@ -512,8 +531,7 @@ function MobileKanban({
         style={{
           background: 'var(--card, #131c2e)',
           border: `1px solid ${activeCol.border}`,
-          borderTop: 'none',
-          borderRadius: '0 0 12px 12px',
+          borderRadius: 12,
           padding: 12,
           minHeight: 200
         }}
