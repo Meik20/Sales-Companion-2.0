@@ -11,136 +11,22 @@ import {
   COUNTRY_FRENCH_IN,
   COUNTRY_NAMES,
   COUNTRY_TAX_LABELS,
-  GEOGRAPHY,
   type CountryCode
 } from '@sales-companion/shared'
-
-function detectSectorFromText(text: string): string | undefined {
-  const t = text.toLowerCase()
-  if (
-    t.includes('btp') ||
-    t.includes('construction') ||
-    t.includes('batiment') ||
-    t.includes('immobilier')
-  )
-    return 'BTP & Construction'
-  if (
-    t.includes('agro') ||
-    t.includes('agriculture') ||
-    t.includes('alimentaire') ||
-    t.includes('elevage')
-  )
-    return 'Agriculture & Agroalimentaire'
-  if (
-    t.includes('tech') ||
-    t.includes('informatique') ||
-    t.includes('numerique') ||
-    t.includes('logiciel') ||
-    t.includes('digital')
-  )
-    return 'Technologies & Numérique'
-  if (
-    t.includes('transport') ||
-    t.includes('logistique') ||
-    t.includes('fret') ||
-    t.includes('livraison')
-  )
-    return 'Transport & Logistique'
-  if (
-    t.includes('sante') ||
-    t.includes('medical') ||
-    t.includes('pharmacie') ||
-    t.includes('clinique') ||
-    t.includes('hopital')
-  )
-    return 'Santé'
-  if (
-    t.includes('commerce') ||
-    t.includes('vente') ||
-    t.includes('distribution') ||
-    t.includes('import') ||
-    t.includes('export')
-  )
-    return 'Commerce'
-  if (
-    t.includes('finance') ||
-    t.includes('banque') ||
-    t.includes('assurance') ||
-    t.includes('microfinance') ||
-    t.includes('comptabilite')
-  )
-    return 'Finance & Assurance'
-  if (
-    t.includes('energie') ||
-    t.includes('mine') ||
-    t.includes('petrole') ||
-    t.includes('gaz') ||
-    t.includes('solaire') ||
-    t.includes('eau')
-  )
-    return 'Énergie & Mines'
-  if (
-    t.includes('industrie') ||
-    t.includes('usine') ||
-    t.includes('fabrication') ||
-    t.includes('manufacture')
-  )
-    return 'Industrie manufacturière'
-  if (
-    t.includes('hotel') ||
-    t.includes('restaurant') ||
-    t.includes('tourisme') ||
-    t.includes('traiteur')
-  )
-    return 'Hôtellerie & Restauration'
-  if (
-    t.includes('education') ||
-    t.includes('formation') ||
-    t.includes('ecole') ||
-    t.includes('universite') ||
-    t.includes('academie')
-  )
-    return 'Éducation & Formation'
-  if (
-    t.includes('service') ||
-    t.includes('conseil') ||
-    t.includes('audit') ||
-    t.includes('consulting') ||
-    t.includes('communication')
-  )
-    return 'Services & Conseil'
-  return undefined
-}
-
-function detectRegionFromText(text: string, country: string): string | undefined {
-  const geography = GEOGRAPHY[country] ?? GEOGRAPHY.CM!
-  const normalizedText = text.toLocaleLowerCase()
-
-  return geography.regions.find((region) => {
-    if (normalizedText.includes(region.toLocaleLowerCase())) return true
-    return (geography.citiesByRegion[region] ?? []).some((city) =>
-      normalizedText.includes(city.toLocaleLowerCase())
-    )
-  })
-}
-
-function detectCityFromText(text: string, country: string): string | undefined {
-  const geography = GEOGRAPHY[country] ?? GEOGRAPHY.CM!
-  const normalizedText = text.toLocaleLowerCase()
-
-  for (const cities of Object.values(geography.citiesByRegion)) {
-    const city = cities.find((candidate) => normalizedText.includes(candidate.toLocaleLowerCase()))
-    if (city) return city
-  }
-
-  return undefined
-}
+import {
+  classifyAiPromptIntent,
+  detectCityFromText,
+  detectRegionFromText,
+  detectSectorFromText,
+  type AiPromptIntent
+} from '@/lib/ai-intent'
 
 /**
- * Construit un system prompt contextualisé ultra-performant bilingue (FR/EN)
- * avec injection directe des entreprises réelles, des spécificités fiscales et culturelles par pays.
+ * Construit un system prompt adapté à l'intention du message :
+ * léger pour salutations/coaching (sans recherche en base), complet avec catalogue pour recherche.
  */
 function buildSystemPrompt(
+  intent: AiPromptIntent,
   userContext?: {
     sector?: string | null
     company?: string | null
@@ -163,10 +49,30 @@ function buildSystemPrompt(
   const currency = COUNTRY_CURRENCIES[countryCode] ?? 'XAF'
   const culture = COUNTRY_BUSINESS_CULTURE[countryCode] ?? COUNTRY_BUSINESS_CULTURE.CM
 
+  const langDirective =
+    lang === 'en'
+      ? 'Respond in fluent, professional English (or switch to French if the user explicitly writes in French).'
+      : 'Réponds en français fluide et professionnel (ou en anglais si le message est clairement rédigé en anglais).'
+
+  if (intent === 'greeting') {
+    return `Tu es le Companion IA de Sales Companion 2.0 (${countryName}). ${name ? `L'utilisateur s'appelle ${name}. ` : ''}${langDirective}
+Réponds brièvement, chaleureusement et naturellement (2 à 3 phrases max) en proposant ton aide pour rechercher des prospects ${countryAdjective} ou rédiger des messages commerciaux.`
+  }
+
   const contextBlock =
     sector || company || region
       ? `\n\n## Contexte Utilisateur Connecté / User Profile\n${name ? `- Commercial / User : **${name}**\n` : ''}${company ? `- Entreprise / Company : ${company}\n` : ''}${sector ? `- Secteur cible / Target Sector : **${sector}**\n` : ''}${region ? `- Région principale / Main Region : **${region}**\n` : ''}`
       : ''
+
+  if (intent === 'coaching') {
+    return `Tu es le Companion IA de Sales Companion 2.0, coach commercial expert pour le marché ${countryIn} (${countryName}, devise ${currency}, identifiant fiscal ${taxLabel}).
+${contextBlock}
+- Style d'affaires local : ${culture.businessStyle}.
+- Salutations / approche : ${culture.greeting}.
+- Argumentaire : ${culture.pitchHint}.
+- ${langDirective}
+- Sois direct, concret, structuré (puces ou script prêt à l'emploi) et n'invente jamais de fausses entreprises ou de faux contacts. N'utilise aucun code LaTeX brut.`
+  }
 
   const preFetchedBlock =
     preFetchedCompanies && preFetchedCompanies.length > 0
@@ -198,6 +104,7 @@ ${preFetchedBlock}
 - **Argumentaire d'impact** : ${culture.pitchHint}.
 
 ## 🌐 LANGUE / LANGUAGE POLICY (STRICT)
+- ${langDirective}
 - **BILINGUAL CAPABILITY** : You must seamlessly support both French and English.
 - **Language Preference** : Current user context language is **${lang === 'en' ? 'ENGLISH' : 'FRANÇAIS'}**.
 - If the user writes or prompts in English (e.g. "provide 3 companies", "draft an outreach email", "find leads"), respond in fluent, professional, and persuasive **ENGLISH**.
@@ -391,31 +298,36 @@ export async function POST(request: NextRequest) {
       name: userContext.name ?? userProfile?.name ?? null
     }
 
-    // ── Pré-chargement ultra-rapide des entreprises pertinentes (< 2ms) ──
-    const targetSector = mergedContext.sector || detectSectorFromText(message)
-    const targetRegion = mergedContext.region || detectRegionFromText(message, userCountry)
-    const targetCity = detectCityFromText(message, userCountry)
+    const promptIntent = classifyAiPromptIntent(message, userCountry)
+    const needsDatabase = promptIntent === 'database_search'
 
+    // Pré-chargement en base UNIQUEMENT si la demande concerne des prospects/entreprises/stats
     let preFetchedCompanies: Partial<CompanyRecord>[] = []
-    try {
-      const searchRes = await searchCompanies({
-        sector: targetSector || undefined,
-        region: targetRegion || undefined,
-        city: targetCity || undefined,
-        limit: 6,
-        country: userCountry
-      })
-      preFetchedCompanies = searchRes.results
-      // Si aucun résultat spécifique, charger des entreprises réelles par défaut
-      if (preFetchedCompanies.length === 0) {
-        const defaultRes = await searchCompanies({ limit: 6, country: userCountry })
-        preFetchedCompanies = defaultRes.results
+    if (needsDatabase) {
+      const targetSector = mergedContext.sector || detectSectorFromText(message)
+      const targetRegion = mergedContext.region || detectRegionFromText(message, userCountry)
+      const targetCity = detectCityFromText(message, userCountry)
+
+      try {
+        const searchRes = await searchCompanies({
+          sector: targetSector || undefined,
+          region: targetRegion || undefined,
+          city: targetCity || undefined,
+          limit: 6,
+          country: userCountry
+        })
+        preFetchedCompanies = searchRes.results
+        if (preFetchedCompanies.length === 0) {
+          const defaultRes = await searchCompanies({ limit: 6, country: userCountry })
+          preFetchedCompanies = defaultRes.results
+        }
+      } catch (err) {
+        console.warn('[AI Pre-fetch] Could not pre-fetch companies:', err)
       }
-    } catch (err) {
-      console.warn('[AI Pre-fetch] Could not pre-fetch companies:', err)
     }
 
     const systemPrompt = buildSystemPrompt(
+      promptIntent,
       mergedContext,
       preFetchedCompanies,
       activeLang,
@@ -426,18 +338,24 @@ export async function POST(request: NextRequest) {
     )
 
     const contents: { role: string; parts: unknown[] }[] = [
-      ...(history.slice(-10) as { role: string; parts: unknown[] }[]),
+      ...(history.slice(promptIntent === 'greeting' ? -4 : -10) as { role: string; parts: unknown[] }[]),
       { role: 'user', parts: [{ text: message }] }
     ]
 
-    // ── 1. Try Gemini with Function Calling & Pre-Fetched Context ──
+    // ── 1. Try Gemini (sans surcharge tools si salutation/coaching) ──
     const geminiKey = process.env.GEMINI_API_KEY ?? ''
     if (geminiKey) {
-      const reply = await callGeminiWithTools(geminiKey, contents, systemPrompt, userCountry)
+      const reply = await callGeminiWithTools(
+        geminiKey,
+        contents,
+        systemPrompt,
+        userCountry,
+        promptIntent
+      )
       if (reply) return NextResponse.json({ reply })
     }
 
-    // ── 2. Fallback: Groq with Function Calling & Pre-Fetched Context ──
+    // ── 2. Fallback: Groq (modèle rapide pour chat simple, tools si database_search) ──
     const groqKey =
       process.env.GROQ_API_KEY ||
       ((await adminDb.collection('config').doc('admin').get()).data()?.groq_api_key as
@@ -445,7 +363,14 @@ export async function POST(request: NextRequest) {
         | undefined)
 
     if (groqKey) {
-      const reply = await callGroqWithTools(groqKey, message, history, systemPrompt, userCountry)
+      const reply = await callGroqWithTools(
+        groqKey,
+        message,
+        history,
+        systemPrompt,
+        userCountry,
+        promptIntent
+      )
       if (reply) return NextResponse.json({ reply })
     }
 
@@ -475,25 +400,34 @@ async function callGeminiWithTools(
   apiKey: string,
   initialContents: { role: string; parts: unknown[] }[],
   systemPrompt: string,
-  country: string
+  country: string,
+  intent: AiPromptIntent
 ): Promise<string | null> {
-  const models = ['gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-flash-latest', 'gemini-1.5-flash']
+  const useTools = intent === 'database_search'
+  const models = useTools
+    ? ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest']
+    : ['gemini-2.0-flash', 'gemini-2.5-flash', 'gemini-flash-latest']
+  const maxOutputTokens = intent === 'greeting' ? 240 : intent === 'coaching' ? 900 : 1200
 
   for (const model of models) {
     try {
       const contents = JSON.parse(JSON.stringify(initialContents))
+      const payload: Record<string, unknown> = {
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents,
+        generationConfig: { temperature: 0.5, maxOutputTokens }
+      }
+      if (useTools) {
+        payload.tools = GEMINI_TOOLS
+      }
 
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemPrompt }] },
-            contents,
-            tools: GEMINI_TOOLS,
-            generationConfig: { temperature: 0.5, maxOutputTokens: 1200 }
-          })
+          signal: AbortSignal.timeout(12_000),
+          body: JSON.stringify(payload)
         }
       )
 
@@ -506,9 +440,11 @@ async function callGeminiWithTools(
       const candidate = data?.candidates?.[0]
       const parts = candidate?.content?.parts || []
 
-      const functionCallPart = parts.find(
-        (p: { functionCall?: { name: string; args: Record<string, unknown> } }) => p.functionCall
-      )
+      const functionCallPart = useTools
+        ? parts.find(
+            (p: { functionCall?: { name: string; args: Record<string, unknown> } }) => p.functionCall
+          )
+        : undefined
 
       if (functionCallPart && functionCallPart.functionCall) {
         const { name, args } = functionCallPart.functionCall
@@ -538,10 +474,11 @@ async function callGeminiWithTools(
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            signal: AbortSignal.timeout(12_000),
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: systemPrompt }] },
               contents,
-              generationConfig: { temperature: 0.5, maxOutputTokens: 1200 }
+              generationConfig: { temperature: 0.5, maxOutputTokens }
             })
           }
         )
@@ -564,16 +501,21 @@ async function callGeminiWithTools(
 }
 
 /**
- * Appel Groq avec support du Function Calling (OpenAI compatible)
+ * Appel Groq avec modèle adapté à l'intention (ultra-rapide sans tools pour chat simple)
  */
 async function callGroqWithTools(
   apiKey: string,
   message: string,
   history: { role: 'user' | 'model'; parts: [{ text: string }] }[],
   systemPrompt: string,
-  country: string
+  country: string,
+  intent: AiPromptIntent
 ): Promise<string | null> {
-  const models = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'groq/compound', 'openai/gpt-oss-20b']
+  const useTools = intent === 'database_search'
+  const models = useTools
+    ? ['llama-3.3-70b-versatile', 'openai/gpt-oss-20b', 'openai/gpt-oss-120b']
+    : ['llama-3.1-8b-instant', 'llama-3.3-70b-versatile', 'openai/gpt-oss-20b']
+  const maxTokens = intent === 'greeting' ? 240 : intent === 'coaching' ? 900 : 1200
 
   const messages: {
     role: string
@@ -582,7 +524,7 @@ async function callGroqWithTools(
     tool_call_id?: string
   }[] = [
     { role: 'system', content: systemPrompt },
-    ...history.map((h) => ({
+    ...history.slice(intent === 'greeting' ? -4 : -10).map((h) => ({
       role: h.role === 'model' ? 'assistant' : 'user',
       content: h.parts[0].text
     })),
@@ -591,20 +533,25 @@ async function callGroqWithTools(
 
   for (const model of models) {
     try {
+      const payload: Record<string, unknown> = {
+        model,
+        messages,
+        max_tokens: maxTokens,
+        temperature: 0.5
+      }
+      if (useTools) {
+        payload.tools = GROQ_TOOLS
+        payload.tool_choice = 'auto'
+      }
+
       const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${apiKey}`
         },
-        body: JSON.stringify({
-          model,
-          messages,
-          tools: GROQ_TOOLS,
-          tool_choice: 'auto',
-          max_tokens: 1200,
-          temperature: 0.5
-        })
+        signal: AbortSignal.timeout(12_000),
+        body: JSON.stringify(payload)
       })
 
       if (!res.ok) {
@@ -617,6 +564,7 @@ async function callGroqWithTools(
       const choiceMessage = choice?.message
 
       if (
+        useTools &&
         choiceMessage?.tool_calls &&
         Array.isArray(choiceMessage.tool_calls) &&
         choiceMessage.tool_calls.length > 0
@@ -647,10 +595,11 @@ async function callGroqWithTools(
             'Content-Type': 'application/json',
             Authorization: `Bearer ${apiKey}`
           },
+          signal: AbortSignal.timeout(12_000),
           body: JSON.stringify({
             model,
             messages,
-            max_tokens: 1200,
+            max_tokens: maxTokens,
             temperature: 0.5
           })
         })

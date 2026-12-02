@@ -39,6 +39,7 @@ import { firestore } from '@/services/firebase/client'
 import { AiFormattedMessage } from '@/components/ui/AiFormattedMessage'
 import { ScIcon } from '@/components/ui/ScIcon'
 import { useVoiceInput } from '@/features/ai/hooks/useVoiceInput'
+import { classifyAiPromptIntent, type AiPromptIntent } from '@/lib/ai-intent'
 
 interface Message {
   id: string
@@ -58,6 +59,7 @@ export default function AIAssistantPage() {
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
+  const [loadingIntent, setLoadingIntent] = useState<AiPromptIntent>('coaching')
   const [initialLoading, setInitialLoading] = useState(true)
   const [copiedId, setCopiedId] = useState<string | null>(null)
 
@@ -209,6 +211,7 @@ export default function AIAssistantPage() {
     setMessages((prev) => [...prev, userMessage])
     setInput('')
     baseInputBeforeVoiceRef.current = ''
+    setLoadingIntent(classifyAiPromptIntent(trimmedInput, countryCode))
     setLoading(true)
 
     addDoc(collection(firestore, 'ai_conversations', user.uid, 'messages'), {
@@ -491,9 +494,13 @@ export default function AIAssistantPage() {
               <div className="inline-flex items-center gap-2 rounded-2xl rounded-bl-sm border border-border/80 bg-card px-4 py-2.5 text-xs text-muted-foreground shadow-2xs">
                 <Loader2 size={14} className="animate-spin text-primary shrink-0" />
                 <span>
-                  {isEn
-                    ? 'Searching database & thinking...'
-                    : 'Recherche dans la base & réflexion...'}
+                  {loadingIntent === 'database_search'
+                    ? isEn
+                      ? 'Searching database & thinking...'
+                      : 'Recherche dans la base & réflexion...'
+                    : isEn
+                      ? 'Thinking...'
+                      : 'Réflexion en cours...'}
                 </span>
               </div>
             </div>
@@ -620,8 +627,8 @@ export default function AIAssistantPage() {
               title={isEn ? 'Send' : 'Envoyer'}
               className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-all duration-150 ${
                 canSend
-                  ? 'bg-[#1B7A3E] text-white shadow-[0_4px_14px_rgba(27,122,62,0.38)] hover:bg-[#166633] active:scale-95 cursor-pointer'
-                  : 'bg-secondary text-muted-foreground/60 cursor-not-allowed'
+                  ? 'bg-[#1B7A3E] text-white shadow-[0_4px_14px_rgba(27,122,62,0.4)] hover:bg-[#166633] active:scale-95 cursor-pointer'
+                  : 'bg-[#1B7A3E]/20 text-[#1B7A3E] dark:text-[#6ee7b7]/70 opacity-80 cursor-not-allowed'
               }`}
             >
               {loading ? (

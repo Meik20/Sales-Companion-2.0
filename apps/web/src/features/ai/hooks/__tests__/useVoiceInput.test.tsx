@@ -147,4 +147,80 @@ describe('useVoiceInput', () => {
     expect(onTranscript).toHaveBeenCalledWith('Relance client WhatsApp', true)
     expect(result.current.status).toBe('idle')
   })
+
+  it('prefers MediaRecorder directly inside Android WebView even when SpeechRecognition exists', async () => {
+    const onTranscript = vi.fn()
+    const originalUA = navigator.userAgent
+    Object.defineProperty(navigator, 'userAgent', {
+      value: 'Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36',
+      configurable: true
+    })
+
+    const speechStartSpy = vi.fn()
+    function FakeSpeechRecognition() {
+      return {
+        lang: '',
+        interimResults: false,
+        continuous: false,
+        maxAlternatives: 1,
+        onresult: null,
+        onerror: null,
+        onend: null,
+        start: speechStartSpy,
+        stop: vi.fn(),
+        abort: vi.fn()
+      }
+    }
+    ;(window as unknown as Record<string, unknown>).SpeechRecognition = FakeSpeechRecognition
+
+    const getUserMediaSpy = vi.fn().mockResolvedValue({
+      getTracks: () => [{ stop: vi.fn() }]
+    })
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: { getUserMedia: getUserMediaSpy },
+      configurable: true
+    })
+
+    const recorderMock = {
+      state: 'inactive' as 'inactive' | 'recording',
+      ondataavailable: null as ((e: any) => void) | null,
+      onstop: null as (() => void | Promise<void>) | null,
+      start: vi.fn(() => {
+        recorderMock.state = 'recording'
+      }),
+      stop: vi.fn()
+    }
+    vi.stubGlobal(
+      'MediaRecorder',
+      Object.assign(
+        function FakeMediaRecorderCtor() {
+          return recorderMock
+        },
+        { isTypeSupported: vi.fn(() => true) }
+      )
+    )
+
+    try {
+      const { result } = renderHook(() =>
+        useVoiceInput({
+          lang: 'fr',
+          getAuthToken: vi.fn().mockResolvedValue('tok-123'),
+          onTranscript
+        })
+      )
+
+      await act(async () => {
+        result.current.start()
+      })
+
+      expect(speechStartSpy).not.toHaveBeenCalled()
+      expect(getUserMediaSpy).toHaveBeenCalledWith({ audio: true })
+      expect(result.current.status).toBe('listening')
+    } finally {
+      Object.defineProperty(navigator, 'userAgent', {
+        value: originalUA,
+        configurable: true
+      })
+    }
+  })
 })

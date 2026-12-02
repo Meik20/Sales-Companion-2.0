@@ -345,9 +345,9 @@
 /* ── Component Overrides (Firebase Design) ───────────────────── */
 
 /* Boutons : transitions premium cubic-bezier */
-[data-design='firebase'] button,
-[data-design='firebase'] .btn-primary,
-[data-design='firebase'] .btn-secondary {
+[data-design='firebase'] button:not(.rounded-full),
+[data-design='firebase'] .btn-primary:not(.rounded-full),
+[data-design='firebase'] .btn-secondary:not(.rounded-full) {
   border-radius: var(--r) !important;
   font-family: var(--font-family) !important;
   transition:

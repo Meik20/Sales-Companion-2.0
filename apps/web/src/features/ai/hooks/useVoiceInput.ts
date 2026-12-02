@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { isAndroidWebViewRuntime } from '@/lib/geolocation'
 
 export type VoiceInputStatus = 'idle' | 'listening' | 'transcribing'
 
@@ -230,7 +231,9 @@ export function useVoiceInput({ lang, getAuthToken, onTranscript }: UseVoiceInpu
     setError(null)
 
     const RecognitionCtor = getSpeechRecognitionCtor()
-    if (!RecognitionCtor) {
+    // Dans Android WebView (APK), SpeechRecognition échoue souvent sur not-allowed / service-not-allowed
+    // sans déclencher onPermissionRequest(AUDIO_CAPTURE). On passe directement par MediaRecorder (getUserMedia).
+    if (!RecognitionCtor || (isAndroidWebViewRuntime() && supportsMediaRecorder())) {
       void startMediaRecorder()
       return
     }
@@ -264,10 +267,13 @@ export function useVoiceInput({ lang, getAuthToken, onTranscript }: UseVoiceInpu
         if (code === 'aborted' || code === 'no-speech') {
           return
         }
-        // Dans certaines WebView Android, SpeechRecognition renvoie service-not-allowed :
-        // on bascule automatiquement sur MediaRecorder + /api/ai/transcribe.
+        // Si SpeechRecognition est bloqué/indisponible alors que MediaRecorder est supporté,
+        // on bascule automatiquement vers getUserMedia + /api/ai/transcribe.
         if (
-          (code === 'service-not-allowed' || code === 'network') &&
+          (code === 'service-not-allowed' ||
+            code === 'network' ||
+            code === 'not-allowed' ||
+            code === 'audio-capture') &&
           supportsMediaRecorder()
         ) {
           finishedWithFallback = true
