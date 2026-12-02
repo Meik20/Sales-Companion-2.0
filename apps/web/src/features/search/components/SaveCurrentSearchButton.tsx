@@ -63,6 +63,7 @@ export function SaveCurrentSearchButton({ filters, results }: Props) {
     <Button
       size="sm"
       variant="ghost"
+      data-compact-btn="true"
       loading={mutation.isPending}
       onClick={() => void handleSave()}
     >

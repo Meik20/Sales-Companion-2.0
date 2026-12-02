@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useState } from 'react'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
@@ -116,6 +116,7 @@ export function SaveCompanyButton({ company, iconOnly = false }: Props) {
     return (
       <button
         type="button"
+        data-compact-btn="true"
         onClick={handleSave}
         disabled={status === 'loading'}
         title={isDone ? t('search.alreadySaved') : t('search.save')}
@@ -152,6 +153,8 @@ export function SaveCompanyButton({ company, iconOnly = false }: Props) {
   return (
     <div className="flex flex-col items-end gap-1">
       <button
+        type="button"
+        data-compact-btn="true"
         onClick={handleSave}
         disabled={status === 'loading'}
         className={`h-8 whitespace-nowrap rounded-lg px-3 text-[12px] font-semibold transition-all duration-150 inline-flex items-center gap-1.5 ${

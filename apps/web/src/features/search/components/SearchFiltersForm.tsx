@@ -341,13 +341,13 @@ export function SearchFiltersForm({ initialValues = {}, onSubmit, onHome }: Prop
           min-width: 100%;
         }
         .sc-pill {
-          display: inline-flex; align-items: center; gap: 7px;
-          height: 34px; padding: 0 14px;
+          display: inline-flex; align-items: center; gap: 6px;
+          height: 32px; padding: 0 12px;
           border-radius: 9999px;
           border: 1px solid var(--border);
           background: var(--card);
           color: var(--foreground);
-          font-size: 12.5px; font-weight: 500;
+          font-size: 12px; font-weight: 500;
           cursor: pointer; font-family: inherit;
           transition: all 150ms ease; white-space: nowrap;
           box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
@@ -450,20 +450,22 @@ export function SearchFiltersForm({ initialValues = {}, onSubmit, onHome }: Prop
         .sc-chips { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
         .sc-chip {
           display: inline-flex; align-items: center; gap: 5px;
-          font-size: 11.5px; padding: 3px 10px; border-radius: 999px;
+          height: 26px; padding: 0 10px; border-radius: 9999px;
+          font-size: 11.5px; line-height: 1;
           background: var(--color-primary);
           border: 1px solid var(--color-primary);
           color: #fff; font-weight: 600;
         }
         .sc-chip button {
           background: none; border: none; cursor: pointer;
-          padding: 0; color: inherit; font-size: 11px; line-height: 1;
-          display: flex; align-items: center; opacity: 0.7;
+          padding: 2px; color: inherit; font-size: 11px; line-height: 1;
+          display: inline-flex; align-items: center; justify-content: center;
+          opacity: 0.75; border-radius: 9999px;
         }
         .sc-chip button:hover { opacity: 1; }
         .sc-reset-btn {
           display: inline-flex; align-items: center; gap: 4px;
-          height: 26px; padding: 0 10px; border-radius: 8px;
+          height: 26px; padding: 0 10px; border-radius: 9999px;
           background: transparent;
           border: 1px solid var(--bd);
           color: var(--tx2);
@@ -538,7 +540,7 @@ export function SearchFiltersForm({ initialValues = {}, onSubmit, onHome }: Prop
                     <button
                       type="button"
                       data-compact-btn="true"
-                      className="sc-home-btn"
+                      className="sc-home-btn rounded-full"
                       onClick={onHome}
                       aria-label={t('search.goHome' as any) || 'Accueil'}
                     >
@@ -549,7 +551,7 @@ export function SearchFiltersForm({ initialValues = {}, onSubmit, onHome }: Prop
                   <button
                     type="button"
                     data-compact-btn="true"
-                    className={`sc-pill${geoState === 'done' ? ' active' : ''}`}
+                    className={`sc-pill rounded-full${geoState === 'done' ? ' active' : ''}`}
                     onClick={() => void handleLocateMe()}
                     disabled={geoState === 'loading'}
                     aria-label={t('search.aroundMe')}
@@ -564,7 +566,7 @@ export function SearchFiltersForm({ initialValues = {}, onSubmit, onHome }: Prop
                         key={s.value}
                         type="button"
                         data-compact-btn="true"
-                        className={`sc-pill${sector === s.value ? ' active' : ''}`}
+                        className={`sc-pill rounded-full${sector === s.value ? ' active' : ''}`}
                         onClick={() => applyQuickSector(s.value)}
                       >
                         {s.icon && <s.icon size={14} style={{ flexShrink: 0 }} />}
@@ -663,7 +665,12 @@ export function SearchFiltersForm({ initialValues = {}, onSubmit, onHome }: Prop
                     }}
                   />
                 )}
-                <button type="button" className="sc-reset-btn" onClick={handleReset}>
+                <button
+                  type="button"
+                  data-compact-btn="true"
+                  className="sc-reset-btn rounded-full"
+                  onClick={handleReset}
+                >
                   {t('search.clearAll')}
                 </button>
               </div>
@@ -681,8 +688,10 @@ function ActiveChip({ label, onRemove }: { label: string; onRemove: () => void }
       {label}
       <button
         type="button"
+        data-compact-btn="true"
         onClick={onRemove}
         aria-label={`Retirer ${label}`}
+        className="rounded-full"
         style={{ display: 'inline-flex', alignItems: 'center' }}
       >
         <X size={11} strokeWidth={2.5} />

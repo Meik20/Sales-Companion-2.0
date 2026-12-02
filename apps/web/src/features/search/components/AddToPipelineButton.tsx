@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useState } from 'react'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
@@ -213,9 +213,11 @@ export function AddToPipelineButton({ company }: Props) {
     <>
       <div className="flex flex-col items-end gap-1">
         <button
+          type="button"
+          data-compact-btn="true"
           onClick={handleAdd}
           disabled={status === 'loading'}
-          className={`h-8 whitespace-nowrap rounded-lg px-3.5 text-[12px] font-semibold transition-all duration-150 inline-flex items-center gap-1.5 shadow-2xs ${
+          className={`h-8 whitespace-nowrap rounded-lg px-3 text-[12px] font-semibold transition-all duration-150 inline-flex items-center gap-1.5 shadow-2xs ${
             status === 'error'
               ? 'border border-red-500/40 bg-red-500/8 text-red-600 dark:text-red-400'
               : 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-2xs hover:shadow-xs active:scale-95'
@@ -231,7 +233,7 @@ export function AddToPipelineButton({ company }: Props) {
           ) : (
             <>
               <Plus size={13} strokeWidth={2.5} />
-              <span>{t('search.addPipeline')}</span>
+              <span>{t('search.addPipeline').replace(/^\+\s*/, '')}</span>
             </>
           )}
         </button>
