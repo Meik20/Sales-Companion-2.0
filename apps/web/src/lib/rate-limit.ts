@@ -47,6 +47,7 @@ export function getClientIp(request: NextRequest): string {
 interface RateLimitOptions {
   limit: number
   windowMs: number
+  scope?: string
 }
 
 interface RateLimitResult {
@@ -109,6 +110,7 @@ async function checkRedisRateLimit(
   const now = Date.now()
   const windowStart = now - options.windowMs
   const expireSec = Math.ceil(options.windowMs / 1000)
+  const member = `${now}:${Math.random().toString(36).slice(2, 10)}`
 
   try {
     const response = await fetch(`${url}/pipeline`, {
@@ -118,8 +120,8 @@ async function checkRedisRateLimit(
         'Content-Type': 'application/json'
       },
       body: JSON.stringify([
-        ['ZADD', key, now, String(now)],
         ['ZREMRANGEBYSCORE', key, 0, windowStart],
+        ['ZADD', key, now, member],
         ['ZCARD', key],
         ['EXPIRE', key, expireSec]
       ]),
@@ -133,7 +135,7 @@ async function checkRedisRateLimit(
     }
 
     const results = await response.json()
-    // Pipeline responses look like: [ { result: 1 }, { result: 0 }, { result: 5 }, { result: 1 } ]
+    // Pipeline responses look like: [ { result: 0 }, { result: 1 }, { result: 5 }, { result: 1 } ]
     const zcardResult = results[2]
     if (!zcardResult || typeof zcardResult.result !== 'number') {
       console.warn('[RateLimit] Upstash pipeline output format invalid:', results)
@@ -143,6 +145,17 @@ async function checkRedisRateLimit(
     const currentCount = zcardResult.result
 
     if (currentCount > options.limit) {
+      // Remove the rejected entry so blocked retries do not extend the lockout window
+      void fetch(`${url}/pipeline`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify([['ZREM', key, member]]),
+        signal: AbortSignal.timeout(1500)
+      }).catch(() => {})
+
       return {
         success: false,
         limit: options.limit,
@@ -170,7 +183,7 @@ export async function checkRateLimit(
   ip: string,
   options: RateLimitOptions
 ): Promise<RateLimitResult> {
-  const key = `ratelimit:ip:${ip}`
+  const key = options.scope ? `ratelimit:${options.scope}:ip:${ip}` : `ratelimit:ip:${ip}`
 
   const redisResult = await checkRedisRateLimit(key, options)
   if (redisResult !== null) {
@@ -196,7 +209,7 @@ export async function checkRateLimitByUser(
   userId: string,
   options: RateLimitOptions
 ): Promise<RateLimitResult> {
-  const key = `ratelimit:user:${userId}`
+  const key = options.scope ? `ratelimit:${options.scope}:user:${userId}` : `ratelimit:user:${userId}`
 
   const redisResult = await checkRedisRateLimit(key, options)
   if (redisResult !== null) {

@@ -30,7 +30,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Token invalide' }, { status: 401 })
     }
 
-    const rl = await checkRateLimitByUser(callerUid, { limit: 10, windowMs: 10 * 60 * 1000 })
+    const rl = await checkRateLimitByUser(callerUid, {
+      limit: 10,
+      windowMs: 10 * 60 * 1000,
+      scope: 'support-notify'
+    })
     if (!rl.success) {
       return NextResponse.json({ error: 'Trop de requêtes' }, { status: 429 })
     }

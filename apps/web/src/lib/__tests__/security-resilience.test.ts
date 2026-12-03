@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { logger, sanitizeMeta } from '../logger'
 import { parseJsonBody } from '../api-validation'
-import { getClientIp, checkRateLimit } from '../rate-limit'
+import { getClientIp, checkRateLimit, checkRateLimitByUser } from '../rate-limit'
 
 describe('Security & Resilience Controls', () => {
   const originalEnv = process.env
@@ -113,5 +113,27 @@ describe('Security & Resilience Controls', () => {
     expect(r3.success).toBe(true)
     expect(r4.success).toBe(false)
     expect(warnSpy).toHaveBeenCalled()
+  })
+
+  it('isolates rate-limit counters across distinct route scopes for the same IP and user', async () => {
+    const ip = `198.51.100.${Math.floor(Math.random() * 200) + 1}`
+    const uid = `user-scope-${Math.random().toString(36).slice(2, 10)}`
+
+    // Saturate ai-transcribe scope for both IP and user
+    for (let i = 0; i < 4; i += 1) {
+      await checkRateLimit(ip, { limit: 10, windowMs: 60_000, scope: 'ai-transcribe' })
+      await checkRateLimitByUser(uid, { limit: 10, windowMs: 60_000, scope: 'ai-transcribe' })
+    }
+
+    // ai-chat scope for the same IP and user must remain untouched
+    const chatIpRes = await checkRateLimit(ip, { limit: 3, windowMs: 60_000, scope: 'ai-chat' })
+    const chatUserRes = await checkRateLimitByUser(uid, {
+      limit: 3,
+      windowMs: 60_000,
+      scope: 'ai-chat'
+    })
+
+    expect(chatIpRes.success).toBe(true)
+    expect(chatUserRes.success).toBe(true)
   })
 })

@@ -141,9 +141,9 @@ ${preFetchedBlock}
 
 export async function POST(request: NextRequest) {
   try {
-    // 1. IP Rate Limiting (15 req/min)
+    // 1. IP Rate Limiting (30 req/min, isolated from transcribe & search)
     const ip = getClientIp(request)
-    const ipLimit = await checkRateLimit(ip, { limit: 15, windowMs: 60 * 1000 })
+    const ipLimit = await checkRateLimit(ip, { limit: 30, windowMs: 60 * 1000, scope: 'ai-chat' })
     if (!ipLimit.success) {
       return NextResponse.json(
         {
@@ -170,8 +170,12 @@ export async function POST(request: NextRequest) {
         const decoded = await adminAuth.verifyIdToken(token)
         userId = decoded.uid
 
-        // 2. User ID Rate Limiting (10 req/min)
-        const userLimit = await checkRateLimitByUser(userId, { limit: 10, windowMs: 60 * 1000 })
+        // 2. User ID Rate Limiting (20 req/min, isolated from transcribe & search)
+        const userLimit = await checkRateLimitByUser(userId, {
+          limit: 20,
+          windowMs: 60 * 1000,
+          scope: 'ai-chat'
+        })
         if (!userLimit.success) {
           return NextResponse.json(
             {

@@ -16,7 +16,11 @@ import { COUNTRY_NAMES } from '@sales-companion/shared'
 export async function POST(request: NextRequest) {
   try {
     const ip = getClientIp(request)
-    const ipLimit = await checkRateLimit(ip, { limit: 20, windowMs: 60 * 1000 })
+    const ipLimit = await checkRateLimit(ip, {
+      limit: 20,
+      windowMs: 60 * 1000,
+      scope: 'auth-google'
+    })
     if (!ipLimit.success) {
       return NextResponse.json(
         { error: 'Trop de tentatives, veuillez réessayer plus tard.' },

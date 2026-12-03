@@ -33,7 +33,11 @@ export async function GET(request: NextRequest) {
   try {
     // 1. IP Rate Limiting (60 req/min)
     const ip = getClientIp(request)
-    const ipLimit = await checkRateLimit(ip, { limit: 60, windowMs: 60 * 1000 })
+    const ipLimit = await checkRateLimit(ip, {
+      limit: 60,
+      windowMs: 60 * 1000,
+      scope: 'search-companies'
+    })
     if (!ipLimit.success) {
       return NextResponse.json(
         {
@@ -77,7 +81,11 @@ export async function GET(request: NextRequest) {
       userId = decoded.uid
 
       // 2. User ID Rate Limiting (30 req/min)
-      const userLimit = await checkRateLimitByUser(userId, { limit: 30, windowMs: 60 * 1000 })
+      const userLimit = await checkRateLimitByUser(userId, {
+        limit: 30,
+        windowMs: 60 * 1000,
+        scope: 'search-companies'
+      })
       if (!userLimit.success) {
         return NextResponse.json(
           {

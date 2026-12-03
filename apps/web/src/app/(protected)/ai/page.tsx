@@ -246,8 +246,16 @@ export default function AIAssistantPage() {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}))
+        if (response.status === 429 && errorData.message === 'Rate limit exceeded') {
+          throw new Error(
+            isEn
+              ? 'Too many requests in a short time. Please wait a few seconds and try again.'
+              : errorData.error ||
+                  'Trop de requêtes en peu de temps. Veuillez patienter quelques secondes.'
+          )
+        }
         throw new Error(
-          errorData.message || errorData.error || `Failed to get response (${response.status})`
+          errorData.error || errorData.message || `Failed to get response (${response.status})`
         )
       }
 

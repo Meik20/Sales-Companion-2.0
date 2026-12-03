@@ -103,7 +103,11 @@ async function transcribeWithGemini(
 export async function POST(request: NextRequest) {
   try {
     const ip = getClientIp(request)
-    const ipLimit = await checkRateLimit(ip, { limit: 60, windowMs: 60 * 1000 })
+    const ipLimit = await checkRateLimit(ip, {
+      limit: 60,
+      windowMs: 60 * 1000,
+      scope: 'ai-transcribe'
+    })
     if (!ipLimit.success) {
       return NextResponse.json(
         { error: 'Trop de requêtes. Veuillez patienter une minute.' },
@@ -124,7 +128,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
     }
 
-    const userLimit = await checkRateLimitByUser(uid, { limit: 45, windowMs: 60 * 1000 })
+    const userLimit = await checkRateLimitByUser(uid, {
+      limit: 45,
+      windowMs: 60 * 1000,
+      scope: 'ai-transcribe'
+    })
     if (!userLimit.success) {
       return NextResponse.json(
         { error: 'Limite de requêtes atteinte pour votre compte.' },

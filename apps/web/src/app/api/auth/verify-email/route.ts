@@ -22,7 +22,11 @@ async function getAdmin() {
 export async function POST(request: NextRequest) {
   try {
     const ip = getClientIp(request)
-    const ipLimit = await checkRateLimit(ip, { limit: 10, windowMs: 60 * 1000 })
+    const ipLimit = await checkRateLimit(ip, {
+      limit: 10,
+      windowMs: 60 * 1000,
+      scope: 'auth-verify-email'
+    })
     if (!ipLimit.success) {
       return NextResponse.json(
         { message: 'Trop de tentatives, veuillez réessayer plus tard.' },
