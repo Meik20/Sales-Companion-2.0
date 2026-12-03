@@ -13,15 +13,48 @@ import {
   ExternalLink,
   Users,
   Award,
-  Info
+  Info,
+  Megaphone,
+  Tag,
+  RefreshCw,
+  AlertTriangle,
+  ShieldAlert,
+  BadgeCheck
 } from 'lucide-react'
-import { useUserNotifications, type UserNotification } from '@/features/notifications/hooks/useUserNotifications'
+import {
+  useUserNotifications,
+  type BroadcastCategory,
+  type UserNotification
+} from '@/features/notifications/hooks/useUserNotifications'
 import { useTranslation } from '@/providers/I18nProvider'
 
 // ─── Helpers ────────────────────────────────────────────────────────────────────
 
-function getNotifIcon(type: UserNotification['type'], size = 15) {
-  switch (type) {
+function getBroadcastCategoryLabel(category: BroadcastCategory, lang: string): string {
+  const isEn = lang === 'en'
+  switch (category) {
+    case 'promotion':
+      return isEn ? 'Promotion' : 'Offre & Promo'
+    case 'renewal':
+      return isEn ? 'Renewal' : 'Renouvellement'
+    case 'maintenance':
+      return isEn ? 'Maintenance' : 'Maintenance'
+    case 'action_required':
+      return isEn ? 'Action required' : 'Action requise'
+    default:
+      return isEn ? 'Information' : 'Information'
+  }
+}
+
+function getNotifIcon(notif: UserNotification, size = 15) {
+  const category = notif.metadata?.category
+  if (category === 'promotion') return <Tag size={size} className="text-[#1B7A3E] dark:text-emerald-400 shrink-0" />
+  if (category === 'renewal') return <RefreshCw size={size} className="text-amber-600 dark:text-amber-400 shrink-0" />
+  if (category === 'maintenance') return <AlertTriangle size={size} className="text-red-600 dark:text-red-400 shrink-0" />
+  if (category === 'action_required') return <ShieldAlert size={size} className="text-amber-600 dark:text-amber-400 shrink-0" />
+  if (category === 'information') return <Megaphone size={size} className="text-[#2F5BEA] shrink-0" />
+
+  switch (notif.type) {
     case 'prospect_assignment':
       return <Target size={size} className="text-blue-500 shrink-0" />
     case 'prospect_transfer':
@@ -33,8 +66,15 @@ function getNotifIcon(type: UserNotification['type'], size = 15) {
   }
 }
 
-function getIconBg(type: UserNotification['type']): string {
-  switch (type) {
+function getIconBg(notif: UserNotification): string {
+  const category = notif.metadata?.category
+  if (category === 'promotion') return 'rgba(27,122,62,0.12)'
+  if (category === 'renewal') return 'rgba(245,158,11,0.12)'
+  if (category === 'maintenance') return 'rgba(239,68,68,0.12)'
+  if (category === 'action_required') return 'rgba(245,158,11,0.12)'
+  if (category === 'information') return 'rgba(47,91,234,0.12)'
+
+  switch (notif.type) {
     case 'prospect_assignment': return 'rgba(37,99,235,0.10)'
     case 'prospect_transfer': return 'rgba(16,185,129,0.10)'
     case 'deadline_reminder': return 'rgba(245,158,11,0.10)'
@@ -43,6 +83,7 @@ function getIconBg(type: UserNotification['type']): string {
 }
 
 function getCtaLabel(notif: UserNotification, lang: string): string {
+  if (notif.metadata?.ctaLabel) return String(notif.metadata.ctaLabel)
   const link = notif.link ?? ''
   if (link.includes('/team')) return lang === 'en' ? 'View My Team' : 'Voir mon équipe'
   if (link.includes('/pipeline')) return lang === 'en' ? 'View Pipeline' : 'Voir le Pipeline'
@@ -85,12 +126,13 @@ function formatDateShort(isoStr: string, lang: string): string {
 export function UserNotificationBell() {
   const router = useRouter()
   const { lang } = useTranslation()
-  const { notifications, unreadCount, markAsRead, markAllAsRead } = useUserNotifications()
+  const { notifications, unreadCount, markAsRead, markAllAsRead, refresh } = useUserNotifications()
 
   const [isOpen, setIsOpen] = useState(false)
   const [prevCount, setPrevCount] = useState(0)
   const [shake, setShake] = useState(false)
   const [selectedNotif, setSelectedNotif] = useState<UserNotification | null>(null)
+  const [activeFilter, setActiveFilter] = useState<'all' | 'official' | 'team'>('all')
   const panelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -150,8 +192,8 @@ export function UserNotificationBell() {
           {/* Icône + titre + date */}
           <div className="flex items-start gap-3 mb-4">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border"
-              style={{ backgroundColor: getIconBg(notif.type) }}>
-              {getNotifIcon(notif.type, 22)}
+              style={{ backgroundColor: getIconBg(notif) }}>
+              {getNotifIcon(notif, 22)}
             </div>
             <div className="flex-1 min-w-0">
               <h3 className="text-[14px] font-bold text-foreground leading-snug">{notif.title}</h3>
@@ -186,7 +228,11 @@ export function UserNotificationBell() {
               )}
               {notif.metadata.senderName && (
                 <div className="inline-flex items-center gap-2 rounded-lg bg-secondary border border-border px-3 py-2">
-                  <Users size={13} className="text-muted-foreground shrink-0" />
+                  {notif.metadata.officialTeam ? (
+                    <BadgeCheck size={14} className="text-[#1B7A3E] dark:text-emerald-400 shrink-0" />
+                  ) : (
+                    <Users size={13} className="text-muted-foreground shrink-0" />
+                  )}
                   <span className="text-[12px] font-medium text-foreground/70">
                     {lang === 'en' ? 'From\u00a0' : 'De\u00a0'}
                     <span className="font-semibold text-foreground">{String(notif.metadata.senderName)}</span>
@@ -206,14 +252,21 @@ export function UserNotificationBell() {
             </div>
           )}
 
-          {/* Badge type */}
-          <div className="mt-4">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-2.5 py-1 text-[10.5px] font-semibold text-muted-foreground uppercase tracking-wide">
-              {notif.type === 'prospect_assignment' && <><Target size={10} />{lang === 'en' ? 'Assignment' : 'Assignation'}</>}
-              {notif.type === 'prospect_transfer' && <><ArrowRightLeft size={10} />{lang === 'en' ? 'Transfer' : 'Transfert'}</>}
-              {notif.type === 'deadline_reminder' && <><Clock size={10} />{lang === 'en' ? 'Deadline' : '\u00c9ch\u00e9ance'}</>}
-              {notif.type === 'general' && <><Award size={10} />{lang === 'en' ? 'General' : 'G\u00e9n\u00e9ral'}</>}
-            </span>
+          {/* Badge type / catégorie */}
+          <div className="mt-4 flex flex-wrap items-center gap-1.5">
+            {notif.metadata?.category ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-2.5 py-1 text-[10.5px] font-semibold text-foreground uppercase tracking-wide">
+                {getNotifIcon(notif, 11)}
+                <span>{getBroadcastCategoryLabel(notif.metadata.category, lang)}</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-2.5 py-1 text-[10.5px] font-semibold text-muted-foreground uppercase tracking-wide">
+                {notif.type === 'prospect_assignment' && <><Target size={10} />{lang === 'en' ? 'Assignment' : 'Assignation'}</>}
+                {notif.type === 'prospect_transfer' && <><ArrowRightLeft size={10} />{lang === 'en' ? 'Transfer' : 'Transfert'}</>}
+                {notif.type === 'deadline_reminder' && <><Clock size={10} />{lang === 'en' ? 'Deadline' : '\u00c9ch\u00e9ance'}</>}
+                {notif.type === 'general' && <><Award size={10} />{lang === 'en' ? 'General' : 'G\u00e9n\u00e9ral'}</>}
+              </span>
+            )}
           </div>
         </div>
 
@@ -234,6 +287,13 @@ export function UserNotificationBell() {
 
   // ── Vue liste ─────────────────────────────────────────────────────────────────
   function renderListView() {
+    const filteredNotifications = notifications.filter((n) => {
+      if (activeFilter === 'official') return Boolean(n.metadata?.officialTeam)
+      if (activeFilter === 'team') return !n.metadata?.officialTeam
+      return true
+    })
+    const hasOfficial = notifications.some((n) => Boolean(n.metadata?.officialTeam))
+
     return (
       <>
         {/* Header */}
@@ -250,7 +310,7 @@ export function UserNotificationBell() {
             )}
           </div>
           {unreadCount > 0 && (
-            <button type="button" onClick={markAllAsRead}
+            <button type="button" data-compact-btn="true" onClick={markAllAsRead}
               className="flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline cursor-pointer">
               <Check size={12} />
               <span>{lang === 'en' ? 'Mark all as read' : 'Tout marquer comme lu'}</span>
@@ -258,10 +318,49 @@ export function UserNotificationBell() {
           )}
         </div>
 
+        {/* Filtres rapides si annonces officielles présentes */}
+        {hasOfficial && (
+          <div
+            className="flex items-center gap-1.5 border-b border-border px-3 py-2 shrink-0"
+            style={{ backgroundColor: 'var(--card, #ffffff)' }}
+          >
+            {(['all', 'official', 'team'] as const).map((tab) => {
+              const active = activeFilter === tab
+              const label =
+                tab === 'all'
+                  ? lang === 'en'
+                    ? 'All'
+                    : 'Toutes'
+                  : tab === 'official'
+                    ? lang === 'en'
+                      ? 'Official Team'
+                      : 'Équipe SC 2.0'
+                    : lang === 'en'
+                      ? 'Pipeline & Team'
+                      : 'Pipeline'
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  data-compact-btn="true"
+                  onClick={() => setActiveFilter(tab)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-secondary text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {label}
+                </button>
+              )
+            })}
+          </div>
+        )}
+
         {/* Liste */}
         <div className="flex-1 overflow-y-auto divide-y divide-border/60"
           style={{ maxHeight: 'min(380px, calc(100vh - 180px))', backgroundColor: 'var(--card, #ffffff)' }}>
-          {notifications.length === 0 ? (
+          {filteredNotifications.length === 0 ? (
             <div className="flex flex-col items-center justify-center p-8 text-center">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary/80 text-muted-foreground mb-2">
                 <Bell size={18} className="opacity-40" />
@@ -271,7 +370,7 @@ export function UserNotificationBell() {
               </p>
             </div>
           ) : (
-            notifications.map((notif) => (
+            filteredNotifications.map((notif) => (
               <div key={notif.id} onClick={() => handleNotificationClick(notif)}
                 role="button" aria-label={notif.title}
                 className="flex items-start gap-3 p-3.5 transition-colors cursor-pointer hover:bg-secondary/40"
@@ -280,8 +379,8 @@ export function UserNotificationBell() {
                 {/* Icône + point non-lu */}
                 <div className="relative mt-0.5 shrink-0">
                   <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-border"
-                    style={{ backgroundColor: getIconBg(notif.type) }}>
-                    {getNotifIcon(notif.type)}
+                    style={{ backgroundColor: getIconBg(notif) }}>
+                    {getNotifIcon(notif)}
                   </div>
                   {!notif.read && (
                     <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-primary border-2 border-background" />
@@ -297,6 +396,19 @@ export function UserNotificationBell() {
                       {formatDateShort(notif.createdAt, lang)}
                     </span>
                   </div>
+                  {notif.metadata?.officialTeam && (
+                    <div className="mb-1 flex items-center gap-1.5 flex-wrap">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#1B7A3E] dark:text-emerald-400">
+                        <BadgeCheck size={11} className="shrink-0" />
+                        <span>{String(notif.metadata.senderName || "L'équipe Sales Companion 2.0")}</span>
+                      </span>
+                      {notif.metadata.category && (
+                        <span className="rounded-full border border-border bg-secondary px-1.5 py-0.5 text-[9.5px] font-semibold text-muted-foreground">
+                          {getBroadcastCategoryLabel(notif.metadata.category, lang)}
+                        </span>
+                      )}
+                    </div>
+                  )}
                   <p className="text-[11.5px] text-muted-foreground leading-snug line-clamp-2">
                     {notif.message}
                   </p>
@@ -362,7 +474,13 @@ export function UserNotificationBell() {
 
       <div ref={panelRef} className="relative">
         {/* Bouton Cloche */}
-        <button type="button" onClick={() => setIsOpen((v) => !v)}
+        <button type="button" data-compact-btn="true" onClick={() => {
+          setIsOpen((v) => {
+            const next = !v
+            if (next) void refresh()
+            return next
+          })
+        }}
           title={lang === 'en' ? 'Notifications' : 'Notifications'}
           className={`relative flex h-[38px] w-[38px] cursor-pointer items-center justify-center rounded-[10px] border border-border text-foreground transition-colors duration-200 ${isOpen ? 'bg-secondary' : 'bg-secondary/60 hover:bg-secondary'}`}
           style={{ animation: shake ? 'bellShake 0.6s ease' : 'none' }}>

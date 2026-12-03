@@ -23,6 +23,7 @@ import {
   Building2,
   Upload,
   Headphones,
+  Megaphone,
   Activity,
   Sliders,
   LogOut,
@@ -828,6 +829,12 @@ export function AppSidebar({
           />
           <SidebarLink href={routes.adminImports} label={t('sidebar.imports')} icon={Upload} collapsed={isNavCollapsed} />
           <SidebarLink href={routes.adminSupport} label={t('sidebar.support')} icon={Headphones} collapsed={isNavCollapsed} />
+          <SidebarLink
+            href={routes.adminCommunications}
+            label={t('sidebar.communications')}
+            icon={Megaphone}
+            collapsed={isNavCollapsed}
+          />
           <SidebarLink href={routes.adminLogs} label={t('sidebar.activity')} icon={Activity} collapsed={isNavCollapsed} />
           <SidebarLink href={routes.adminConfig} label={t('sidebar.config')} icon={Sliders} collapsed={isNavCollapsed} />
           <SidebarLink

@@ -302,6 +302,7 @@ export const en = {
     activity: 'Activity',
     config: 'Config',
     payments: 'Payments',
+    communications: 'Communications',
     logout: 'Log out',
     logoutSuccess: 'Logout successful',
     logoutError: 'Logout failed',

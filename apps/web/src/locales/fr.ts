@@ -302,6 +302,7 @@ export const fr = {
     activity: 'Activité',
     config: 'Config',
     payments: 'Paiements',
+    communications: 'Communications',
     logout: 'Déconnexion',
     logoutSuccess: 'Déconnexion réussie',
     logoutError: 'Erreur de déconnexion',

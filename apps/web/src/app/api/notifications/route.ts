@@ -1,5 +1,10 @@
 export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
+import {
+  getUserBroadcastNotifications,
+  markAllBroadcastsRead,
+  markBroadcastRead
+} from '@/lib/admin-broadcasts'
 
 async function getAdmin() {
   const { adminDb, adminAuth } = await import('@/lib/firebase-admin')
@@ -24,12 +29,25 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ message: 'Token invalide' }, { status: 401 })
     }
 
-    // Récupérer les 60 dernières notifications de l'utilisateur
-    const snap = await adminDb
-      .collection('userNotifications')
-      .where('userId', '==', callerUid)
-      .limit(60)
-      .get()
+    const { searchParams } = new URL(request.url)
+    const scope = searchParams.get('scope')
+    const lang = searchParams.get('lang') === 'en' ? 'en' : 'fr'
+
+    // Mode allégé : ne récupère que les broadcasts actifs (évite de relire userNotifications déjà écouté par onSnapshot)
+    if (scope === 'broadcasts') {
+      const { items: broadcasts } = await getUserBroadcastNotifications(callerUid, lang)
+      return NextResponse.json({ broadcasts })
+    }
+
+    // Mode complet (fallback API) : 60 dernières notifications personnelles + broadcasts actifs
+    const [snap, broadcastsRes] = await Promise.all([
+      adminDb
+        .collection('userNotifications')
+        .where('userId', '==', callerUid)
+        .limit(60)
+        .get(),
+      getUserBroadcastNotifications(callerUid, lang)
+    ])
 
     const notifications = snap.docs.map((docSnap) => {
       const data = docSnap.data()
@@ -58,7 +76,7 @@ export async function GET(request: NextRequest) {
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     )
 
-    return NextResponse.json({ notifications })
+    return NextResponse.json({ notifications, broadcasts: broadcastsRes.items })
   } catch (error) {
     console.error('[GET /api/notifications] Error:', error)
     return NextResponse.json({ notifications: [] })
@@ -84,11 +102,21 @@ export async function PATCH(request: NextRequest) {
     }
 
     const body = await request.json().catch(() => ({}))
-    const { id, all } = body as { id?: string; all?: boolean }
+    const { id, all, broadcastId, broadcastIds } = body as {
+      id?: string
+      all?: boolean
+      broadcastId?: string
+      broadcastIds?: string[]
+    }
     const nowIso = new Date().toISOString()
 
+    if (broadcastId) {
+      await markBroadcastRead(callerUid, broadcastId)
+      return NextResponse.json({ success: true, broadcastId })
+    }
+
     if (all) {
-      // Marquer toutes les notifications non lues comme lues
+      // Marquer toutes les notifications personnelles non lues + broadcasts comme lus
       const snap = await adminDb
         .collection('userNotifications')
         .where('userId', '==', callerUid)
@@ -102,7 +130,11 @@ export async function PATCH(request: NextRequest) {
         })
         await batch.commit()
       }
-      return NextResponse.json({ success: true, count: snap.size })
+      const broadcastMarked =
+        Array.isArray(broadcastIds) && broadcastIds.length > 0
+          ? await markAllBroadcastsRead(callerUid, broadcastIds)
+          : 0
+      return NextResponse.json({ success: true, count: snap.size + broadcastMarked })
     }
 
     if (id) {

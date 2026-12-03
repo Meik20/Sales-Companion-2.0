@@ -232,6 +232,18 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /admin_broadcasts/{broadcastId} {
+      // Lecture directe bloquée par défaut ; diffusion ciblée servie côté serveur (/api/notifications)
+      // et gestion admin via Admin SDK (/api/admin/communications)
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /userBroadcastState/{uid} {
+      allow read: if isSignedIn() && uid == authUid();
+      allow write: if false;
+    }
+
 
     match /support_threads/{threadId} {
       allow read: if isAdmin() || (isSignedIn() && resource.data.userId == authUid());

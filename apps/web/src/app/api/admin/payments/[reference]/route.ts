@@ -53,6 +53,8 @@ export async function PATCH(
           dailyLimit: planInfo?.dailyLimit ?? 10,
           active: true,
           activated: true,
+          isBillingOwner: true,
+          lastRenewalAlertKey: null,
           subscriptionStartedAt: FieldValue.serverTimestamp(),
           subscriptionExpiresAt: expiresAt.toISOString(),
           subscriptionExpired: false,

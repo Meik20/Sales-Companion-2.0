@@ -1,20 +1,27 @@
 'use client'
 
-import { useEffect, useState, useCallback, useRef } from 'react'
+import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import {
   collection,
   query,
   where,
   onSnapshot,
-  limit,
-  doc,
-  updateDoc
+  limit
 } from 'firebase/firestore'
 import { firestore } from '@/services/firebase/client'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
+import { useTranslation } from '@/providers/I18nProvider'
+
+export type BroadcastCategory =
+  | 'information'
+  | 'promotion'
+  | 'renewal'
+  | 'maintenance'
+  | 'action_required'
 
 export type UserNotification = {
   id: string
+  broadcastId?: string
   userId: string
   type: 'prospect_transfer' | 'prospect_assignment' | 'deadline_reminder' | 'general'
   title: string
@@ -27,46 +34,88 @@ export type UserNotification = {
     senderUid?: string
     senderName?: string
     deadline?: string | null
+    category?: BroadcastCategory
+    priority?: 'normal' | 'important' | 'urgent'
+    officialTeam?: boolean
+    ctaLabel?: string | null
+    showBanner?: boolean
+    daysRemaining?: number
+    slot?: 'morning' | 'evening'
+    automated?: boolean
     [key: string]: unknown
   }
 }
 
 /**
- * Hook hybride temps réel & API pour les notifications utilisateur (commerciaux et managers).
- * Combine onSnapshot Firestore pour l'immédiateté et /api/notifications en fallback fiable.
+ * Hook hybride temps réel & API optimisé pour la consommation de données :
+ * - Notifications personnelles : écoutées en temps réel via onSnapshot Firestore (repli API unique si erreur)
+ * - Communications admin (`admin_broadcasts`) : chargées via `/api/notifications?scope=broadcasts` (cache serveur 60s)
+ * - Zéro double lecture Firestore au démarrage et zéro double écriture au marquage lu.
  */
 export function useUserNotifications() {
   const { user } = useCurrentUser()
+  const { lang } = useTranslation()
   const userRef = useRef(user)
   userRef.current = user
 
-  const [notifications, setNotifications] = useState<UserNotification[]>([])
+  const [personalNotifications, setPersonalNotifications] = useState<UserNotification[]>([])
+  const [broadcastNotifications, setBroadcastNotifications] = useState<UserNotification[]>([])
   const [loading, setLoading] = useState(true)
   const isMountedRef = useRef(true)
   const hasFallbackFiredRef = useRef(false)
 
-  // 1. Récupération fiable côté serveur via /api/notifications
-  const fetchFromApi = useCallback(async () => {
+  // Repli complet (personnelles + broadcasts) uniquement si onSnapshot est bloqué
+  const fetchAllFromApi = useCallback(async () => {
     const currentUser = userRef.current
     if (!currentUser?.uid) return
     try {
       const token = await currentUser.getIdToken?.()
       if (!token) return
 
-      const res = await fetch('/api/notifications', {
+      const res = await fetch(`/api/notifications?lang=${encodeURIComponent(lang)}`, {
         headers: { Authorization: `Bearer ${token}` }
       })
       if (!res.ok) return
 
       const data = await res.json()
-      if (Array.isArray(data.notifications) && isMountedRef.current) {
-        setNotifications(data.notifications)
+      if (isMountedRef.current) {
+        if (Array.isArray(data.notifications)) {
+          setPersonalNotifications(data.notifications)
+        }
+        if (Array.isArray(data.broadcasts)) {
+          setBroadcastNotifications(data.broadcasts)
+        }
         setLoading(false)
       }
     } catch (err) {
-      console.warn('[useUserNotifications] fetchFromApi error:', err)
+      console.warn('[useUserNotifications] fetchAllFromApi error:', err)
     }
-  }, [])
+  }, [lang])
+
+  // Chargement léger des annonces officielles uniquement (`scope=broadcasts`)
+  const fetchBroadcastsOnly = useCallback(async () => {
+    const currentUser = userRef.current
+    if (!currentUser?.uid) return
+    try {
+      const token = await currentUser.getIdToken?.()
+      if (!token) return
+
+      const res = await fetch(
+        `/api/notifications?scope=broadcasts&lang=${encodeURIComponent(lang)}`,
+        {
+          headers: { Authorization: `Bearer ${token}` }
+        }
+      )
+      if (!res.ok) return
+
+      const data = await res.json()
+      if (Array.isArray(data.broadcasts) && isMountedRef.current) {
+        setBroadcastNotifications(data.broadcasts)
+      }
+    } catch (err) {
+      console.warn('[useUserNotifications] fetchBroadcastsOnly error:', err)
+    }
+  }, [lang])
 
   useEffect(() => {
     isMountedRef.current = true
@@ -75,19 +124,18 @@ export function useUserNotifications() {
     }
   }, [])
 
-  // 2. Chargement initial via API
+  // Charger les broadcasts actifs dès l'authentification ou changement de langue
   useEffect(() => {
     if (!user?.uid) {
-      setNotifications([])
+      setPersonalNotifications([])
+      setBroadcastNotifications([])
       setLoading(false)
       return
     }
+    void fetchBroadcastsOnly()
+  }, [user?.uid, fetchBroadcastsOnly])
 
-    // Appel initial immédiat
-    void fetchFromApi()
-  }, [user?.uid, fetchFromApi])
-
-  // 3. Écoute Firestore temps réel (onSnapshot)
+  // Écoute Firestore temps réel pour les notifications personnelles uniquement (pas de double appel API)
   useEffect(() => {
     const uid = user?.uid
     if (!uid) return
@@ -128,52 +176,58 @@ export function useUserNotifications() {
         notifs.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
 
         if (isMountedRef.current) {
-          setNotifications(notifs)
+          setPersonalNotifications(notifs)
           setLoading(false)
         }
       },
       (error) => {
-        // En cas d'erreur de règles Firestore, repli unique vers l'API sans boucle infinie
         if (!hasFallbackFiredRef.current) {
           hasFallbackFiredRef.current = true
           console.warn('[useUserNotifications] onSnapshot fallback vers API:', error.message)
-          void fetchFromApi()
+          void fetchAllFromApi()
         }
       }
     )
 
     return () => unsubscribe()
-  }, [user?.uid, fetchFromApi])
+  }, [user?.uid, fetchAllFromApi])
 
-  const unreadCount = notifications.filter((n) => !n.read).length
+  const notifications = useMemo(() => {
+    const merged = [...broadcastNotifications, ...personalNotifications]
+    return merged.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+  }, [broadcastNotifications, personalNotifications])
 
-  // 4. Marquer comme lu (optimiste + double enregistrement API + Firestore client)
+  const unreadCount = useMemo(
+    () => notifications.filter((n) => !n.read).length,
+    [notifications]
+  )
+
   const markAsRead = useCallback(
     async (id: string) => {
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, read: true } : n))
-      )
+      const isBroadcast = id.startsWith('broadcast:')
+      const broadcastId = isBroadcast ? id.slice('broadcast:'.length) : undefined
+
+      if (isBroadcast) {
+        setBroadcastNotifications((prev) =>
+          prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+        )
+      } else {
+        setPersonalNotifications((prev) =>
+          prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+        )
+      }
 
       try {
-        // Enregistrement via API sécurisée
         const token = await user?.getIdToken?.()
-        if (token) {
-          await fetch('/api/notifications', {
-            method: 'PATCH',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${token}`
-            },
-            body: JSON.stringify({ id })
-          })
-        }
-
-        // Tenter également Firestore direct
-        const ref = doc(firestore, 'userNotifications', id)
-        await updateDoc(ref, {
-          read: true,
-          readAt: new Date().toISOString()
-        }).catch(() => {})
+        if (!token) return
+        await fetch('/api/notifications', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify(broadcastId ? { broadcastId } : { id })
+        })
       } catch (err) {
         console.warn('[useUserNotifications] Erreur marquage notification:', err)
       }
@@ -181,29 +235,32 @@ export function useUserNotifications() {
     [user]
   )
 
-  // 5. Tout marquer comme lu
   const markAllAsRead = useCallback(async () => {
-    const unread = notifications.filter((n) => !n.read)
-    if (unread.length === 0) return
+    const unreadPersonal = personalNotifications.filter((n) => !n.read)
+    const unreadBroadcasts = broadcastNotifications.filter((n) => !n.read && n.broadcastId)
+    if (unreadPersonal.length === 0 && unreadBroadcasts.length === 0) return
 
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
+    setPersonalNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
+    setBroadcastNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
 
     try {
       const token = await user?.getIdToken?.()
-      if (token) {
-        await fetch('/api/notifications', {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`
-          },
-          body: JSON.stringify({ all: true })
+      if (!token) return
+      await fetch('/api/notifications', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          all: true,
+          broadcastIds: unreadBroadcasts.map((b) => b.broadcastId!)
         })
-      }
+      })
     } catch (err) {
       console.warn('[useUserNotifications] Erreur tout marquer comme lu:', err)
     }
-  }, [notifications, user])
+  }, [personalNotifications, broadcastNotifications, user])
 
   return {
     notifications,
@@ -211,6 +268,6 @@ export function useUserNotifications() {
     loading,
     markAsRead,
     markAllAsRead,
-    refresh: fetchFromApi
+    refresh: fetchBroadcastsOnly
   }
 }

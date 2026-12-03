@@ -81,6 +81,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       batch.update(adminDb.collection('users').doc(paymentData.userId), {
         plan: paymentData.plan,
         dailyLimit: planInfo?.dailyLimit ?? PLAN_LIMITS.enterprise,
+        isBillingOwner: true,
+        lastRenewalAlertKey: null,
         subscriptionStartedAt: FieldValue.serverTimestamp(),
         subscriptionExpiresAt: expiresAt.toISOString(),
         subscriptionExpired: false,

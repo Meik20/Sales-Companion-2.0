@@ -25,6 +25,7 @@ export const routes = {
   adminImports: '/admin/imports',
   adminLogs: '/admin/logs',
   adminSupport: '/admin/support',
+  adminCommunications: '/admin/communications',
   adminConfig: '/admin/config',
   adminPayments: '/admin/payments'
 }

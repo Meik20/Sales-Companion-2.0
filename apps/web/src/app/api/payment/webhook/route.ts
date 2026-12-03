@@ -192,6 +192,8 @@ export async function POST(request: NextRequest) {
         dailyLimit: planInfo.dailyLimit ?? PLAN_LIMITS.enterprise,
         active: true,
         activated: true,
+        isBillingOwner: true,
+        lastRenewalAlertKey: null,
         subscriptionStartedAt: FieldValue.serverTimestamp(),
         subscriptionExpiresAt: expiresAt.toISOString(),
         subscriptionExpired: false,
