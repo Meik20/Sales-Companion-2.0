@@ -367,7 +367,10 @@ export default function AIAssistantPage() {
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-background text-foreground">
       {/* ── En-tête fixe épuré ───────────────────────────────────────────── */}
-      <header className="shrink-0 border-b border-border bg-card px-3 py-3 sm:px-5">
+      <header
+        className="shrink-0 border-b border-border bg-card px-3 pb-3 sm:px-5"
+        style={{ paddingTop: 'calc(12px + var(--sc-safe-top, 0px))' }}
+      >
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <Link
@@ -509,7 +512,10 @@ export default function AIAssistantPage() {
       </div>
 
       {/* ── Barre de saisie moderne style Pilule + Bouton Rond ─────────────── */}
-      <footer className="shrink-0 border-t border-border/70 bg-card px-3 pt-2.5 pb-[max(12px,env(safe-area-inset-bottom,0px))] sm:px-5">
+      <footer
+        className="shrink-0 border-t border-border/70 bg-card px-3 pt-2.5 sm:px-5"
+        style={{ paddingBottom: 'max(12px, var(--sc-safe-bottom, 0px))' }}
+      >
         <div className="mx-auto max-w-3xl">
           {/* Statut vocal / erreur */}
           {(voice.status !== 'idle' || voice.error) && (

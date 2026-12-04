@@ -10,6 +10,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { routes } from '@/constants/routes'
 import { useToast } from '@/hooks/useToast'
 import { MOBILE_LOGOUT_STORAGE_KEY } from '@/lib/runtime'
+import { notifyNativeAppReady } from '@/lib/native-bridge'
 
 export function AuthGuard({ children }: PropsWithChildren) {
   const { user, loading } = useCurrentUser()
@@ -141,8 +142,12 @@ export function AuthGuard({ children }: PropsWithChildren) {
     if (loading || !user) return
     if (isRestrictedForSupport) {
       router.replace('/crm')
+      return
     }
-  }, [user, loading, isRestrictedForSupport, router])
+    if (!finalizing) {
+      notifyNativeAppReady()
+    }
+  }, [user, loading, finalizing, isRestrictedForSupport, router])
 
   // Resend cooldown timer
   useEffect(() => {

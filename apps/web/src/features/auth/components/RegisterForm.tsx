@@ -25,6 +25,7 @@ import { detectClientCountry } from '@/features/landing/landing-country'
 import { setProspectingCountryCookie } from '@/hooks/useProspectingCountry'
 import type { CountryCode } from '@sales-companion/shared'
 import { DEPLOYMENT_CONFIG } from '@/lib/deployment-config'
+import { notifyNativeAppReady } from '@/lib/native-bridge'
 
 type RoleOption = 'independent' | 'manager'
 
@@ -341,10 +342,16 @@ export function RegisterForm() {
     }
   }
 
+  useEffect(() => {
+    if (!authLoading && !user) {
+      notifyNativeAppReady()
+    }
+  }, [authLoading, user])
+
   if (authLoading || user) {
     return (
-      <div className="flex min-h-[300px] w-full max-w-[460px] items-center justify-center rounded-[20px] border border-border bg-card shadow-[0_20px_60px_rgba(0,0,0,0.5)]">
-        <BrandedSplash fullScreen={false} />
+      <div className="fixed inset-0 z-50 bg-background">
+        <BrandedSplash fullScreen />
       </div>
     )
   }

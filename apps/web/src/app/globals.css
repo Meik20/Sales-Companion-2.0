@@ -564,12 +564,14 @@ body::before {
 
 /* ─── PWA / Mobile responsive ───────────────────────────────────────── */
 
-/* Respect safe area insets (notch, home bar) */
+/* Respect safe area insets (notch, home bar, Android Edge-to-Edge bridge) */
 :root {
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
+  --sc-safe-top: var(--safe-top);
+  --sc-safe-bottom: var(--safe-bottom);
 }
 
 /* Full-height app shell */
@@ -579,12 +581,8 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Standalone PWA tweaks */
+/* Standalone PWA tweaks – les en-têtes/barres absorbent les marges Edge-to-Edge pour couvrir tout l'écran */
 @media (display-mode: standalone) {
-  body {
-    padding-top: var(--safe-top);
-    padding-bottom: var(--safe-bottom);
-  }
   /* Pas de landing page – géré JS-side dans page.tsx */
 }
 
@@ -861,7 +859,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px 16px;
+  padding: calc(24px + var(--sc-safe-top, 0px)) 16px calc(24px + var(--sc-safe-bottom, 0px));
   position: relative;
   z-index: 1;
 }

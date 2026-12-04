@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useEffect } from 'react'
 import { Company } from '@/features/search/hooks/useCompaniesSearch'
@@ -155,7 +155,10 @@ export function CompanyDetailDrawer({ company, onClose }: Props) {
         />
 
         {/* Drawer Header */}
-        <div className="flex items-start justify-between border-b border-border/80 px-6 py-5 bg-card">
+        <div
+          className="flex items-start justify-between border-b border-border/80 px-6 pb-5 bg-card"
+          style={{ paddingTop: 'calc(20px + var(--sc-safe-top, 0px))' }}
+        >
           <div className="flex items-center gap-3.5 min-w-0">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary font-bold text-base shadow-2xs">
               {initial}

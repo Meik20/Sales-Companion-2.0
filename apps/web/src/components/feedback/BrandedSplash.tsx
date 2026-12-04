@@ -30,6 +30,14 @@ export function BrandedSplash({
           ? 'relative flex min-h-[100dvh] w-full flex-col items-center justify-center overflow-hidden bg-background px-6 text-foreground select-none'
           : 'flex w-full flex-col items-center justify-center py-12 px-4 text-foreground select-none'
       }
+      style={
+        fullScreen
+          ? {
+              paddingTop: 'var(--sc-safe-top, 0px)',
+              paddingBottom: 'var(--sc-safe-bottom, 0px)'
+            }
+          : undefined
+      }
     >
       <style
         dangerouslySetInnerHTML={{

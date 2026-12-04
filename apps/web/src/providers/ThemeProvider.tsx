@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { ThemeProvider as NextThemesProvider, useTheme } from 'next-themes'
+import { initNativeSafeAreaBridge, syncNativeSystemTheme } from '@/lib/native-bridge'
 
 type ThemeProviderProps = React.ComponentProps<typeof NextThemesProvider>
 
@@ -9,6 +10,11 @@ function ThemeColorMeta() {
   const { resolvedTheme } = useTheme()
 
   React.useEffect(() => {
+    initNativeSafeAreaBridge()
+  }, [])
+
+  React.useEffect(() => {
+    if (resolvedTheme !== 'dark' && resolvedTheme !== 'light') return
     const isDark = resolvedTheme === 'dark'
     const color = isDark ? '#0b0f17' : '#ffffff'
 
@@ -20,6 +26,9 @@ function ThemeColorMeta() {
       document.head.appendChild(meta)
     }
     meta.setAttribute('content', color)
+
+    // Synchronise les icônes de la barre d'état et de navigation Android en mode Edge-to-Edge
+    syncNativeSystemTheme(isDark)
   }, [resolvedTheme])
 
   return null

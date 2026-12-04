@@ -34,7 +34,7 @@ export function AppShell({ children }: PropsWithChildren) {
 
             <main
               id="main-scroll-container"
-              className="flex-1 min-w-0 h-full overflow-y-auto overflow-x-hidden box-border px-4 py-3 pb-[84px] lg:p-7 lg:pl-6 lg:pb-7"
+              className="flex-1 min-w-0 h-full overflow-y-auto overflow-x-hidden box-border px-4 py-3 pb-[calc(84px+var(--sc-safe-bottom,0px))] lg:p-7 lg:pl-6 lg:pb-7"
             >
               {children}
             </main>

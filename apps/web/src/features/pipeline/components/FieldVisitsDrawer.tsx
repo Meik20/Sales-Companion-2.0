@@ -247,10 +247,11 @@ export function FieldVisitsDrawer({
       >
         {/* ── En-tête du Drawer ──────────────────────────────────────────── */}
         <div
-          className="p-3.5 sm:p-5"
+          className="px-3.5 pb-3.5 sm:px-5 sm:pb-5"
           style={{
             borderBottom: '1px solid var(--border, rgba(255,255,255,0.08))',
             background: 'linear-gradient(135deg, rgba(16,185,129,0.14) 0%, rgba(5,150,105,0.04) 100%)',
+            paddingTop: 'calc(14px + var(--sc-safe-top, 0px))',
             flexShrink: 0
           }}
         >

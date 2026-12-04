@@ -14,6 +14,7 @@ import { mapAuthError } from '../utils/error-mapper'
 import { routes } from '@/constants/routes'
 import { useTranslation } from '@/providers/I18nProvider'
 import { DEPLOYMENT_CONFIG } from '@/lib/deployment-config'
+import { notifyNativeAppReady } from '@/lib/native-bridge'
 
 export function LoginForm() {
   const { t } = useTranslation()
@@ -30,6 +31,10 @@ export function LoginForm() {
   useEffect(() => {
     if (!authLoading && user) {
       router.replace(user.role === 'support_agent' ? routes.crm : routes.search)
+      return
+    }
+    if (!authLoading && !user) {
+      notifyNativeAppReady()
     }
   }, [user, authLoading, router])
 
@@ -134,8 +139,8 @@ export function LoginForm() {
 
   if (authLoading || user) {
     return (
-      <div className="flex min-h-[300px] w-full max-w-[420px] items-center justify-center rounded-[20px] border border-border bg-card shadow-[0_20px_60px_rgba(0,0,0,0.5)]">
-        <BrandedSplash fullScreen={false} />
+      <div className="fixed inset-0 z-50 bg-background">
+        <BrandedSplash fullScreen />
       </div>
     )
   }

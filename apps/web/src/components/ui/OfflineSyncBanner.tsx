@@ -25,7 +25,7 @@ export function OfflineSyncBanner() {
     <div
       style={{
         position: 'fixed',
-        top: 12,
+        top: 'calc(12px + var(--sc-safe-top, 0px))',
         left: '50%',
         transform: 'translateX(-50%)',
         zIndex: 9999,

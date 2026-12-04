@@ -187,7 +187,10 @@ export function ClientDrawer({ client, onClose, user }: Props) {
       {/* Drawer panel */}
       <div className="fixed bottom-0 right-0 top-0 z-[900] flex w-[min(480px,100vw)] flex-col overflow-hidden border-l border-border/80 bg-card shadow-elevation-5">
         {/* Header */}
-        <div className="border-b border-border/80 bg-primary/5 p-5 pb-4">
+        <div
+          className="border-b border-border/80 bg-primary/5 px-5 pb-4"
+          style={{ paddingTop: 'calc(20px + var(--sc-safe-top, 0px))' }}
+        >
           <div className="flex items-start justify-between">
             <div>
               <h2 className="m-0 font-heading text-[18px] font-extrabold tracking-tight text-foreground">

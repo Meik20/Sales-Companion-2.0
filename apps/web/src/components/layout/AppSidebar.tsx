@@ -929,8 +929,11 @@ export function AppSidebar({
         >
           {/* Header Mobile Opaque avec Logo officiel Sales Companion 2.0 & Bouton Fermer */}
           <div
-            className="flex shrink-0 items-center justify-between border-b border-border/80 px-4 py-3"
-            style={{ backgroundColor: 'var(--card, #121826)' }}
+            className="flex shrink-0 items-center justify-between border-b border-border/80 px-4 pb-3"
+            style={{
+              backgroundColor: 'var(--card, #121826)',
+              paddingTop: 'calc(12px + var(--sc-safe-top, 0px))'
+            }}
           >
             <div className="flex items-center gap-2.5">
               <ScIcon size={28} className="shrink-0" />
@@ -953,7 +956,13 @@ export function AppSidebar({
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto" style={{ backgroundColor: 'var(--card, #121826)' }}>
+          <div
+            className="flex-1 overflow-y-auto"
+            style={{
+              backgroundColor: 'var(--card, #121826)',
+              paddingBottom: 'var(--sc-safe-bottom, 0px)'
+            }}
+          >
             {content}
           </div>
         </div>

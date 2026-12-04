@@ -77,10 +77,11 @@ export function AppHeader({ onOpenMenuAction }: { onOpenMenuAction?: () => void 
 
   return (
     <header
-      className="sticky top-0 z-30 flex h-16 items-center border-b border-border bg-card px-4 shadow-sm transition-all"
+      className="sticky top-0 z-30 flex items-center border-b border-border bg-card px-4 shadow-sm transition-all"
       style={{
         backgroundColor: 'var(--card, #ffffff)',
-        opacity: 1
+        opacity: 1,
+        paddingTop: 'var(--sc-safe-top, 0px)'
       }}
     >
       <style
@@ -92,7 +93,7 @@ export function AppHeader({ onOpenMenuAction }: { onOpenMenuAction?: () => void 
       `
         }}
       />
-      <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-4">
+      <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between gap-4">
         {/* ── LEFT: Hamburger + Logo ──────────────────────────────── */}
         <div className="flex shrink-0 items-center gap-3.5">
           {onOpenMenuAction && (

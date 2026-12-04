@@ -12,6 +12,7 @@ import { routes } from '@/constants/routes'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useTranslation } from '@/providers/I18nProvider'
 import { resolveCountryLandmark } from '@/lib/country-landmarks'
+import { notifyNativeAppReady, syncNativeSystemTheme } from '@/lib/native-bridge'
 
 export function MobileWelcomeView() {
   const { user, loading } = useCurrentUser()
@@ -25,8 +26,21 @@ export function MobileWelcomeView() {
   useEffect(() => {
     if (!loading && user) {
       router.replace(user.role === 'support_agent' ? routes.crm : routes.search)
+      return
+    }
+    if (!loading && !user) {
+      notifyNativeAppReady()
     }
   }, [user, loading, router])
+
+  useEffect(() => {
+    // Cette vue reste toujours sur fond sombre (#0B0F17) : forcer les icônes blanches
+    syncNativeSystemTheme(true)
+    return () => {
+      const isDark = document.documentElement.classList.contains('dark')
+      syncNativeSystemTheme(isDark)
+    }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -51,7 +65,13 @@ export function MobileWelcomeView() {
   }
 
   return (
-    <main className="relative flex min-h-[100dvh] w-full flex-col justify-between overflow-hidden bg-[#0B0F17] px-5 py-6 text-[#F8FAFC]">
+    <main
+      className="relative flex min-h-[100dvh] w-full flex-col justify-between overflow-hidden bg-[#0B0F17] px-5 text-[#F8FAFC]"
+      style={{
+        paddingTop: 'calc(24px + var(--sc-safe-top, 0px))',
+        paddingBottom: 'calc(24px + var(--sc-safe-bottom, 0px))'
+      }}
+    >
       {/* Image monument du pays de connexion (ou Cameroun par défaut) en arrière-plan */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 select-none">
         <Image

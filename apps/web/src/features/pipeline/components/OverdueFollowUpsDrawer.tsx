@@ -457,10 +457,11 @@ export function OverdueFollowUpsDrawer({
       >
         {/* ── Header fixe compact ───────────────────────────────────────── */}
         <div
-          className="p-3 sm:p-5"
+          className="px-3 pb-3 sm:px-5 sm:pb-5"
           style={{
             borderBottom: '1px solid var(--border, rgba(255,255,255,0.08))',
             background: 'linear-gradient(135deg, rgba(239,68,68,0.12) 0%, rgba(220,38,38,0.04) 100%)',
+            paddingTop: 'calc(12px + var(--sc-safe-top, 0px))',
             flexShrink: 0
           }}
         >
