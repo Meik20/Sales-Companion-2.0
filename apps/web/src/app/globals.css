@@ -773,9 +773,10 @@ body {
     grid-template-columns: 1fr !important;
   }
 
-  /* Header – compact */
+  /* Header – compact (préserve padding-top / padding-bottom Edge-to-Edge) */
   header {
-    padding: 0 12px !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
   }
 
   /* Panneau admin support – stack vertical */
