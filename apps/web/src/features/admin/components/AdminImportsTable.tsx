@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useAdminImports, AdminImport } from '../hooks/useAdminImports'
 import { SectionCard } from '@/features/team/components/SectionCard'
 import { Badge } from '@/components/ui/index'
+import { LoadingState } from '@/components/feedback/index'
 import {
   FileText,
   CheckCircle2,
@@ -22,11 +23,7 @@ export function AdminImportsTable() {
   if (isLoading) {
     return (
       <SectionCard title="Historique des imports" subtitle="Suivi des imports de données">
-        <div
-          style={{ textAlign: 'center', color: 'var(--muted-foreground, #94a3b8)', padding: 20 }}
-        >
-          Chargement...
-        </div>
+        <LoadingState />
       </SectionCard>
     )
   }

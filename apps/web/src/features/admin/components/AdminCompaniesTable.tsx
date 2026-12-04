@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useState } from 'react'
 import { useAdminCompanies, AdminCompany } from '../hooks/useAdminCompanies'
@@ -9,6 +9,7 @@ import { useToast } from '@/hooks/useToast'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useTranslation } from '@/providers/I18nProvider'
 import { ConfirmDialog } from '@/components/ui/index'
+import { LoadingState } from '@/components/feedback/index'
 import {
   Building2,
   Hash,
@@ -42,11 +43,7 @@ export function AdminCompaniesTable() {
   if (isLoading) {
     return (
       <SectionCard title={t('admin.companies')} subtitle={t('admin.companiesSubtitle')}>
-        <div
-          style={{ textAlign: 'center', color: 'var(--muted-foreground, #94a3b8)', padding: 20 }}
-        >
-          {t('team.loading')}
-        </div>
+        <LoadingState />
       </SectionCard>
     )
   }

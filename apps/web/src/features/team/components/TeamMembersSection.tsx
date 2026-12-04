@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useTeamMembers, TeamMember } from '../hooks/useTeamMembers'
 import { SectionCard } from './SectionCard'
@@ -15,7 +15,7 @@ import {
   BarChart2
 } from 'lucide-react'
 import { Badge } from '@/components/ui/index'
-import { EmptyState } from '@/components/feedback'
+import { EmptyState, LoadingState } from '@/components/feedback'
 
 export function TeamMembersSection() {
   const { data: members, isLoading, isError } = useTeamMembers()
@@ -25,11 +25,7 @@ export function TeamMembersSection() {
   if (isLoading) {
     return (
       <SectionCard title={t('team.teamMembers')} subtitle={`${0} ${t('team.activeMembersCount')}`}>
-        <div
-          style={{ textAlign: 'center', color: 'var(--muted-foreground, #94a3b8)', padding: 20 }}
-        >
-          {t('team.loading')}
-        </div>
+        <LoadingState />
       </SectionCard>
     )
   }

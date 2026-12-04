@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useToast } from '@/hooks/useToast'
 import { useTranslation } from '@/providers/I18nProvider'
-import { EmptyState } from '@/components/feedback'
+import { EmptyState, LoadingState } from '@/components/feedback'
 import { ConfirmDialog } from '@/components/ui/index'
 import { X, Link2, Loader2, Headphones, Copy, Check, ShieldCheck, ShieldAlert } from 'lucide-react'
 
@@ -334,9 +334,7 @@ export function CrossTeamSupportManager() {
 
       {/* Linked agents list */}
       {loading ? (
-        <p style={{ color: 'var(--muted-foreground, #94a3b8)', fontSize: 13, textAlign: 'center' }}>
-          {t('team.crossTeamSupport.loading')}
-        </p>
+        <LoadingState />
       ) : links.length === 0 ? (
         <EmptyState
           illustration="/illustrations/empty-states/no-support-agent.png"

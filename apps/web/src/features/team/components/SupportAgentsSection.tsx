@@ -6,7 +6,7 @@ import { SectionCard } from './SectionCard'
 import { useTranslation } from '@/providers/I18nProvider'
 import { Mail, CheckCircle2, XCircle, BarChart2 } from 'lucide-react'
 import { Badge } from '@/components/ui/index'
-import { EmptyState } from '@/components/feedback'
+import { EmptyState, LoadingState } from '@/components/feedback'
 import { SupportAgentActivityModal } from './SupportAgentActivityModal'
 
 export function SupportAgentsSection() {
@@ -19,15 +19,8 @@ export function SupportAgentsSection() {
 
   if (isLoading) {
     return (
-      <SectionCard
-        title={isEn ? 'Support Agents' : 'Agents Support'}
-        subtitle={isEn ? 'Loading…' : 'Chargement…'}
-      >
-        <div
-          style={{ textAlign: 'center', color: 'var(--muted-foreground, #94a3b8)', padding: 20 }}
-        >
-          {t('team.loading')}
-        </div>
+      <SectionCard title={isEn ? 'Support Agents' : 'Agents Support'}>
+        <LoadingState />
       </SectionCard>
     )
   }

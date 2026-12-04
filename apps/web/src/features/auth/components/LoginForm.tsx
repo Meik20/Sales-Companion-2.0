@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { FormField } from '@/components/forms/FormField'
 import { ScIcon } from '@/components/ui/ScIcon'
+import { BrandedSplash } from '@/components/feedback/BrandedSplash'
 import { useAuthActions, resolveGoogleRedirect } from '../hooks/useAuthActions'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { mapAuthError } from '../utils/error-mapper'
@@ -133,13 +134,8 @@ export function LoginForm() {
 
   if (authLoading || user) {
     return (
-      <div className="flex min-h-[300px] w-full max-w-[420px] flex-col items-center justify-center rounded-[20px] border border-border bg-card p-10 text-muted-foreground shadow-[0_20px_60px_rgba(0,0,0,0.5)]">
-        <style dangerouslySetInnerHTML={{ __html: spinStyle }} />
-        <span
-          className="inline-block h-8 w-8 rounded-full border-[3px] border-white/10"
-          style={{ borderTopColor: 'hsl(var(--primary))', animation: 'spin 0.8s linear infinite' }}
-        />
-        <p className="mt-4 text-[14px]">{t('auth.loading')}</p>
+      <div className="flex min-h-[300px] w-full max-w-[420px] items-center justify-center rounded-[20px] border border-border bg-card shadow-[0_20px_60px_rgba(0,0,0,0.5)]">
+        <BrandedSplash fullScreen={false} />
       </div>
     )
   }

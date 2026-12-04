@@ -1,6 +1,7 @@
-﻿'use client'
+'use client'
 
 import React, { useState, useRef, useEffect } from 'react'
+import { LoadingState } from '@/components/feedback/index'
 import {
   Phone,
   MapPin,
@@ -920,10 +921,7 @@ export function PipelineActivityTimeline({
 
       {/* Timeline Stream */}
       {isLoading ? (
-        <div style={{ padding: '24px 0', textAlign: 'center', color: 'var(--muted-foreground, #94a3b8)' }}>
-          <Loader2 size={18} className="animate-spin mx-auto mb-2" />
-          <span style={{ fontSize: 12 }}>{isEn ? 'Loading timeline...' : 'Chargement du journal...'}</span>
-        </div>
+        <LoadingState />
       ) : activities.length === 0 ? (
         <div
           style={{

@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { Globe, LogIn } from 'lucide-react'
 import { getCountryName } from '@sales-companion/shared'
 import { ScIcon } from '@/components/ui/ScIcon'
+import { BrandedSplash } from '@/components/feedback/BrandedSplash'
 import { routes } from '@/constants/routes'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useTranslation } from '@/providers/I18nProvider'
@@ -44,6 +45,10 @@ export function MobileWelcomeView() {
   }, [])
 
   const countryLabel = getCountryName(landmark.countryCode, lang)
+
+  if (!loading && user) {
+    return <BrandedSplash fullScreen />
+  }
 
   return (
     <main className="relative flex min-h-[100dvh] w-full flex-col justify-between overflow-hidden bg-[#0B0F17] px-5 py-6 text-[#F8FAFC]">

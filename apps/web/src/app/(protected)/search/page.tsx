@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { AppShell } from '@/components/layout/AppShell'
-import { EmptyState } from '@/components/feedback/index'
+import { EmptyState, BrandedSplash } from '@/components/feedback/index'
 import { DataCard } from '@/components/ui/index'
 import { SearchFiltersForm } from '@/features/search/components/SearchFiltersForm'
 import {
@@ -1266,9 +1266,8 @@ function SearchContent() {
 }
 
 export default function SearchPage() {
-  const { t } = useTranslation()
   return (
-    <Suspense fallback={<div style={{ padding: 20 }}>{t('search.loadingSearch')}</div>}>
+    <Suspense fallback={<BrandedSplash fullScreen />}>
       <SearchContent />
     </Suspense>
   )

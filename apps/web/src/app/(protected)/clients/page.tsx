@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { AppShell } from '@/components/layout/AppShell'
+import { LoadingState } from '@/components/feedback/index'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useTranslation } from '@/providers/I18nProvider'
 import {
@@ -352,10 +353,7 @@ export default function ClientDatabasePage() {
       {/* ── Tableau & Liste des clients ─────────────────────────────── */}
       {loading ? (
         <div className="flex h-64 items-center justify-center rounded-xl border border-border bg-card">
-          <div className="flex flex-col items-center gap-3">
-            <div className="h-7 w-7 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-            <span className="text-[13px] text-muted-foreground">{t('clientDatabase.loading')}</span>
-          </div>
+          <LoadingState />
         </div>
       ) : filteredClients.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card/50 py-16 text-center">

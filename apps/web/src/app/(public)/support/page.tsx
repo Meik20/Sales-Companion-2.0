@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { AppShell } from '@/components/layout/AppShell'
+import { BrandedSplash } from '@/components/feedback/BrandedSplash'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { firestore, auth } from '@/services/firebase/client'
 import { useTranslation } from '@/providers/I18nProvider'
@@ -1111,13 +1112,7 @@ function SupportContent() {
 
 export default function SupportPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-[60vh] items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-        </div>
-      }
-    >
+    <Suspense fallback={<BrandedSplash fullScreen />}>
       <SupportContent />
     </Suspense>
   )

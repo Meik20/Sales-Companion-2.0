@@ -36,6 +36,7 @@ import {
 } from 'lucide-react'
 import { useTranslation } from '@/providers/I18nProvider'
 import { ConfirmDialog } from '@/components/ui/index'
+import { LoadingState } from '@/components/feedback/index'
 
 type Thread = {
   id: string
@@ -826,16 +827,7 @@ export default function AdminSupportPage() {
           </div>
           <div style={{ overflowY: 'auto', flex: 1 }}>
             {loading ? (
-              <div
-                style={{
-                  textAlign: 'center',
-                  padding: 40,
-                  color: 'var(--muted-foreground, #94a3b8)',
-                  fontSize: 13
-                }}
-              >
-                {t('team.loading')}
-              </div>
+              <LoadingState />
             ) : filteredThreads.length === 0 ? (
               <div
                 style={{

@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useRef, useState } from 'react'
 import { AppShell } from '@/components/layout/AppShell'
@@ -7,6 +7,7 @@ import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useAdminImports } from '@/features/admin/hooks/useAdminImports'
 import { useTranslation } from '@/providers/I18nProvider'
 import { ConfirmDialog } from '@/components/ui/index'
+import { LoadingState } from '@/components/feedback/index'
 import { useToast } from '@/hooks/useToast'
 import {
   Upload,
@@ -560,18 +561,7 @@ export default function AdminImportsPage() {
             </div>
           </div>
 
-          {isLoading && (
-            <div
-              style={{
-                textAlign: 'center',
-                padding: 40,
-                color: 'var(--muted-foreground, #94a3b8)',
-                fontSize: 13
-              }}
-            >
-              {t('team.loading')}
-            </div>
-          )}
+          {isLoading && <LoadingState />}
           {isError && (
             <div style={{ textAlign: 'center', padding: 40, color: '#f87171', fontSize: 13 }}>
               {t('support.errorLoad')}

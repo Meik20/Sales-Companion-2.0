@@ -7,6 +7,7 @@ import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useTranslation } from '@/providers/I18nProvider'
 import { useToast } from '@/hooks/useToast'
 import { Panel, Badge, MetricCard, StatsGrid } from '@/components/ui/index'
+import { LoadingState } from '@/components/feedback/index'
 import { BUSINESS_SECTORS, GEOGRAPHY, SUPPORTED_COUNTRIES } from '@sales-companion/shared'
 import {
   Building2,
@@ -285,9 +286,7 @@ export function ProfileCard() {
   if (loading) {
     return (
       <Panel>
-        <p style={{ color: 'var(--muted-foreground, #94a3b8)', textAlign: 'center', padding: 32 }}>
-          {t('profile.loading')}
-        </p>
+        <LoadingState />
       </Panel>
     )
   }

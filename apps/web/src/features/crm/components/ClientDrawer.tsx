@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import type { CrmClient, CustomerCall, CustomerTicket, CallStatus, TicketPriority } from '../types'
 import type { CurrentUser } from '@/hooks/useCurrentUser'
 import { useTranslation } from '@/providers/I18nProvider'
+import { LoadingState } from '@/components/feedback/index'
 import {
   PhoneCall,
   MessageCircle,
@@ -284,9 +285,7 @@ export function ClientDrawer({ client, onClose, user }: Props) {
           {tab === 'appels' && (
             <div className="flex flex-col gap-2.5">
               {loadingCalls ? (
-                <p className="py-6 text-center text-[13px] text-muted-foreground">
-                  {t('crm.drawer.loading')}
-                </p>
+                <LoadingState />
               ) : calls.length === 0 ? (
                 <EmptyState
                   icon={<PhoneCall size={32} strokeWidth={1.5} />}
@@ -341,9 +340,7 @@ export function ClientDrawer({ client, onClose, user }: Props) {
                 <span>{t('crm.drawer.openTicketBtn')}</span>
               </button>
               {loadingTickets ? (
-                <p className="py-6 text-center text-[13px] text-muted-foreground">
-                  {t('crm.drawer.loading')}
-                </p>
+                <LoadingState />
               ) : tickets.length === 0 ? (
                 <EmptyState
                   icon={<Ticket size={32} strokeWidth={1.5} />}

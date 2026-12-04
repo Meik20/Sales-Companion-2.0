@@ -14,6 +14,7 @@ import {
   Clock
 } from 'lucide-react'
 import { DeadlineBadge } from '@/components/ui/DeadlineBadge'
+import { LoadingState } from '@/components/feedback/index'
 
 export function AssignmentsTable() {
   const { data: assignments = [], isLoading, isError, refetch } = useTeamAssignments()
@@ -76,11 +77,7 @@ export function AssignmentsTable() {
   if (isLoading) {
     return (
       <SectionCard title={t('team.activeAssignments')} subtitle={`0 ${t('team.prospectAssigned')}`}>
-        <div
-          style={{ textAlign: 'center', color: 'var(--muted-foreground, #94a3b8)', padding: 20 }}
-        >
-          {t('team.loading')}
-        </div>
+        <LoadingState />
       </SectionCard>
     )
   }

@@ -9,12 +9,12 @@ import {
   CheckCircle2,
   FileText,
   ArrowRight,
-  Loader2,
   AlertCircle
 } from 'lucide-react'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useTranslation } from '@/providers/I18nProvider'
 import type { SupportAgent } from '../hooks/useSupportAgents'
+import { LoadingState } from '@/components/feedback/index'
 
 type Props = {
   agent: SupportAgent
@@ -166,12 +166,7 @@ export function SupportAgentActivityModal({ agent, onClose }: Props) {
           {/* Body */}
           <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-5">
             {loading ? (
-              <div className="flex flex-col items-center justify-center py-16 text-muted-foreground gap-3">
-                <Loader2 size={24} className="animate-spin text-primary" />
-                <span className="text-xs">
-                  {isEn ? 'Loading agent activities…' : "Chargement des activités de l'agent…"}
-                </span>
-              </div>
+              <LoadingState />
             ) : error ? (
               <div className="flex items-center gap-3 rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-xs text-red-500">
                 <AlertCircle size={16} />
