@@ -613,7 +613,7 @@ export default function DashboardPage() {
       )}
 
       {orgReportQuery.isLoading ? (
-        <LoadingState />
+        <LoadingState variant="cards" />
       ) : (
         <>
           {/* ── Cycle Mensuel & Clôture J+3 Notice ────────────────────────── */}

@@ -77,7 +77,7 @@ export default function SavedPage() {
           title={t('saved.myCompanies')}
           subtitle={companyItems.length ? `${companyItems.length} entreprises` : undefined}
         >
-          {savedCompaniesQuery.isLoading ? <LoadingState /> : null}
+          {savedCompaniesQuery.isLoading ? <LoadingState rows={3} /> : null}
           {savedCompaniesQuery.isError ? (
             <ErrorState description={t('saved.errorLoadCompanies')} />
           ) : null}
@@ -107,7 +107,7 @@ export default function SavedPage() {
             searchItems.length ? `${searchItems.length} ${t('saved.searchesSaved')}` : undefined
           }
         >
-          {savedSearchesQuery.isLoading ? <LoadingState /> : null}
+          {savedSearchesQuery.isLoading ? <LoadingState rows={3} /> : null}
           {savedSearchesQuery.isError ? <ErrorState description={t('saved.errorLoad')} /> : null}
           {!savedSearchesQuery.isLoading &&
           !savedSearchesQuery.isError &&

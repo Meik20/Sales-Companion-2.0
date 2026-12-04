@@ -288,7 +288,7 @@ export function ClientDrawer({ client, onClose, user }: Props) {
           {tab === 'appels' && (
             <div className="flex flex-col gap-2.5">
               {loadingCalls ? (
-                <LoadingState />
+                <LoadingState variant="compact" />
               ) : calls.length === 0 ? (
                 <EmptyState
                   icon={<PhoneCall size={32} strokeWidth={1.5} />}
@@ -343,7 +343,7 @@ export function ClientDrawer({ client, onClose, user }: Props) {
                 <span>{t('crm.drawer.openTicketBtn')}</span>
               </button>
               {loadingTickets ? (
-                <LoadingState />
+                <LoadingState variant="compact" />
               ) : tickets.length === 0 ? (
                 <EmptyState
                   icon={<Ticket size={32} strokeWidth={1.5} />}

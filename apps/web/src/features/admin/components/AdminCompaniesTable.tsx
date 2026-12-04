@@ -43,7 +43,7 @@ export function AdminCompaniesTable() {
   if (isLoading) {
     return (
       <SectionCard title={t('admin.companies')} subtitle={t('admin.companiesSubtitle')}>
-        <LoadingState />
+        <LoadingState variant="table" rows={6} />
       </SectionCard>
     )
   }

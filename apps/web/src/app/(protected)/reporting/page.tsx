@@ -36,7 +36,7 @@ export default function ReportingPage() {
   if (isSeniorManager || isExecutive) {
     return (
       <AppShell>
-        <LoadingState />
+        <LoadingState variant="cards" />
       </AppShell>
     )
   }
@@ -93,7 +93,7 @@ export default function ReportingPage() {
         </div>
       )}
 
-      {isLoading && <LoadingState />}
+      {isLoading && <LoadingState variant="cards" />}
 
       {isError && (
         <div className="mx-auto my-8 max-w-xl rounded-2xl border border-border bg-card p-8 text-center shadow-sm">

@@ -432,7 +432,7 @@ export default function AdminDashboardPage() {
     <AppShell>
       <PageHeader title={t('admin.dashboardTitle')} subtitle={companyLabel} />
 
-      {statsQuery.isLoading ? <LoadingState /> : null}
+      {statsQuery.isLoading ? <LoadingState variant="cards" /> : null}
       {statsQuery.isError ? <ErrorState description={t('admin.loadingStats')} /> : null}
 
       {stats ? (

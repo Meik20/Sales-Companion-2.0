@@ -166,7 +166,7 @@ export function SupportAgentActivityModal({ agent, onClose }: Props) {
           {/* Body */}
           <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-5">
             {loading ? (
-              <LoadingState />
+              <LoadingState variant="compact" />
             ) : error ? (
               <div className="flex items-center gap-3 rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-xs text-red-500">
                 <AlertCircle size={16} />

@@ -71,7 +71,7 @@ export default function AdminPaymentsPage() {
       />
 
       <DataCard title={t('admin.allPayments') || 'Toutes les demandes de paiement'}>
-        {paymentsQuery.isLoading ? <LoadingState /> : null}
+        {paymentsQuery.isLoading ? <LoadingState variant="table" rows={5} /> : null}
         {paymentsQuery.isError ? (
           <ErrorState description={t('support.errorLoad') || 'Erreur de chargement.'} />
         ) : null}

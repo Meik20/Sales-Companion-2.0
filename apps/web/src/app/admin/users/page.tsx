@@ -143,7 +143,7 @@ export default function AdminUsersPage() {
           </div>
         </div>
 
-        {usersQuery.isLoading ? <LoadingState /> : null}
+        {usersQuery.isLoading ? <LoadingState variant="table" rows={6} /> : null}
         {usersQuery.isError ? <ErrorState description={t('support.errorLoad')} /> : null}
         {!usersQuery.isLoading && !usersQuery.isError ? (
           <AdminUsersTable users={users} onDelete={handleDelete} onUpdate={handleUpdate} />

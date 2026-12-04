@@ -23,7 +23,7 @@ export function AdminImportsTable() {
   if (isLoading) {
     return (
       <SectionCard title="Historique des imports" subtitle="Suivi des imports de données">
-        <LoadingState />
+        <LoadingState variant="table" rows={5} />
       </SectionCard>
     )
   }

@@ -352,9 +352,7 @@ export default function ClientDatabasePage() {
 
       {/* ── Tableau & Liste des clients ─────────────────────────────── */}
       {loading ? (
-        <div className="flex h-64 items-center justify-center rounded-xl border border-border bg-card">
-          <LoadingState />
-        </div>
+        <LoadingState variant="table" rows={6} />
       ) : filteredClients.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card/50 py-16 text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
