@@ -6,6 +6,7 @@ import { signInWithEmailAndPassword, sendEmailVerification } from 'firebase/auth
 import { auth } from '@/services/firebase/client'
 import { ActivateMemberForm } from '@/features/team/components/ActivateMemberForm'
 import { ScIcon } from '@/components/ui/ScIcon'
+import { BrandedSplash } from '@/components/feedback/BrandedSplash'
 import { routes } from '@/constants/routes'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
@@ -369,7 +370,7 @@ const sub: React.CSSProperties = {
 
 export default function ActivatePage() {
   return (
-    <Suspense fallback={<div style={{ padding: 20 }}>Chargement...</div>}>
+    <Suspense fallback={<BrandedSplash fullScreen />}>
       <ActivateContent />
     </Suspense>
   )

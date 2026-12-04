@@ -6,30 +6,20 @@ import { useTranslation } from '@/providers/I18nProvider'
 import { Button } from '@/components/ui/Button'
 import { Inbox, AlertTriangle } from 'lucide-react'
 import { InfoTooltip } from '@/components/ui/InfoTooltip'
+import { BrandedSplash } from '@/components/feedback/BrandedSplash'
+
+export { BrandedSplash }
 
 type LoadingProps = { title?: string; description?: string }
 
 export function LoadingState({ title, description }: LoadingProps) {
-  const { t } = useTranslation()
-  const displayTitle = title ?? t('feedback.loading')
-  const displayDesc = description ?? t('feedback.pleaseWait')
-  return (
-    <div className="flex flex-col items-center gap-3 p-10 text-muted-foreground">
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `@keyframes spin { to { transform: rotate(360deg); } }`
-        }}
-      />
-      <span
-        className="inline-block h-7 w-7 rounded-full border-[3px] border-white/10"
-        style={{ borderTopColor: 'hsl(var(--primary))', animation: 'spin 0.8s linear infinite' }}
-      />
-      <div className="text-center">
-        <p className="m-0 font-semibold text-foreground">{displayTitle}</p>
-        {displayDesc ? <p className="m-0 mt-1 text-[13px]">{displayDesc}</p> : null}
-      </div>
-    </div>
-  )
+  const statusLabel = title
+    ? description
+      ? `${title} — ${description}`
+      : title
+    : description || undefined
+
+  return <BrandedSplash fullScreen={false} showWordmark={false} statusLabel={statusLabel} />
 }
 
 // ─── EmptyState ───────────────────────────────────────────────────────────────

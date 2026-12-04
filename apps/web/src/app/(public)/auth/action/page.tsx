@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { FormField } from '@/components/forms/FormField'
 import { ScIcon } from '@/components/ui/ScIcon'
+import { BrandedSplash } from '@/components/feedback/BrandedSplash'
 import { mapAuthError } from '@/features/auth/utils/error-mapper'
 
 function AuthActionContent() {
@@ -320,7 +321,7 @@ export default function AuthActionPage() {
           justifyContent: 'center'
         }}
       >
-        <Suspense fallback={<div>Chargement...</div>}>
+        <Suspense fallback={<BrandedSplash fullScreen={false} />}>
           <AuthActionContent />
         </Suspense>
       </div>

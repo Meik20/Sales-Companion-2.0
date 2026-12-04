@@ -6,6 +6,7 @@ import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useProspectingCountry } from '@/hooks/useProspectingCountry'
 import { useTranslation } from '@/providers/I18nProvider'
 import { routes } from '@/constants/routes'
+import { BrandedSplash } from '@/components/feedback/BrandedSplash'
 import {
   COUNTRY_FRENCH_IN,
   COUNTRY_FRENCH_MARKET_ADJECTIVE
@@ -323,12 +324,7 @@ export default function AIAssistantPage() {
   }
 
   if (!user || initialLoading) {
-    return (
-      <div className="flex h-[100dvh] items-center justify-center gap-2 bg-background px-4 text-sm text-foreground">
-        <Loader2 size={18} className="animate-spin text-primary" />
-        <span>{isEn ? 'Loading...' : 'Chargement...'}</span>
-      </div>
-    )
+    return <BrandedSplash fullScreen showWordmark={false} />
   }
 
   if (user.plan === 'free') {

@@ -5,6 +5,7 @@ import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { auth } from '@/services/firebase/client'
 import { Mail, RefreshCw, Clock } from 'lucide-react'
 import { ScIcon } from '@/components/ui/ScIcon'
+import { BrandedSplash } from '@/components/feedback/BrandedSplash'
 import { usePathname, useRouter } from 'next/navigation'
 import { routes } from '@/constants/routes'
 import { useToast } from '@/hooks/useToast'
@@ -198,20 +199,7 @@ export function AuthGuard({ children }: PropsWithChildren) {
   }, [user, loading])
 
   if (loading && !user) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background text-muted-foreground">
-        <style
-          dangerouslySetInnerHTML={{
-            __html: `@keyframes spin { to { transform: rotate(360deg); } }`
-          }}
-        />
-        <span
-          className="inline-block h-8 w-8 rounded-full border-[3px] border-white/10"
-          style={{ borderTopColor: 'hsl(var(--primary))', animation: 'spin 0.8s linear infinite' }}
-        />
-        <p className="m-0 text-[14px]">Chargement…</p>
-      </div>
-    )
+    return <BrandedSplash fullScreen />
   }
 
   if (!user) return null
@@ -297,15 +285,7 @@ export function AuthGuard({ children }: PropsWithChildren) {
   }
 
   if (finalizing) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background text-muted-foreground">
-        <span
-          className="inline-block h-8 w-8 rounded-full border-[3px] border-white/10"
-          style={{ borderTopColor: 'hsl(var(--primary))', animation: 'spin 0.8s linear infinite' }}
-        />
-        <p className="m-0 text-[14px]">Finalisation de l&apos;activation…</p>
-      </div>
-    )
+    return <BrandedSplash fullScreen statusLabel="Finalisation de l'activation…" />
   }
 
   // ── Account pending admin validation (Manager only) ──────────────────────
@@ -355,20 +335,7 @@ export function AuthGuard({ children }: PropsWithChildren) {
   }
 
   if (isRestrictedForSupport) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background text-muted-foreground">
-        <style
-          dangerouslySetInnerHTML={{
-            __html: `@keyframes spin { to { transform: rotate(360deg); } }`
-          }}
-        />
-        <span
-          className="inline-block h-8 w-8 rounded-full border-[3px] border-white/10"
-          style={{ borderTopColor: 'hsl(var(--primary))', animation: 'spin 0.8s linear infinite' }}
-        />
-        <p className="m-0 text-[14px]">Redirection vers l&apos;espace CRM…</p>
-      </div>
-    )
+    return <BrandedSplash fullScreen statusLabel="Redirection vers l'espace CRM…" />
   }
 
   return <>{children}</>

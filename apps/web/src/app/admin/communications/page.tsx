@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { AppShell } from '@/components/layout/AppShell'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { ScIcon } from '@/components/ui/ScIcon'
+import { BrandedSplash } from '@/components/feedback/BrandedSplash'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useTranslation } from '@/providers/I18nProvider'
 import { useToast } from '@/hooks/useToast'
@@ -885,7 +886,7 @@ export default function AdminCommunicationsPage() {
           </h3>
 
           {loadingList ? (
-            <p className="text-[12.5px] text-muted-foreground">Chargement...</p>
+            <BrandedSplash fullScreen={false} showWordmark={false} />
           ) : broadcasts.length === 0 ? (
             <p className="text-[12.5px] text-muted-foreground">
               Aucune communication enregistrée pour le moment.
