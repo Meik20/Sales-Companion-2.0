@@ -59,13 +59,11 @@ export function BrandedSplash({
       )}
 
       <div className="relative z-10 flex flex-col items-center">
-        {/* Emblème officiel dans un conteneur natif animé */}
-        <div
-          className="flex items-center justify-center rounded-[20px] border border-border/70 bg-card p-3 shadow-elevation-2"
+        {/* Emblème officiel posé directement sans encadré (Charte §2) */}
+        <ScIcon
+          size={fullScreen ? 56 : 44}
           style={{ animation: 'scSplashPulse 2s ease-in-out infinite' }}
-        >
-          <ScIcon size={fullScreen ? 54 : 42} />
-        </div>
+        />
 
         {/* Titrage conforme Charte §2.1 : Outfit Semi-Bold (600) + 2.0 en #1B7A3E solide */}
         {showWordmark && (

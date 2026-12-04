@@ -81,3 +81,6 @@ brain/
 # PLAYWRIGHT
 e2e/.auth/
 apps/web/e2e/.auth/
+
+# AGENTS
+AGENTS.md

@@ -92,9 +92,7 @@ export function MobileWelcomeView() {
 
       {/* Bloc central : Logo officiel + Message de bienvenue */}
       <section className="relative z-10 mx-auto flex w-full max-w-sm flex-col items-center text-center">
-        <div className="mb-5 flex items-center justify-center rounded-2xl border border-white/10 bg-[#121826] p-3.5 shadow-[0_16px_40px_rgba(0,0,0,0.45)]">
-          <ScIcon size={56} />
-        </div>
+        <ScIcon size={56} className="mb-5" />
 
         <p className="font-heading text-lg font-semibold tracking-tight text-white">
           Sales Companion <span className="text-[#1B7A3E]">2.0</span>
