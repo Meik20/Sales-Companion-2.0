@@ -390,11 +390,6 @@ export default function AIAssistantPage() {
               <h1 className="truncate font-heading text-sm font-semibold text-foreground sm:text-base">
                 {isEn ? 'AI Sales Companion 2.0' : 'Companion IA 2.0'}
               </h1>
-              <p className="truncate text-[11.5px] text-muted-foreground">
-                {isEn
-                  ? 'Real-time sales insights & prospecting'
-                  : 'Prospection & coaching terrain en temps réel'}
-              </p>
             </div>
           </div>
 

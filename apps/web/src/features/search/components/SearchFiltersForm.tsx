@@ -16,6 +16,8 @@ import {
   Home,
   X,
   MapPin,
+  LocateFixed,
+  Loader2,
   AlertTriangle,
   RefreshCw
 } from 'lucide-react'
@@ -373,23 +375,36 @@ export function SearchFiltersForm({ initialValues = {}, onSubmit, onHome }: Prop
           opacity: 0.95;
           color: #fff;
         }
-        /* ── Bouton Accueil ── */
+        /* ── Bouton Accueil & pilules icône seule ── */
+        .sc-pill-icon {
+          width: 32px;
+          padding: 0;
+          justify-content: center;
+          flex-shrink: 0;
+        }
         .sc-home-btn {
-          display: inline-flex; align-items: center; gap: 5px;
-          height: 30px; padding: 0 12px;
+          display: inline-flex; align-items: center; justify-content: center;
+          width: 32px; height: 32px; padding: 0;
           border-radius: 9999px;
           border: 1px solid var(--border);
           background: var(--card);
           color: var(--muted-foreground);
-          font-size: 12px; font-weight: 600;
           cursor: pointer; font-family: inherit;
-          transition: all 150ms ease; white-space: nowrap;
+          transition: all 150ms ease;
           flex-shrink: 0;
           box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
         }
         .sc-home-btn:hover {
-          border-color: #2F5BEA;
-          color: #2F5BEA;
+          border-color: var(--primary, #2F5BEA);
+          color: var(--primary, #2F5BEA);
+          background: var(--secondary);
+        }
+        .sc-pills-divider {
+          width: 1px;
+          height: 18px;
+          background: var(--border);
+          flex-shrink: 0;
+          margin: 0 1px;
         }
         .sc-adv-btn:hover { color: var(--color-primary); }
         .sc-adv-chevron { transition: transform 200ms ease; }
@@ -543,22 +558,27 @@ export function SearchFiltersForm({ initialValues = {}, onSubmit, onHome }: Prop
                       className="sc-home-btn rounded-full"
                       onClick={onHome}
                       aria-label={t('search.goHome' as any) || 'Accueil'}
+                      title={t('search.goHome' as any) || 'Accueil'}
                     >
-                      <Home size={13} style={{ flexShrink: 0 }} />
-                      {t('search.goHome' as any) || 'Accueil'}
+                      <Home size={15} />
                     </button>
                   )}
                   <button
                     type="button"
                     data-compact-btn="true"
-                    className={`sc-pill rounded-full${geoState === 'done' ? ' active' : ''}`}
+                    className={`sc-pill sc-pill-icon rounded-full${geoState === 'done' ? ' active' : ''}`}
                     onClick={() => void handleLocateMe()}
                     disabled={geoState === 'loading'}
-                    aria-label={t('search.aroundMe')}
+                    aria-label={geoState === 'loading' ? t('sidebar.detecting') : t('search.aroundMe')}
+                    title={geoState === 'loading' ? t('sidebar.detecting') : t('search.aroundMe')}
                   >
-                    <MapPin size={14} style={{ flexShrink: 0 }} />
-                    {geoState === 'loading' ? t('sidebar.detecting') : t('search.aroundMe')}
+                    {geoState === 'loading' ? (
+                      <Loader2 size={15} className="animate-spin" />
+                    ) : (
+                      <LocateFixed size={15} />
+                    )}
                   </button>
+                  <span className="sc-pills-divider" aria-hidden="true" />
                   {QUICK_SECTORS.map((s) => {
                     const pillCount = s.key ? (shortcutCounts?.pills?.[s.key] ?? 0) : 0
                     return (
