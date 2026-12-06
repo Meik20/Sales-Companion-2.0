@@ -6,6 +6,7 @@ import {
   BROADCAST_CATEGORIES,
   archiveAdminBroadcast,
   createAdminBroadcast,
+  hasTargetedCriteria,
   listAdminBroadcasts,
   previewBroadcastAudience,
   type BroadcastAudience,
@@ -80,6 +81,16 @@ export async function POST(request: NextRequest) {
     }
 
     const audience = (body.audience as BroadcastAudience | undefined) ?? { mode: 'all' }
+    if (audience.mode === 'targeted' && !hasTargetedCriteria(audience)) {
+      return NextResponse.json(
+        {
+          error:
+            'Sélectionnez au moins un critère de ciblage ou basculez en Diffusion générale (Tous).'
+        },
+        { status: 400 }
+      )
+    }
+
     const created = await createAdminBroadcast({
       adminUid,
       category,

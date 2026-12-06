@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { AppShell } from '@/components/layout/AppShell'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { ScIcon } from '@/components/ui/ScIcon'
-import { BrandedSplash } from '@/components/feedback/BrandedSplash'
+import { LoadingState } from '@/components/feedback/index'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useTranslation } from '@/providers/I18nProvider'
 import { useToast } from '@/hooks/useToast'
@@ -56,6 +56,7 @@ type BroadcastRecord = {
     orgCode?: string
     billingOwnersOnly?: boolean
     expiringWithinDays?: number | null
+    freezeRecipients?: boolean
   }
 }
 
@@ -169,6 +170,7 @@ export default function AdminCommunicationsPage() {
   const [orgCodeFilter, setOrgCodeFilter] = useState('')
   const [billingOwnersOnly, setBillingOwnersOnly] = useState(false)
   const [expiringWithinDays, setExpiringWithinDays] = useState('')
+  const [freezeRecipients, setFreezeRecipients] = useState(true)
 
   const [preview, setPreview] = useState<PreviewResult | null>(null)
   const [previewLoading, setPreviewLoading] = useState(false)
@@ -191,7 +193,8 @@ export default function AdminCommunicationsPage() {
       orgCode: orgCodeFilter.trim() || undefined,
       billingOwnersOnly: billingOwnersOnly || undefined,
       expiringWithinDays:
-        parsedDays !== null && Number.isFinite(parsedDays) ? parsedDays : undefined
+        parsedDays !== null && Number.isFinite(parsedDays) ? parsedDays : undefined,
+      freezeRecipients
     }
   }, [
     audienceMode,
@@ -200,7 +203,8 @@ export default function AdminCommunicationsPage() {
     selectedPlans,
     orgCodeFilter,
     billingOwnersOnly,
-    expiringWithinDays
+    expiringWithinDays,
+    freezeRecipients
   ])
 
   const loadBroadcasts = useCallback(async () => {
@@ -234,6 +238,16 @@ export default function AdminCommunicationsPage() {
       setCtaLink(meta.defaultCtaLink)
       setCtaLabelFr(meta.defaultCtaFr)
     }
+
+    // Réinitialiser tous les filtres précédents pour éviter toute fuite d'un mode à l'autre
+    setSelectedCountries([])
+    setSelectedRoles([])
+    setSelectedPlans([])
+    setOrgCodeFilter('')
+    setBillingOwnersOnly(false)
+    setExpiringWithinDays('')
+    setFreezeRecipients(true)
+
     if (nextCategory === 'renewal') {
       setAudienceMode('targeted')
       setBillingOwnersOnly(true)
@@ -242,15 +256,16 @@ export default function AdminCommunicationsPage() {
       setShowBanner(false)
     } else if (nextCategory === 'promotion') {
       setAudienceMode('targeted')
-      setBillingOwnersOnly(false)
-      setExpiringWithinDays('')
       setSelectedPlans(['free'])
       setPriority('normal')
       setShowBanner(false)
     } else if (nextCategory === 'maintenance') {
+      setAudienceMode('all')
       setPriority('urgent')
       setShowBanner(true)
     } else {
+      setAudienceMode('all')
+      setPriority(nextCategory === 'action_required' ? 'important' : 'normal')
       setShowBanner(false)
     }
     setPreview(null)
@@ -294,6 +309,29 @@ export default function AdminCommunicationsPage() {
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!user || !titleFr.trim() || !messageFr.trim()) return
+
+    const builtAudience = buildAudience()
+    if (builtAudience.mode === 'targeted') {
+      const hasCriterion = Boolean(
+        builtAudience.countries?.length ||
+          builtAudience.roles?.length ||
+          builtAudience.plans?.length ||
+          builtAudience.orgCode ||
+          builtAudience.billingOwnersOnly ||
+          typeof builtAudience.expiringWithinDays === 'number'
+      )
+      if (!hasCriterion) {
+        pushToast({
+          type: 'warning',
+          title: isEn ? 'Missing target filter' : 'Critère de ciblage requis',
+          description: isEn
+            ? 'Select at least one filter (country, role, plan...) or switch to All users.'
+            : 'Sélectionnez au moins un filtre (pays, rôle, plan…) ou passez en Diffusion générale (Tous).'
+        })
+        return
+      }
+    }
+
     setSubmitting(true)
     try {
       const token = await user.getIdToken()
@@ -312,7 +350,7 @@ export default function AdminCommunicationsPage() {
           messageEn: messageEn.trim() || undefined,
           ctaLabelFr: ctaLabelFr.trim() || null,
           ctaLink: ctaLink.trim() || null,
-          audience: buildAudience(),
+          audience: builtAudience,
           showBanner,
           sendEmail,
           expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null
@@ -800,6 +838,27 @@ export default function AdminCommunicationsPage() {
                     <span>Payeurs uniquement (SM1 + Indépendants)</span>
                   </label>
                 </div>
+
+                <label className="flex items-start gap-2 rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-[12px] text-foreground cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5"
+                    checked={freezeRecipients}
+                    onChange={(e) => setFreezeRecipients(e.target.checked)}
+                  />
+                  <span>
+                    <strong className="font-semibold">
+                      {isEn
+                        ? 'Lock exact recipients at send time (recommended)'
+                        : "Figer les destinataires exacts à l'envoi (recommandé)"}
+                    </strong>
+                    <span className="block text-[11px] text-muted-foreground">
+                      {isEn
+                        ? 'Only users matching the criteria right now will see this message — prevents future users from entering the target later.'
+                        : "Seuls les utilisateurs correspondant au moment de l'envoi verront l'annonce — empêche d'autres comptes d'entrer dans le ciblage les jours suivants."}
+                    </span>
+                  </span>
+                </label>
               </div>
             )}
 
@@ -886,7 +945,7 @@ export default function AdminCommunicationsPage() {
           </h3>
 
           {loadingList ? (
-            <BrandedSplash fullScreen={false} showWordmark={false} />
+            <LoadingState variant="list" rows={4} />
           ) : broadcasts.length === 0 ? (
             <p className="text-[12.5px] text-muted-foreground">
               Aucune communication enregistrée pour le moment.
@@ -914,8 +973,12 @@ export default function AdminCommunicationsPage() {
                         {b.status === 'active' ? 'Active' : 'Archivée'}
                       </span>
                       <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
-                        {b.audience.mode === 'all' ? 'Tous' : 'Ciblé'} · {b.estimatedReach ?? 0} dest. ·{' '}
-                        {b.readCount ?? 0} lu(s)
+                        {b.audience.mode === 'all'
+                          ? 'Tous'
+                          : b.audience.freezeRecipients
+                            ? 'Ciblé · Figé'
+                            : 'Ciblé · Dynamique'}{' '}
+                        · {b.estimatedReach ?? 0} dest. · {b.readCount ?? 0} lu(s)
                         {b.emailSentCount ? ` · ${b.emailSentCount} email(s)` : ''}
                       </span>
                     </div>

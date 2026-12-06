@@ -26,6 +26,24 @@ export type BroadcastAudience = {
   targetUserIds?: string[]
   billingOwnersOnly?: boolean
   expiringWithinDays?: number | null
+  /** Figer la liste exacte des destinataires au moment de l'envoi (évite toute réévaluation future hors cible) */
+  freezeRecipients?: boolean
+}
+
+export function hasTargetedCriteria(audience: BroadcastAudience): boolean {
+  if (audience.mode !== 'targeted') return true
+  return Boolean(
+    (audience.countries && audience.countries.length > 0) ||
+      (audience.roles && audience.roles.length > 0) ||
+      (audience.orgRoles && audience.orgRoles.length > 0) ||
+      (audience.plans && audience.plans.length > 0) ||
+      (audience.orgCode && audience.orgCode.trim().length > 0) ||
+      (audience.targetUserIds && audience.targetUserIds.length > 0) ||
+      audience.billingOwnersOnly ||
+      (typeof audience.expiringWithinDays === 'number' &&
+        Number.isFinite(audience.expiringWithinDays) &&
+        audience.expiringWithinDays >= 0)
+  )
 }
 
 export type AdminBroadcastRecord = {
@@ -121,8 +139,22 @@ export function matchesBroadcastAudience(
     return audience.targetUserIds?.includes(user.uid) ?? false
   }
 
+  // Un compte désactivé/suspendu ne reçoit pas les diffusions (sauf ciblage nominatif explicite)
+  if (user.active === false) {
+    return audience.targetUserIds?.includes(user.uid) ?? false
+  }
+
   if (audience.mode === 'all') {
     return true
+  }
+
+  // En mode ciblé sans aucun critère ni liste figée, ne jamais diffuser à tout le monde par erreur
+  if (!hasTargetedCriteria(audience)) {
+    return false
+  }
+
+  if (audience.freezeRecipients && Array.isArray(audience.targetUserIds)) {
+    return audience.targetUserIds.includes(user.uid)
   }
 
   if (audience.targetUserIds && audience.targetUserIds.length > 0) {
@@ -130,9 +162,10 @@ export function matchesBroadcastAudience(
   }
 
   if (audience.countries && audience.countries.length > 0) {
-    const userCountry = String(user.country || 'CM').toUpperCase()
-    const allowed = audience.countries.map((c) => c.toUpperCase())
-    if (!allowed.includes(userCountry)) return false
+    const rawCountry = typeof user.country === 'string' ? user.country.trim().toUpperCase() : ''
+    if (!rawCountry) return false
+    const allowed = audience.countries.map((c) => c.trim().toUpperCase())
+    if (!allowed.includes(rawCountry)) return false
   }
 
   if (audience.roles && audience.roles.length > 0) {
@@ -171,8 +204,11 @@ export function matchesBroadcastAudience(
     Number.isFinite(audience.expiringWithinDays) &&
     audience.expiringWithinDays >= 0
   ) {
+    // Exclure les comptes free, les abonnements déjà expirés et les dates déjà dépassées
+    const plan = String(user.plan || 'free').toLowerCase()
+    if (plan === 'free' || user.subscriptionExpired) return false
     const expiryMs = parseExpiryMs(user.subscriptionExpiresAt)
-    if (!Number.isFinite(expiryMs)) return false
+    if (!Number.isFinite(expiryMs) || expiryMs < nowMs) return false
     const maxMs = nowMs + audience.expiringWithinDays * 24 * 60 * 60 * 1000
     if (expiryMs > maxMs) return false
   }
@@ -302,7 +338,10 @@ async function resolveAudienceCandidates(): Promise<{
       orgRole: typeof data.orgRole === 'string' ? data.orgRole : null,
       orgCode: typeof data.orgCode === 'string' ? data.orgCode : null,
       seniorManagerUid: typeof data.seniorManagerUid === 'string' ? data.seniorManagerUid : null,
-      country: typeof data.country === 'string' ? data.country : 'CM',
+      country:
+        typeof data.country === 'string' && data.country.trim()
+          ? data.country.trim().toUpperCase()
+          : null,
       plan: typeof data.plan === 'string' ? data.plan : 'free',
       subscriptionExpiresAt: data.subscriptionExpiresAt ?? data.planExpiresAt ?? null,
       subscriptionExpired: Boolean(data.subscriptionExpired),
@@ -326,7 +365,7 @@ export async function previewBroadcastAudience(audience: BroadcastAudience): Pro
       uid: u.uid,
       name: u.name || u.email || 'Utilisateur',
       role: u.orgRole ? `${u.role || 'manager'} (${u.orgRole})` : u.role || 'independent',
-      country: (u.country || 'CM').toUpperCase(),
+      country: u.country ? u.country.toUpperCase() : 'N/A',
       plan: u.plan || 'free'
     }))
   }
@@ -414,6 +453,16 @@ export async function createAdminBroadcast(params: {
     matchesBroadcastAudience(u, params.audience, sm1UidByOrg)
   )
 
+  // Si ciblage précis figé à l'envoi, on verrouille les UIDs exacts détectés au moment T
+  const storedAudience: BroadcastAudience =
+    params.audience.mode === 'targeted' && params.audience.freezeRecipients !== false
+      ? {
+          ...params.audience,
+          freezeRecipients: true,
+          targetUserIds: matchedRecipients.map((u) => u.uid)
+        }
+      : params.audience
+
   const docRef = adminDb.collection('admin_broadcasts').doc()
   const payload = {
     category: params.category,
@@ -427,7 +476,7 @@ export async function createAdminBroadcast(params: {
     ctaLink: params.ctaLink?.trim() || null,
     senderLabelFr: OFFICIAL_TEAM_SENDER_FR,
     senderLabelEn: OFFICIAL_TEAM_SENDER_EN,
-    audience: params.audience,
+    audience: storedAudience,
     status: 'active' as const,
     showBanner: Boolean(params.showBanner),
     sendEmail: Boolean(params.sendEmail),
@@ -535,7 +584,10 @@ export async function getUserBroadcastNotifications(
     orgRole: typeof userData.orgRole === 'string' ? userData.orgRole : null,
     orgCode: orgCode || null,
     seniorManagerUid: typeof userData.seniorManagerUid === 'string' ? userData.seniorManagerUid : null,
-    country: typeof userData.country === 'string' ? userData.country : 'CM',
+    country:
+      typeof userData.country === 'string' && userData.country.trim()
+        ? userData.country.trim().toUpperCase()
+        : null,
     plan: typeof userData.plan === 'string' ? userData.plan : 'free',
     subscriptionExpiresAt: userData.subscriptionExpiresAt ?? userData.planExpiresAt ?? null,
     subscriptionExpired: Boolean(userData.subscriptionExpired),

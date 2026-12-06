@@ -167,4 +167,151 @@ describe('admin-broadcasts audience & localization', () => {
       senderLabel: 'The Sales Companion 2.0 Team'
     })
   })
+
+  it('bounds expiringWithinDays strictly to active non-free subscriptions not yet expired', () => {
+    const nowMs = Date.parse('2026-12-06T00:00:00.000Z')
+    const audience = {
+      mode: 'targeted' as const,
+      countries: ['CM'],
+      plans: ['enterprise'] as Array<'enterprise'>,
+      billingOwnersOnly: true,
+      expiringWithinDays: 3
+    }
+
+    // Active enterprise SM1 expiring in 2 days -> matched
+    expect(
+      matchesBroadcastAudience(
+        {
+          uid: 'sm1-uid',
+          role: 'manager',
+          orgRole: 'senior_manager',
+          orgCode: 'SC-CM-12345',
+          country: 'CM',
+          plan: 'enterprise',
+          subscriptionExpiresAt: '2026-12-08T00:00:00.000Z',
+          active: true
+        },
+        audience,
+        sm1Map,
+        nowMs
+      )
+    ).toBe(true)
+
+    // Already expired 10 days ago -> must NOT match
+    expect(
+      matchesBroadcastAudience(
+        {
+          uid: 'sm1-uid',
+          role: 'manager',
+          orgRole: 'senior_manager',
+          orgCode: 'SC-CM-12345',
+          country: 'CM',
+          plan: 'enterprise',
+          subscriptionExpiresAt: '2026-11-26T00:00:00.000Z',
+          active: true
+        },
+        audience,
+        sm1Map,
+        nowMs
+      )
+    ).toBe(false)
+
+    // Marked subscriptionExpired: true -> must NOT match
+    expect(
+      matchesBroadcastAudience(
+        {
+          uid: 'sm1-uid',
+          role: 'manager',
+          orgRole: 'senior_manager',
+          orgCode: 'SC-CM-12345',
+          country: 'CM',
+          plan: 'enterprise',
+          subscriptionExpiresAt: '2026-12-07T00:00:00.000Z',
+          subscriptionExpired: true,
+          active: true
+        },
+        audience,
+        sm1Map,
+        nowMs
+      )
+    ).toBe(false)
+
+    // Expiring in 5 days (> 3) -> must NOT match
+    expect(
+      matchesBroadcastAudience(
+        {
+          uid: 'sm1-uid',
+          role: 'manager',
+          orgRole: 'senior_manager',
+          orgCode: 'SC-CM-12345',
+          country: 'CM',
+          plan: 'enterprise',
+          subscriptionExpiresAt: '2026-12-11T00:00:00.000Z',
+          active: true
+        },
+        audience,
+        sm1Map,
+        nowMs
+      )
+    ).toBe(false)
+  })
+
+  it('rejects inactive accounts, missing country on country filter, empty targeted mode, and enforces frozen targetUserIds', () => {
+    // Missing country must NOT fallback to CM
+    expect(
+      matchesBroadcastAudience(
+        { uid: 'u-no-country', role: 'independent', plan: 'pro', country: null, active: true },
+        { mode: 'targeted', countries: ['CM'] },
+        sm1Map
+      )
+    ).toBe(false)
+
+    // Inactive user excluded from both broadcast all and targeted
+    expect(
+      matchesBroadcastAudience(
+        { uid: 'u-inactive', role: 'independent', country: 'CM', plan: 'pro', active: false },
+        { mode: 'all' },
+        sm1Map
+      )
+    ).toBe(false)
+
+    // Empty targeted mode with no criteria must match nobody
+    expect(
+      matchesBroadcastAudience(
+        { uid: 'u1', role: 'independent', country: 'CM', plan: 'pro', active: true },
+        { mode: 'targeted' },
+        sm1Map
+      )
+    ).toBe(false)
+
+    // Frozen snapshot strictly limits delivery to targetUserIds
+    const frozenAudience = {
+      mode: 'targeted' as const,
+      countries: ['CM'],
+      freezeRecipients: true,
+      targetUserIds: ['u-allowed']
+    }
+    expect(
+      matchesBroadcastAudience(
+        { uid: 'u-allowed', role: 'independent', country: 'CM', active: true },
+        frozenAudience,
+        sm1Map
+      )
+    ).toBe(true)
+    expect(
+      matchesBroadcastAudience(
+        { uid: 'u-latecomer', role: 'independent', country: 'CM', active: true },
+        frozenAudience,
+        sm1Map
+      )
+    ).toBe(false)
+    // Frozen empty snapshot (0 recipients) matches nobody
+    expect(
+      matchesBroadcastAudience(
+        { uid: 'u-latecomer', role: 'independent', country: 'CM', active: true },
+        { mode: 'targeted', countries: ['CM'], freezeRecipients: true, targetUserIds: [] },
+        sm1Map
+      )
+    ).toBe(false)
+  })
 })
