@@ -50,7 +50,7 @@ export function ClientDrawer({ client, onClose, user }: Props) {
     connected: { label: t('crm.drawer.statusConnected'), color: '#3b82f6' },
     no_answer: { label: t('crm.drawer.statusNoAnswer'), color: '#f59e0b' },
     busy: { label: t('crm.drawer.statusBusy'), color: '#f97316' },
-    voicemail: { label: t('crm.drawer.statusVoicemail'), color: '#a78bfa' },
+    voicemail: { label: t('crm.drawer.statusVoicemail'), color: 'var(--primary)' },
     failed: { label: t('crm.drawer.statusFailed'), color: '#f87171' }
   }
 

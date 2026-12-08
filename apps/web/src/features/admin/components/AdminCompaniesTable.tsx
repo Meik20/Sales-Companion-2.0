@@ -548,7 +548,7 @@ function CompanyRow({
         transition: 'all 200ms ease'
       }}
       onMouseEnter={(e) => {
-        e.currentTarget.style.backgroundColor = 'var(--card, #131c2e)'
+        e.currentTarget.style.backgroundColor = 'var(--card)'
       }}
       onMouseLeave={(e) => {
         e.currentTarget.style.backgroundColor = 'transparent'
@@ -601,7 +601,7 @@ function CompanyRow({
             gap: 6,
             padding: '2px 8px',
             borderRadius: 6,
-            background: 'var(--secondary, #1e2a3b)',
+            background: 'var(--secondary)',
             border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`
           }}
         >

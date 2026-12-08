@@ -118,7 +118,7 @@ export function MarkAsLostModal({
         style={{
           width: '100%',
           maxWidth: 520,
-          backgroundColor: 'var(--card, #131c2e)',
+          backgroundColor: 'var(--card)',
           border: '1px solid var(--border, rgba(255, 255, 255, 0.12))',
           borderRadius: 14,
           boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.3)',
@@ -246,9 +246,9 @@ export function MarkAsLostModal({
                 width: '100%',
                 padding: '9px 12px',
                 borderRadius: 8,
-                backgroundColor: 'var(--card, #131c2e)',
-                border: '1px solid var(--border, rgba(255, 255, 255, 0.16))',
-                color: 'var(--foreground, #f8fafc)',
+                backgroundColor: 'var(--card)',
+                border: '1px solid var(--border)',
+                color: 'var(--foreground)',
                 fontSize: 13,
                 outline: 'none',
                 cursor: 'pointer'
@@ -256,7 +256,7 @@ export function MarkAsLostModal({
               required
             >
               {LOSS_REASONS.map((r) => (
-                <option key={r.id} value={r.id} style={{ background: '#131c2e', color: '#ffffff' }}>
+                <option key={r.id} value={r.id} style={{ background: 'var(--card)', color: 'var(--foreground)' }}>
                   {isEn ? r.labelEn : r.labelFr}
                 </option>
               ))}
@@ -292,9 +292,9 @@ export function MarkAsLostModal({
                 width: '100%',
                 padding: '9px 12px',
                 borderRadius: 8,
-                backgroundColor: 'var(--card, #131c2e)',
-                border: '1px solid var(--border, rgba(255, 255, 255, 0.16))',
-                color: 'var(--foreground, #f8fafc)',
+                backgroundColor: 'var(--card)',
+                border: '1px solid var(--border)',
+                color: 'var(--foreground)',
                 fontSize: 13,
                 outline: 'none',
                 resize: 'vertical',
@@ -338,9 +338,9 @@ export function MarkAsLostModal({
                       borderRadius: 6,
                       fontSize: 11.5,
                       fontWeight: isSelected ? 700 : 500,
-                      background: isSelected ? 'rgba(99, 102, 241, 0.25)' : 'var(--card, #131c2e)',
-                      border: `1px solid ${isSelected ? '#6366f1' : 'var(--border, rgba(255,255,255,0.12))'}`,
-                      color: isSelected ? '#a5b4fc' : 'var(--muted-foreground, #94a3b8)',
+                      background: isSelected ? 'var(--primary)' : 'var(--card)',
+                      border: `1px solid ${isSelected ? 'var(--primary)' : 'var(--border)'}`,
+                      color: isSelected ? '#ffffff' : 'var(--muted-foreground)',
                       cursor: 'pointer'
                     }}
                   >
@@ -359,7 +359,7 @@ export function MarkAsLostModal({
                   width: '100%',
                   padding: '8px 12px',
                   borderRadius: 8,
-                  backgroundColor: 'var(--card, #131c2e)',
+                  backgroundColor: 'var(--card)',
                   border: '1px solid var(--border, rgba(255, 255, 255, 0.16))',
                   color: 'var(--foreground, #f8fafc)',
                   fontSize: 13,

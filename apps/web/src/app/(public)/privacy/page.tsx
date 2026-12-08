@@ -252,7 +252,7 @@ export default function PrivacyPage() {
             >
               <h2
                 style={{
-                  fontFamily: "'Syne', sans-serif",
+                  fontFamily: 'var(--font-heading, Outfit, sans-serif)',
                   fontSize: '18px',
                   fontWeight: 800,
                   color: 'var(--tx)',
@@ -327,7 +327,7 @@ export default function PrivacyPage() {
         >
           <h3
             style={{
-              fontFamily: "'Syne', sans-serif",
+              fontFamily: 'var(--font-heading, Outfit, sans-serif)',
               fontSize: '1.5rem',
               marginBottom: '12px',
               letterSpacing: '-0.02em'

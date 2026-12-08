@@ -20,6 +20,7 @@ import {
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useTeamMembers } from '@/features/team/hooks/useTeamMembers'
 import { useTranslation } from '@/providers/I18nProvider'
+import { SegmentedControl } from '@/components/ui/index'
 import { OrgGovernanceTab } from '@/features/team/components/OrgGovernanceTab'
 import {
   Users,
@@ -157,7 +158,7 @@ export default function TeamPage() {
           style={{
             maxWidth: 580,
             margin: '32px auto',
-            background: 'var(--card, #131c2e)',
+            background: 'var(--card)',
             borderRadius: 20,
             padding: '40px 32px',
             border: '1px solid var(--border, rgba(255,255,255,0.1))',
@@ -236,7 +237,7 @@ export default function TeamPage() {
           style={{
             maxWidth: 580,
             margin: '32px auto',
-            background: 'var(--card, #131c2e)',
+            background: 'var(--card)',
             borderRadius: 20,
             padding: '40px 32px',
             border: '1px solid var(--border, rgba(255,255,255,0.1))',
@@ -323,7 +324,7 @@ export default function TeamPage() {
         {/* Bloc import */}
         <div
           style={{
-            background: 'var(--secondary, #1e2a3b)',
+            background: 'var(--secondary)',
             borderRadius: 14,
             border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
             padding: 24
@@ -389,7 +390,7 @@ export default function TeamPage() {
           <div
             style={{
               marginTop: 20,
-              background: 'var(--secondary, #1e2a3b)',
+              background: 'var(--secondary)',
               borderRadius: 14,
               border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
               padding: 24
@@ -511,39 +512,23 @@ export default function TeamPage() {
       ) : activeTab === 'team' ? (
         <div className="flex flex-col gap-3.5">
           {/* Sélecteur léger : Accès & Équipe vs Assignations */}
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              data-compact-btn="true"
-              onClick={() => setTeamSubView('members')}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-semibold transition-colors cursor-pointer ${
-                teamSubView === 'members'
-                  ? 'border-[#2F5BEA] bg-[#2F5BEA] text-white'
-                  : 'border-border bg-card text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <Users size={13} />
-              <span>{isEn ? 'Access & Team' : 'Accès & Équipe'}</span>
-            </button>
-            <button
-              type="button"
-              data-compact-btn="true"
-              onClick={() => setTeamSubView('assignments')}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-semibold transition-colors cursor-pointer ${
-                teamSubView === 'assignments'
-                  ? 'border-[#2F5BEA] bg-[#2F5BEA] text-white'
-                  : 'border-border bg-card text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <ClipboardList size={13} />
-              <span>{isEn ? 'Prospect Assignments' : 'Assignations de prospects'}</span>
-              {selectedProspects.length > 0 && (
-                <span className="ml-0.5 rounded-full bg-white/20 px-1.5 text-[10px] font-bold">
-                  {selectedProspects.length}
-                </span>
-              )}
-            </button>
-          </div>
+          <SegmentedControl
+            value={teamSubView}
+            onChange={setTeamSubView}
+            options={[
+              {
+                id: 'members',
+                label: isEn ? 'Access & Team' : 'Accès & Équipe',
+                icon: <Users size={13} />
+              },
+              {
+                id: 'assignments',
+                label: isEn ? 'Prospect Assignments' : 'Assignations de prospects',
+                icon: <ClipboardList size={13} />,
+                badge: selectedProspects.length
+              }
+            ]}
+          />
 
           {teamSubView === 'members' ? (
             <div className="flex flex-col gap-3.5">
@@ -605,7 +590,7 @@ export default function TeamPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           <div
             style={{
-              background: 'var(--secondary, #1e2a3b)',
+              background: 'var(--secondary)',
               borderRadius: 14,
               border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
               padding: 20
@@ -640,7 +625,7 @@ export default function TeamPage() {
 
           <div
             style={{
-              background: 'var(--secondary, #1e2a3b)',
+              background: 'var(--secondary)',
               borderRadius: 14,
               border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
               padding: 20

@@ -511,9 +511,9 @@ export function TeamAccessManager() {
                   key={acc.id}
                   style={{
                     borderRadius: 10,
-                    border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
+                    border: '1px solid var(--border)',
                     overflow: 'hidden',
-                    background: 'var(--secondary, #1e2a3b)',
+                    background: 'var(--card)',
                     transition: 'all 150ms ease'
                   }}
                 >
@@ -544,15 +544,11 @@ export function TeamAccessManager() {
                           height: 32,
                           borderRadius: 8,
                           background: isRevoked
-                            ? 'var(--secondary, #1e2a3b)'
-                            : isActivated
-                              ? 'rgba(37,99,235,0.1)'
-                              : 'rgba(99,102,241,0.1)',
+                            ? 'var(--secondary)'
+                            : 'rgba(47, 91, 234, 0.1)',
                           color: isRevoked
-                            ? 'var(--muted-foreground, #64748b)'
-                            : isActivated
-                              ? '#2563eb'
-                              : '#6366f1',
+                            ? 'var(--muted-foreground)'
+                            : 'var(--primary)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -654,7 +650,7 @@ export function TeamAccessManager() {
                             <button
                               title={t('team.copyAccessId')}
                               onClick={() => copyId(acc.accessId)}
-                              style={btnStyle('#6366f1')}
+                              style={btnStyle('var(--primary)')}
                             >
                               <Copy size={13} /> {t('team.copy')} ID
                             </button>

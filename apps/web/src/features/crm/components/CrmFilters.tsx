@@ -187,7 +187,7 @@ function StatPill({
         color: active ? color : 'var(--muted-foreground)'
       }}
     >
-      <span className="text-[18px] font-extrabold font-['Syne',sans-serif]" style={{ color }}>
+      <span className="text-[18px] font-bold font-heading tabular-nums" style={{ color }}>
         {value}
       </span>
       {label}

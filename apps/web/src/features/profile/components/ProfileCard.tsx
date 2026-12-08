@@ -522,7 +522,7 @@ export function ProfileCard() {
                   display: 'flex',
                   alignItems: 'center',
                   gap: 6,
-                  background: 'var(--secondary, #1e2a3b)',
+                  background: 'var(--secondary)',
                   border: '1px solid var(--border, rgba(255,255,255,0.1))',
                   padding: '6px 12px',
                   borderRadius: 8,
@@ -554,7 +554,7 @@ export function ProfileCard() {
                     display: 'flex',
                     alignItems: 'center',
                     gap: 6,
-                    background: 'var(--secondary, #1e2a3b)',
+                    background: 'var(--secondary)',
                     border: '1px solid var(--border, rgba(255,255,255,0.1))',
                     padding: '6px 12px',
                     borderRadius: 8,
@@ -562,7 +562,7 @@ export function ProfileCard() {
                     color: 'var(--foreground, #f1f5f9)'
                   }}
                 >
-                  <Tag size={15} style={{ color: '#a78bfa' }} />
+                  <Tag size={15} style={{ color: 'var(--primary)' }} />
                   <span>
                     <strong style={{ color: 'var(--muted-foreground, #94a3b8)', fontWeight: 500 }}>
                       {t('profile.segmentLabel' as any) || 'Segment'} :
@@ -587,7 +587,7 @@ export function ProfileCard() {
                   display: 'flex',
                   alignItems: 'center',
                   gap: 6,
-                  background: 'var(--secondary, #1e2a3b)',
+                  background: 'var(--secondary)',
                   border: '1px solid var(--border, rgba(255,255,255,0.1))',
                   padding: '6px 12px',
                   borderRadius: 8,
@@ -619,7 +619,7 @@ export function ProfileCard() {
                     display: 'flex',
                     alignItems: 'center',
                     gap: 6,
-                    background: 'var(--secondary, #1e2a3b)',
+                    background: 'var(--secondary)',
                     border: '1px solid var(--border, rgba(255,255,255,0.1))',
                     padding: '6px 12px',
                     borderRadius: 8,
@@ -644,7 +644,7 @@ export function ProfileCard() {
                     display: 'flex',
                     alignItems: 'center',
                     gap: 6,
-                    background: 'var(--secondary, #1e2a3b)',
+                    background: 'var(--secondary)',
                     border: '1px solid var(--border, rgba(255,255,255,0.1))',
                     padding: '6px 12px',
                     borderRadius: 8,
@@ -668,7 +668,7 @@ export function ProfileCard() {
                   display: 'flex',
                   alignItems: 'center',
                   gap: 6,
-                  background: 'var(--secondary, #1e2a3b)',
+                  background: 'var(--secondary)',
                   border: '1px solid var(--border, rgba(255,255,255,0.1))',
                   padding: '6px 12px',
                   borderRadius: 8,
@@ -951,7 +951,7 @@ export function ProfileCard() {
                     style={{
                       height: 5,
                       width: '100%',
-                      background: 'var(--secondary, #1e2a3b)',
+                      background: 'var(--secondary)',
                       borderRadius: 10,
                       overflow: 'hidden'
                     }}
@@ -995,7 +995,7 @@ export function ProfileCard() {
               <div
                 style={{
                   height: 6,
-                  background: 'var(--secondary, #1e2a3b)',
+                  background: 'var(--secondary)',
                   borderRadius: 999,
                   overflow: 'hidden'
                 }}
@@ -1081,7 +1081,7 @@ export function ProfileCard() {
                   style={{
                     height: 5,
                     width: '100%',
-                    background: 'var(--secondary, #1e2a3b)',
+                    background: 'var(--secondary)',
                     borderRadius: 10,
                     overflow: 'hidden'
                   }}

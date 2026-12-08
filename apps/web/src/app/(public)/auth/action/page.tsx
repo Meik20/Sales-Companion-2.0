@@ -89,7 +89,7 @@ function AuthActionContent() {
       style={{
         width: '100%',
         maxWidth: 420,
-        background: 'var(--card, #131c2e)',
+        background: 'var(--card)',
         border: `1.5px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
         borderRadius: 20,
         padding: '40px 32px',
@@ -101,7 +101,7 @@ function AuthActionContent() {
       </div>
       <h1
         style={{
-          fontFamily: "'Syne', sans-serif",
+          fontFamily: 'var(--font-heading, Outfit, sans-serif)',
           fontSize: 24,
           fontWeight: 800,
           textAlign: 'center',

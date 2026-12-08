@@ -197,7 +197,7 @@ function TopPerformerRow({ rank, manager, lang }: { rank: number; manager: OrgRe
           width: 36,
           height: 36,
           borderRadius: '50%',
-          background: manager.isSenior ? 'var(--primary, #6366f1)' : 'var(--secondary)',
+          background: manager.isSenior ? 'var(--primary)' : 'var(--secondary)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -700,8 +700,8 @@ export default function DashboardPage() {
                     width: 34,
                     height: 34,
                     borderRadius: 9,
-                    background: 'rgba(99,102,241,0.12)',
-                    color: '#6366f1',
+                    background: 'rgba(47, 91, 234, 0.12)',
+                    color: 'var(--primary)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -805,7 +805,7 @@ export default function DashboardPage() {
                   </span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-                  <span style={{ fontSize: 24, fontWeight: 800, color: '#10b981', fontFamily: "'Syne', -apple-system, sans-serif" }}>
+                  <span className="font-heading tabular-nums" style={{ fontSize: 24, fontWeight: 700, color: 'var(--pipeline-concluded-color)' }}>
                     {realVol}
                   </span>
                   <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--muted-foreground, #64748b)' }}>
@@ -826,7 +826,7 @@ export default function DashboardPage() {
                       height: '100%',
                       width: `${Math.min(volRate ?? 0, 100)}%`,
                       borderRadius: 3,
-                      background: (volRate ?? 0) >= 100 ? '#10b981' : (volRate ?? 0) >= 70 ? '#f59e0b' : '#6366f1',
+                      background: (volRate ?? 0) >= 100 ? 'var(--pipeline-concluded-color)' : (volRate ?? 0) >= 70 ? 'var(--pipeline-warning-color)' : 'var(--primary)',
                       transition: 'width 0.3s ease'
                     }}
                   />
@@ -863,7 +863,7 @@ export default function DashboardPage() {
                   </span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: 24, fontWeight: 800, color: '#3b82f6', fontFamily: "'Syne', -apple-system, sans-serif" }}>
+                  <span className="font-heading tabular-nums" style={{ fontSize: 24, fontWeight: 700, color: 'var(--primary)' }}>
                     {formatCompactAmount(realVal, lang)} {currency || ''}
                   </span>
                   <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--muted-foreground, #64748b)' }}>
@@ -945,7 +945,7 @@ export default function DashboardPage() {
             <KpiCard
               label={t('dashboard.kpiTotal')}
               value={data?.globalCounts.total ?? 0}
-              color="#6366f1"
+              color="var(--primary)"
               icon={<BarChart3 size={16} />}
               subtitle={t('dashboard.kpiTotalSub')}
             />

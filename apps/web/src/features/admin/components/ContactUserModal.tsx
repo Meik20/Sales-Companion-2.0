@@ -109,7 +109,7 @@ export function ContactUserModal({ isOpen, user, onClose, onSuccess }: Props) {
       <div
         className="w-full max-w-[560px] rounded-2xl border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200"
         style={{
-          background: 'var(--card, #131c2e)',
+          background: 'var(--card)',
           borderColor: 'var(--border, rgba(255, 255, 255, 0.12))'
         }}
       >

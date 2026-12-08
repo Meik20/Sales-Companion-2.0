@@ -741,6 +741,7 @@ try {
     'apps/web/src/components/feedback/Toast.tsx',
     'apps/web/src/components/ui/Button.tsx',
     'apps/web/src/components/ui/index.tsx',
+    'apps/web/src/components/ui/ModalShell.tsx',
     'apps/web/src/components/layout/MobileNav.tsx'
   ]
   for (const rel of opaqueUiFiles) {
@@ -760,6 +761,42 @@ try {
   }
 } catch (e) {
   errors.push('Erreur lors du contrôle structurel global : ' + e.message)
+}
+
+// 19. Garde-fou d'harmonisation Design System (zéro police Syne non chargée, zéro fallback sombre #131c2e/#1e2a3b, zéro violet legacy #a78bfa)
+try {
+  const projectRoot = path.resolve(__dirname, '..')
+  const uiFiles = walkSync(path.resolve(projectRoot, 'apps/web/src')).filter((f) => {
+    const normalized = f.split(path.sep).join('/')
+    return (
+      /\.(tsx|ts)$/.test(normalized) &&
+      !normalized.includes('/__tests__/') &&
+      !normalized.includes('/emulator/') &&
+      !normalized.includes('/features/landing/') &&
+      !normalized.includes('/app/api/')
+    )
+  })
+
+  for (const file of uiFiles) {
+    const rel = path.relative(projectRoot, file)
+    const content = fs.readFileSync(file, 'utf8')
+
+    if (/font-\['Syne'|'Syne',/.test(content)) {
+      errors.push(`❌ CHARTE DESIGN SYSTEM VIOLÉE : Police 'Syne' détectée dans ${rel}. Utiliser font-heading (Outfit) ou var(--font-heading).`)
+    }
+    if (/var\(--(?:card|secondary),\s*#(?:131c2e|1e2a3b)/i.test(content)) {
+      errors.push(`❌ CHARTE DESIGN SYSTEM VIOLÉE : Fallback sombre hardcodé (#131c2e / #1e2a3b) détecté dans ${rel}. Utiliser var(--card) ou var(--secondary).`)
+    }
+    if (/#a78bfa/i.test(content)) {
+      errors.push(`❌ CHARTE DESIGN SYSTEM VIOLÉE : Teinte violette legacy (#a78bfa) détectée dans ${rel}. Utiliser var(--primary) ou les tokens sémantiques.`)
+    }
+  }
+
+  if (!errors.some((e) => e.includes('CHARTE DESIGN SYSTEM'))) {
+    console.log(`✅ Charte Design System harmonisée (${uiFiles.length} fichiers UI scannés : zéro Syne, zéro fallback #131c2e/#1e2a3b, zéro #a78bfa)`)
+  }
+} catch (e) {
+  errors.push('Erreur lors du contrôle Design System : ' + e.message)
 }
 
 // Affichage du bilan

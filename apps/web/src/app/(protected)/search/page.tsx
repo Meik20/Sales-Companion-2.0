@@ -1187,7 +1187,7 @@ function SearchContent() {
                           fontSize: 12.5,
                           resize: 'none',
                           fontFamily: 'inherit',
-                          background: 'var(--card, #131c2e)',
+                          background: 'var(--card)',
                           color: 'var(--foreground, #f1f5f9)',
                           boxSizing: 'border-box',
                           lineHeight: 1.4,

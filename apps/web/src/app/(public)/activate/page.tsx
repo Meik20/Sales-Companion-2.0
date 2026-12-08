@@ -248,7 +248,7 @@ function ActivateContent() {
               alignItems: 'center',
               justifyContent: 'center',
               gap: 8,
-              background: resendCooldown > 0 ? 'var(--secondary, #1e2a3b)' : 'transparent',
+              background: resendCooldown > 0 ? 'var(--secondary)' : 'transparent',
               border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
               borderRadius: 10,
               cursor: resendCooldown > 0 ? 'not-allowed' : 'pointer',
@@ -346,7 +346,7 @@ const cardPage: React.CSSProperties = {
   padding: '24px 16px'
 }
 const card: React.CSSProperties = {
-  background: 'var(--card, #131c2e)',
+  background: 'var(--card)',
   border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
   borderRadius: 20,
   padding: 40,
@@ -360,7 +360,7 @@ const h1: React.CSSProperties = {
   fontSize: 22,
   fontWeight: 800,
   color: 'var(--foreground, #f1f5f9)',
-  fontFamily: "'Syne',sans-serif"
+  fontFamily: 'var(--font-heading, Outfit, sans-serif)'
 }
 const sub: React.CSSProperties = {
   margin: 0,

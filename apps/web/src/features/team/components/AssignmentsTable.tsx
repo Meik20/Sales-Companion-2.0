@@ -154,9 +154,9 @@ export function AssignmentsTable() {
             fontSize: 12,
             padding: '8px 16px',
             borderRadius: 10,
-            border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
-            background: 'var(--secondary, #1e2a3b)',
-            color: 'var(--muted-foreground, #94a3b8)',
+            border: '1px solid var(--border)',
+            background: 'var(--secondary)',
+            color: 'var(--muted-foreground)',
             cursor: repairing ? 'wait' : 'pointer',
             transition: 'all 200ms ease',
             fontFamily: 'inherit',
@@ -164,15 +164,15 @@ export function AssignmentsTable() {
             alignItems: 'center',
             gap: 8,
             fontWeight: 600,
-            boxShadow: '0 1px 4px rgba(0,0,0,0.1)'
+            boxShadow: '0 1px 4px rgba(0,0,0,0.06)'
           }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.background = 'var(--card, #131c2e)'
-            e.currentTarget.style.color = 'var(--foreground, #f1f5f9)'
+            e.currentTarget.style.background = 'var(--card)'
+            e.currentTarget.style.color = 'var(--foreground)'
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.background = 'var(--secondary, #1e2a3b)'
-            e.currentTarget.style.color = 'var(--muted-foreground, #94a3b8)'
+            e.currentTarget.style.background = 'var(--secondary)'
+            e.currentTarget.style.color = 'var(--muted-foreground)'
           }}
         >
           <Wrench size={14} style={{ animation: repairing ? 'spin 2s linear infinite' : 'none' }} />
@@ -246,20 +246,20 @@ export function AssignmentsTable() {
                       transition: 'all 200ms ease'
                     }}
                     onMouseEnter={(e) =>
-                      (e.currentTarget.style.background = 'var(--secondary, #1e2a3b)')
+                      (e.currentTarget.style.background = 'var(--secondary)')
                     }
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                   >
                     {/* Prospect / Company */}
-                    <td style={{ padding: '16px 0' }}>
+                    <td style={{ padding: '14px 0' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                         <div
                           style={{
                             width: 32,
                             height: 32,
                             borderRadius: 8,
-                            background: 'rgba(99,102,241,0.1)',
-                            color: '#6366f1',
+                            background: 'rgba(47,91,234,0.1)',
+                            color: 'var(--primary)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center'

@@ -105,14 +105,14 @@ export function ProfileFilterDropdown({
           padding: '0 12px',
           borderRadius: 20,
           border: isSelected
-            ? '1px solid #6366f1'
-            : '1px solid var(--border, rgba(255,255,255,0.12))',
+            ? '1px solid var(--primary)'
+            : '1px solid var(--border)',
           background: isSelected
-            ? '#6366f1'
-            : 'var(--secondary, #1e2a3b)',
+            ? 'var(--primary)'
+            : 'var(--secondary)',
           color: isSelected
             ? '#ffffff'
-            : 'var(--foreground, #f1f5f9)',
+            : 'var(--foreground)',
           fontSize: 12,
           fontWeight: 600,
           cursor: 'pointer',
@@ -179,8 +179,8 @@ export function ProfileFilterDropdown({
             left: 0,
             minWidth: Math.max(minWidth, 270),
             maxWidth: 'min(360px, 90vw)',
-            backgroundColor: 'var(--card, #131c2e)',
-            border: '1px solid var(--border, rgba(255,255,255,0.12))',
+            backgroundColor: 'var(--card)',
+            border: '1px solid var(--border)',
             borderRadius: 12,
             boxShadow: '0 12px 32px rgba(0, 0, 0, 0.22)',
             zIndex: 60,
@@ -192,11 +192,11 @@ export function ProfileFilterDropdown({
             <div
               style={{
                 padding: '8px 10px',
-                borderBottom: '1px solid var(--border, rgba(255,255,255,0.08))',
+                borderBottom: '1px solid var(--border)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: 6,
-                backgroundColor: 'var(--card, #131c2e)'
+                backgroundColor: 'var(--card)'
               }}
             >
               <Search size={13} style={{ color: 'var(--muted-foreground, #94a3b8)', flexShrink: 0 }} />
@@ -240,7 +240,7 @@ export function ProfileFilterDropdown({
               maxHeight: 260,
               overflowY: 'auto',
               padding: 4,
-              backgroundColor: 'var(--card, #131c2e)'
+              backgroundColor: 'var(--card)'
             }}
           >
             {filteredOptions.length === 0 ? (
@@ -274,8 +274,8 @@ export function ProfileFilterDropdown({
                       padding: '8px 10px',
                       borderRadius: 8,
                       border: 'none',
-                      backgroundColor: active ? 'rgba(99, 102, 241, 0.14)' : 'transparent',
-                      color: active ? '#6366f1' : 'var(--foreground, #f1f5f9)',
+                      backgroundColor: active ? 'rgba(47, 91, 234, 0.12)' : 'transparent',
+                      color: active ? 'var(--primary)' : 'var(--foreground)',
                       fontSize: 12.5,
                       fontWeight: active ? 700 : 500,
                       cursor: 'pointer',

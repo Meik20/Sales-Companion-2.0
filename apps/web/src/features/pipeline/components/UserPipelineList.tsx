@@ -253,14 +253,14 @@ function ProspectModal({
       >
         <div
           style={{
-            background: 'var(--card, #131c2e)',
-            border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
+            background: 'var(--card)',
+            border: '1px solid var(--border)',
             borderRadius: 16,
             width: '100%',
             maxWidth: 520,
             padding: 28,
             pointerEvents: 'auto',
-            boxShadow: '0 24px 64px rgba(0,0,0,0.4)',
+            boxShadow: '0 24px 64px rgba(0,0,0,0.35)',
             maxHeight: '90vh',
             overflowY: 'auto'
           }}
@@ -276,12 +276,12 @@ function ProspectModal({
           >
             <div style={{ flex: 1, minWidth: 0 }}>
               <h2
+                className="font-heading"
                 style={{
                   margin: 0,
                   fontSize: 20,
-                  fontWeight: 800,
-                  color: 'var(--foreground, #f1f5f9)',
-                  fontFamily: "'Syne', sans-serif",
+                  fontWeight: 700,
+                  color: 'var(--foreground)',
                   lineHeight: 1.2,
                   letterSpacing: '-0.02em'
                 }}
@@ -378,7 +378,7 @@ function ProspectModal({
             <button
               onClick={onClose}
               style={{
-                background: 'var(--secondary, #1e2a3b)',
+                background: 'var(--secondary)',
                 border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
                 cursor: 'pointer',
                 color: 'var(--muted-foreground, #94a3b8)',
@@ -395,7 +395,7 @@ function ProspectModal({
                 e.currentTarget.style.color = 'var(--foreground, #f1f5f9)'
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.background = 'var(--secondary, #1e2a3b)'
+                e.currentTarget.style.background = 'var(--secondary)'
                 e.currentTarget.style.color = 'var(--muted-foreground, #94a3b8)'
               }}
             >
@@ -409,7 +409,7 @@ function ProspectModal({
               display: 'flex',
               flexDirection: 'column',
               gap: 8,
-              background: 'var(--secondary, #1e2a3b)',
+              background: 'var(--secondary)',
               borderRadius: 10,
               padding: '10px 14px',
               marginBottom: 14,
@@ -823,7 +823,7 @@ function InfoRow({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: 'var(--card, #131c2e)',
+          background: 'var(--card)',
           borderRadius: 6,
           color: 'var(--muted-foreground, #94a3b8)',
           flexShrink: 0,
@@ -981,8 +981,8 @@ export function UserPipelineList({
                 key={item.id}
                 onClick={() => setSelectedItem(item)}
                 style={{
-                  background: 'var(--secondary, #1e2a3b)',
-                  border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
+                  background: 'var(--card)',
+                  border: '1px solid var(--border)',
                   borderLeft: `3px solid ${accentColor}`,
                   borderRadius: 14,
                   display: 'flex',
@@ -990,26 +990,27 @@ export function UserPipelineList({
                   gap: 14,
                   cursor: 'pointer',
                   transition: 'all 200ms ease',
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+                  boxShadow: '0 1px 4px rgba(0,0,0,0.05)',
                   overflow: 'hidden'
                 }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.borderColor = `${accentColor}66`
-                  e.currentTarget.style.background = 'var(--card, #131c2e)'
-                  e.currentTarget.style.boxShadow = '0 4px 16px rgba(0,0,0,0.1)'
+                  e.currentTarget.style.background = 'var(--secondary)'
+                  e.currentTarget.style.boxShadow = '0 4px 16px rgba(0,0,0,0.08)'
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.borderColor = 'var(--border, rgba(255,255,255,0.1))'
+                  e.currentTarget.style.borderColor = 'var(--border)'
                   e.currentTarget.style.borderLeftColor = accentColor
-                  e.currentTarget.style.background = 'var(--secondary, #1e2a3b)'
-                  e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.06)'
+                  e.currentTarget.style.background = 'var(--card)'
+                  e.currentTarget.style.boxShadow = '0 1px 4px rgba(0,0,0,0.05)'
                 }}
               >
                 {/* Initials avatar */}
                 <div
+                  className="font-heading"
                   style={{
-                    width: 44,
-                    height: 44,
+                    width: 40,
+                    height: 40,
                     borderRadius: 10,
                     background: `${accentColor}18`,
                     border: `1px solid ${accentColor}30`,
@@ -1017,10 +1018,9 @@ export function UserPipelineList({
                     alignItems: 'center',
                     justifyContent: 'center',
                     fontSize: 12,
-                    fontWeight: 900,
+                    fontWeight: 700,
                     color: accentColor,
                     flexShrink: 0,
-                    fontFamily: "'Syne', sans-serif",
                     marginLeft: 12
                   }}
                 >
@@ -1028,7 +1028,7 @@ export function UserPipelineList({
                 </div>
 
                 {/* Content */}
-                <div style={{ flex: 1, minWidth: 0, padding: '14px 0' }}>
+                <div style={{ flex: 1, minWidth: 0, padding: '12px 0' }}>
                   <div
                     style={{
                       display: 'flex',
@@ -1039,11 +1039,11 @@ export function UserPipelineList({
                     }}
                   >
                     <strong
+                      className="font-heading"
                       style={{
                         fontSize: 14,
-                        fontWeight: 800,
-                        color: 'var(--foreground, #f1f5f9)',
-                        fontFamily: "'Syne', sans-serif",
+                        fontWeight: 600,
+                        color: 'var(--foreground)',
                         letterSpacing: '-0.01em'
                       }}
                     >
@@ -1075,7 +1075,7 @@ export function UserPipelineList({
                           fontSize: 13,
                           fontWeight: 600,
                           color: 'var(--muted-foreground, #94a3b8)',
-                          background: 'var(--card, #131c2e)',
+                          background: 'var(--card)',
                           border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
                           borderRadius: 6,
                           padding: '2px 8px'
@@ -1094,7 +1094,7 @@ export function UserPipelineList({
                           fontSize: 13,
                           fontWeight: 600,
                           color: 'var(--muted-foreground, #94a3b8)',
-                          background: 'var(--card, #131c2e)',
+                          background: 'var(--card)',
                           border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
                           borderRadius: 6,
                           padding: '2px 8px'
@@ -1252,7 +1252,7 @@ export function UserPipelineList({
                 marginTop: 14,
                 padding: '10px 14px',
                 borderRadius: 10,
-                background: 'var(--secondary, #1e2a3b)',
+                background: 'var(--secondary)',
                 border: '1px solid var(--border, rgba(255,255,255,0.08))'
               }}
             >

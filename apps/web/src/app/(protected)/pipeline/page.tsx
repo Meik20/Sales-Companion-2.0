@@ -587,14 +587,14 @@ export default function PipelinePage() {
                       padding: '5px 12px',
                       borderRadius: 20,
                       border: !filterManagerUid
-                        ? '1px solid #6366f1'
-                        : '1px solid var(--border, rgba(255,255,255,0.1))',
+                        ? '1px solid var(--primary)'
+                        : '1px solid var(--border)',
                       background: !filterManagerUid
-                        ? '#6366f1'
-                        : 'var(--secondary, #1e2a3b)',
+                        ? 'var(--primary)'
+                        : 'var(--secondary)',
                       color: !filterManagerUid
                         ? '#ffffff'
-                        : 'var(--foreground, #f1f5f9)',
+                        : 'var(--foreground)',
                       fontSize: 12,
                       fontWeight: 600,
                       cursor: 'pointer',

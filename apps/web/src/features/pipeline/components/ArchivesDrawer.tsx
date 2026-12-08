@@ -209,7 +209,7 @@ export function ArchivesDrawer({
           zIndex: 1101,
           width: '100%',
           maxWidth: 640,
-          background: 'var(--card, #131c2e)',
+          background: 'var(--card)',
           borderLeft: '1px solid var(--border, rgba(255,255,255,0.08))',
           boxShadow: '-24px 0 80px rgba(0,0,0,0.5)',
           display: 'flex',
@@ -249,7 +249,7 @@ export function ArchivesDrawer({
                     fontSize: 18,
                     fontWeight: 800,
                     color: 'var(--foreground, #f1f5f9)',
-                    fontFamily: "'Syne', sans-serif",
+                    fontFamily: 'var(--font-heading, Outfit, sans-serif)',
                     letterSpacing: '-0.02em'
                   }}
                 >
@@ -264,7 +264,7 @@ export function ArchivesDrawer({
               type="button"
               onClick={() => setOpen(false)}
               style={{
-                background: 'var(--secondary, #1e2a3b)',
+                background: 'var(--secondary)',
                 border: '1px solid var(--border, rgba(255,255,255,0.1))',
                 borderRadius: 8,
                 padding: 8,
@@ -314,7 +314,7 @@ export function ArchivesDrawer({
                 paddingRight: 12,
                 borderRadius: 8,
                 border: '1px solid var(--border, rgba(255,255,255,0.1))',
-                background: 'var(--secondary, #1e2a3b)',
+                background: 'var(--secondary)',
                 color: 'var(--foreground, #f1f5f9)',
                 fontSize: 13,
                 outline: 'none',
@@ -334,7 +334,7 @@ export function ArchivesDrawer({
                 padding: '0 10px',
                 borderRadius: 8,
                 border: '1px solid var(--border, rgba(255,255,255,0.1))',
-                background: 'var(--secondary, #1e2a3b)',
+                background: 'var(--secondary)',
                 color: 'var(--foreground, #f1f5f9)',
                 fontSize: 12,
                 fontWeight: 600,
@@ -358,7 +358,7 @@ export function ArchivesDrawer({
                   padding: '0 12px',
                   borderRadius: 8,
                   border: '1px solid var(--border, rgba(255,255,255,0.1))',
-                  background: 'var(--secondary, #1e2a3b)',
+                  background: 'var(--secondary)',
                   color: 'var(--foreground, #f1f5f9)',
                   fontSize: 12,
                   fontWeight: 600,
@@ -412,7 +412,7 @@ export function ArchivesDrawer({
                 textAlign: 'center',
                 borderRadius: 12,
                 border: '1px dashed var(--border, rgba(255,255,255,0.1))',
-                background: 'var(--secondary, #1e2a3b)'
+                background: 'var(--secondary)'
               }}
             >
               <Archive size={32} style={{ color: 'var(--muted-foreground, #94a3b8)', marginBottom: 12 }} />
@@ -443,7 +443,7 @@ export function ArchivesDrawer({
                     : '1px solid var(--border, rgba(255,255,255,0.07))',
                   background: isSelected
                     ? 'rgba(251,191,36,0.06)'
-                    : 'var(--secondary, #1e2a3b)',
+                    : 'var(--secondary)',
                   padding: '12px 14px',
                   cursor: 'pointer',
                   transition: 'all 120ms ease',
@@ -556,7 +556,7 @@ export function ArchivesDrawer({
             justifyContent: 'space-between',
             alignItems: 'center',
             flexShrink: 0,
-            background: 'var(--card, #131c2e)'
+            background: 'var(--card)'
           }}
         >
           <p style={{ margin: 0, fontSize: 11, color: 'var(--muted-foreground, #94a3b8)' }}>
@@ -571,7 +571,7 @@ export function ArchivesDrawer({
               padding: '7px 16px',
               borderRadius: 8,
               border: '1px solid var(--border, rgba(255,255,255,0.1))',
-              background: 'var(--secondary, #1e2a3b)',
+              background: 'var(--secondary)',
               color: 'var(--foreground, #f1f5f9)',
               fontSize: 12,
               fontWeight: 600,

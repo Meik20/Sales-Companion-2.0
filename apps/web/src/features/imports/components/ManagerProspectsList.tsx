@@ -250,7 +250,7 @@ const SELECT_STYLE: React.CSSProperties = {
   borderRadius: 6,
   fontSize: 11,
   fontFamily: 'inherit',
-  background: 'var(--card, #131c2e)',
+  background: 'var(--card)',
   color: 'var(--foreground, #f1f5f9)',
   cursor: 'pointer',
   outline: 'none',
@@ -855,7 +855,7 @@ export function ManagerProspectsList({
             borderRadius: 8,
             fontSize: 13,
             fontFamily: 'inherit',
-            background: 'var(--card, #131c2e)',
+            background: 'var(--card)',
             color: 'var(--foreground, #f1f5f9)',
             outline: 'none'
           }}
@@ -872,7 +872,7 @@ export function ManagerProspectsList({
               borderRadius: 8,
               fontSize: 12,
               fontFamily: 'inherit',
-              background: 'var(--card, #131c2e)',
+              background: 'var(--card)',
               color: 'var(--foreground, #f1f5f9)',
               outline: 'none',
               cursor: 'pointer'
@@ -898,7 +898,7 @@ export function ManagerProspectsList({
                 borderRadius: 8,
                 fontSize: 12,
                 fontFamily: 'inherit',
-                background: 'var(--card, #131c2e)',
+                background: 'var(--card)',
                 color: 'var(--foreground, #f1f5f9)',
                 outline: 'none',
                 cursor: 'pointer'
@@ -1002,7 +1002,7 @@ export function ManagerProspectsList({
                   borderRadius: 8,
                   fontSize: 12,
                   fontFamily: 'inherit',
-                  background: 'var(--card, #131c2e)',
+                  background: 'var(--card)',
                   color: 'var(--foreground, #f1f5f9)',
                   cursor: 'pointer',
                   outline: 'none',
@@ -1029,7 +1029,7 @@ export function ManagerProspectsList({
                     borderRadius: 8,
                     fontSize: 12,
                     fontFamily: 'inherit',
-                    background: 'var(--card, #131c2e)',
+                    background: 'var(--card)',
                     color: 'var(--foreground, #f1f5f9)',
                     cursor: 'pointer',
                     outline: 'none'
@@ -1081,7 +1081,7 @@ export function ManagerProspectsList({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 5,
-                background: 'var(--card, #131c2e)',
+                background: 'var(--card)',
                 padding: '3px 8px',
                 borderRadius: 8,
                 border: '1px solid var(--border, rgba(255,255,255,0.08))'
@@ -1101,7 +1101,7 @@ export function ManagerProspectsList({
                   borderRadius: 6,
                   fontSize: 11,
                   fontFamily: 'inherit',
-                  background: 'var(--secondary, #1e2a3b)',
+                  background: 'var(--secondary)',
                   color: 'var(--foreground, #f1f5f9)',
                   cursor: 'pointer',
                   outline: 'none'
@@ -1147,7 +1147,7 @@ export function ManagerProspectsList({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 6,
-                background: 'var(--card, #131c2e)',
+                background: 'var(--card)',
                 padding: '3px 8px',
                 borderRadius: 8,
                 border: '1px solid rgba(59,130,246,0.3)',
@@ -1169,7 +1169,7 @@ export function ManagerProspectsList({
                   fontSize: 11,
                   fontWeight: 600,
                   fontFamily: 'inherit',
-                  background: 'var(--secondary, #1e2a3b)',
+                  background: 'var(--secondary)',
                   color: 'var(--foreground, #f1f5f9)',
                   cursor: 'pointer',
                   outline: 'none'
@@ -1291,7 +1291,7 @@ export function ManagerProspectsList({
         >
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
             <thead>
-              <tr style={{ background: 'var(--secondary, #1e2a3b)' }}>
+              <tr style={{ background: 'var(--secondary)' }}>
                 {/* Select-all checkbox */}
                 <th
                   style={{
@@ -1357,7 +1357,7 @@ export function ManagerProspectsList({
                         ? `${'#2563eb'}18`
                         : i % 2 === 0
                           ? 'transparent'
-                          : 'var(--card, #131c2e)',
+                          : 'var(--card)',
                       transition: 'background 150ms ease'
                     }}
                   >

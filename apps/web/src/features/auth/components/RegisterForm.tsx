@@ -377,7 +377,7 @@ export function RegisterForm() {
           </div>
         )}
 
-        <h1 className="mb-1.5 mt-0 font-['Syne',sans-serif] text-[21px] font-extrabold tracking-[-0.03em] text-foreground">
+        <h1 className="mb-1.5 mt-0 font-heading text-[21px] font-extrabold tracking-[-0.03em] text-foreground">
           {orgInviteInfo
             ? orgInviteInfo.type === 'senior_manager'
               ? 'Rejoindre en tant que Coordinateur'

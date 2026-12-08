@@ -1,4 +1,4 @@
-﻿/**
+/**
  * exportTeamDashboardPdf.ts
  * Utilitaire d'exportation PDF exécutive du tableau de bord d'équipe (Team Manager).
  * Génère une maquette imprimable vectorielle haute fidélité (A4 portrait) conforme à la charte officielle.
@@ -295,7 +295,7 @@ export function exportTeamDashboardPdf({
 
     <div class="card">
       <div class="card-label">${isEn ? 'Closed Deals' : 'Affaires Conclues'}</div>
-      <div class="card-value" style="color: #6366f1;">${data.totalConclue || 0}</div>
+      <div class="card-value" style="color: #2F5BEA;">${data.totalConclue || 0}</div>
       <div class="card-sub">${isEn ? 'For selected month' : 'Sur le mois sélectionné'}</div>
     </div>
 

@@ -176,7 +176,7 @@ export function WhatsAppActionMenu({
             top: 'calc(100% + 6px)',
             left: 0,
             width: 290,
-            backgroundColor: 'var(--card, #131c2e)',
+            backgroundColor: 'var(--card)',
             border: '1px solid var(--border, rgba(255, 255, 255, 0.12))',
             borderRadius: 10,
             boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4)',

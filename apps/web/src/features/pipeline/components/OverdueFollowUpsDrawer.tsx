@@ -447,7 +447,7 @@ export function OverdueFollowUpsDrawer({
           maxWidth: 680,
           height: '100%',
           maxHeight: '100vh',
-          background: 'var(--card, #131c2e)',
+          background: 'var(--card)',
           borderLeft: '1px solid var(--border, rgba(255,255,255,0.1))',
           boxShadow: '-20px 0 60px rgba(0,0,0,0.5)',
           display: 'flex',
@@ -493,7 +493,7 @@ export function OverdueFollowUpsDrawer({
                       fontSize: 16,
                       fontWeight: 800,
                       color: 'var(--foreground, #0f172a)',
-                      fontFamily: "'Syne', sans-serif"
+                      fontFamily: 'var(--font-heading, Outfit, sans-serif)'
                     }}
                   >
                     {t('pipeline.overdueAlertsTitle')}
@@ -591,7 +591,7 @@ export function OverdueFollowUpsDrawer({
           className="px-3 py-2 sm:px-5 sm:py-2.5"
           style={{
             borderBottom: '1px solid var(--border, rgba(255,255,255,0.06))',
-            background: 'var(--card, #131c2e)',
+            background: 'var(--card)',
             flexShrink: 0,
             overflowX: 'auto',
             WebkitOverflowScrolling: 'touch',
@@ -1380,7 +1380,7 @@ export function OverdueFollowUpsDrawer({
           style={{
             padding: '12px 22px',
             borderTop: '1px solid var(--border, rgba(255,255,255,0.08))',
-            background: 'var(--card, #131c2e)',
+            background: 'var(--card)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',

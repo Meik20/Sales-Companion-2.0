@@ -5,7 +5,7 @@ import { useSupportAgents, SupportAgent } from '../hooks/useSupportAgents'
 import { SectionCard } from './SectionCard'
 import { useTranslation } from '@/providers/I18nProvider'
 import { Mail, CheckCircle2, XCircle, BarChart2 } from 'lucide-react'
-import { Badge } from '@/components/ui/index'
+import { Badge, InitialsAvatar } from '@/components/ui/index'
 import { EmptyState, LoadingState } from '@/components/feedback'
 import { SupportAgentActivityModal } from './SupportAgentActivityModal'
 
@@ -62,7 +62,7 @@ export function SupportAgentsSection() {
             illustrationSize="sm"
           />
         ) : (
-          <div className="flex flex-col gap-1.5">
+          <div className="rounded-xl border border-border bg-card divide-y divide-border overflow-hidden">
             {activeAgents.map((agent) => (
               <AgentCard
                 key={agent.uid}
@@ -89,57 +89,15 @@ function AgentCard({ agent, onShowActivity }: { agent: SupportAgent; onShowActiv
   const isEn = lang === 'en'
 
   return (
-    <div
-      style={{
-        background: 'var(--secondary, #1e2a3b)',
-        border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
-        borderRadius: 10,
-        padding: '10px 14px',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        gap: 12,
-        transition: 'border-color 150ms ease',
-        flexWrap: 'wrap'
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 180 }}>
-        <div
-          style={{
-            width: 34,
-            height: 34,
-            borderRadius: 9,
-            background: 'rgba(235,133,18,0.1)',
-            color: '#eb8512',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 14,
-            fontWeight: 800,
-            flexShrink: 0,
-            border: '1px solid rgba(235,133,18,0.2)'
-          }}
-        >
-          {agent.name[0]?.toUpperCase() || 'A'}
-        </div>
-        <div style={{ minWidth: 0 }}>
-          <div
-            style={{
-              fontSize: 13.5,
-              fontWeight: 700,
-              color: 'var(--foreground, #f1f5f9)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6
-            }}
-          >
-            {agent.name}
+    <div className="px-3.5 py-2.5 flex items-center justify-between gap-3 flex-wrap bg-card hover:bg-secondary/35 transition-colors">
+      <div className="flex items-center gap-2.5 flex-1 min-w-[180px]">
+        <InitialsAvatar name={agent.name} email={agent.email} size="sm" variant="support" />
+        <div className="min-w-0">
+          <div className="text-[13.5px] font-semibold text-foreground flex items-center gap-1.5">
+            <span>{agent.name}</span>
             <Badge
-              variant="default"
+              variant="warning"
               style={{
-                background: 'rgba(235,133,18,0.1)',
-                color: '#eb8512',
-                border: '1px solid rgba(235,133,18,0.2)',
                 fontSize: 9,
                 fontWeight: 700,
                 padding: '1px 6px'
@@ -148,38 +106,19 @@ function AgentCard({ agent, onShowActivity }: { agent: SupportAgent; onShowActiv
               SUPPORT
             </Badge>
           </div>
-          <div
-            style={{
-              fontSize: 11.5,
-              color: 'var(--muted-foreground, #94a3b8)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 4
-            }}
-          >
-            <Mail size={10} style={{ opacity: 0.6 }} />
+          <div className="text-[11.5px] text-muted-foreground flex items-center gap-1">
+            <Mail size={10} className="opacity-70" />
             {agent.email}
           </div>
         </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+      <div className="flex items-center gap-2.5 shrink-0">
         <button
           type="button"
+          data-compact-btn="true"
           onClick={onShowActivity}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 5,
-            padding: '4px 10px',
-            borderRadius: 7,
-            border: '1px solid var(--border, rgba(255,255,255,0.15))',
-            background: 'rgba(255,255,255,0.04)',
-            color: 'var(--foreground, #f1f5f9)',
-            fontSize: 11.5,
-            fontWeight: 600,
-            cursor: 'pointer'
-          }}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border bg-card text-foreground hover:bg-secondary text-[11.5px] font-semibold cursor-pointer transition-colors"
         >
           <BarChart2 size={12} />
           {isEn ? 'Activity' : 'Activité'}

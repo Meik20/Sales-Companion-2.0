@@ -237,7 +237,7 @@ export function FieldVisitsDrawer({
           maxWidth: 640,
           height: '100%',
           maxHeight: '100vh',
-          background: 'var(--card, #131c2e)',
+          background: 'var(--card)',
           borderLeft: '1px solid var(--border, rgba(255,255,255,0.1))',
           boxShadow: '-20px 0 60px rgba(0,0,0,0.5)',
           display: 'flex',
@@ -283,7 +283,7 @@ export function FieldVisitsDrawer({
                       fontSize: 16,
                       fontWeight: 800,
                       color: 'var(--foreground, #0f172a)',
-                      fontFamily: "'Syne', sans-serif"
+                      fontFamily: 'var(--font-heading, Outfit, sans-serif)'
                     }}
                   >
                     {isEn ? 'Field Tours & GPS Visits' : 'Tournées & Visites GPS'}
@@ -756,7 +756,7 @@ export function FieldVisitsDrawer({
           style={{
             padding: '12px 20px',
             borderTop: '1px solid var(--border, rgba(255,255,255,0.08))',
-            background: 'var(--card, #131c2e)',
+            background: 'var(--card)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',

@@ -22,19 +22,18 @@ type Props = {
 }
 
 const SELECT_STYLE: React.CSSProperties = {
-  fontSize: 14,
-  padding: '12px 14px',
-  borderRadius: 12,
-  border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
-  background: 'var(--card, #131c2e)',
-  color: 'var(--foreground, #f1f5f9)',
+  fontSize: 13.5,
+  padding: '10px 12px',
+  borderRadius: 10,
+  border: '1px solid var(--border)',
+  background: 'var(--card)',
+  color: 'var(--foreground)',
   fontFamily: 'inherit',
   cursor: 'pointer',
   transition: 'all 200ms ease',
   width: '100%',
   appearance: 'none',
-  outline: 'none',
-  boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.02)'
+  outline: 'none'
 }
 
 function focusStyle(el: HTMLSelectElement) {
@@ -121,14 +120,13 @@ export function CreateAssignmentForm({ selectedProspects = [], onAssigned }: Pro
               style={{
                 padding: '12px',
                 borderRadius: 12,
-                background: 'var(--secondary, #1e2a3b)',
-                border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
+                background: 'var(--secondary)',
+                border: '1px solid var(--border)',
                 maxHeight: 180,
                 overflowY: 'auto',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: 6,
-                boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.03)'
+                gap: 6
               }}
             >
               {selectedProspects.map((p) => (
@@ -136,17 +134,17 @@ export function CreateAssignmentForm({ selectedProspects = [], onAssigned }: Pro
                   key={p.id}
                   style={{
                     fontSize: 12.5,
-                    color: 'var(--foreground, #f1f5f9)',
+                    color: 'var(--foreground)',
                     display: 'flex',
                     alignItems: 'center',
                     gap: 10,
                     padding: '8px 10px',
-                    background: 'white',
+                    background: 'var(--card)',
                     borderRadius: 8,
-                    border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`
+                    border: '1px solid var(--border)'
                   }}
                 >
-                  <Building size={14} style={{ color: '#60a5fa', opacity: 0.7 }} />
+                  <Building size={14} style={{ color: 'var(--primary)', opacity: 0.85 }} />
                   <span style={{ fontWeight: 700 }}>{p.name}</span>
                   {p.city && (
                     <span
@@ -325,6 +323,7 @@ export function CreateAssignmentForm({ selectedProspects = [], onAssigned }: Pro
                 <button
                   key={opt.id}
                   type="button"
+                  data-compact-btn="true"
                   onClick={() => setDeadlineOption(opt.id as any)}
                   disabled={isPending}
                   style={{
@@ -334,14 +333,11 @@ export function CreateAssignmentForm({ selectedProspects = [], onAssigned }: Pro
                     borderRadius: 8,
                     cursor: 'pointer',
                     transition: 'all 150ms ease',
-                    background: isSelected
-                      ? 'linear-gradient(135deg, rgba(99,102,241,0.25) 0%, rgba(79,70,229,0.2) 100%)'
-                      : 'var(--card, #131c2e)',
-                    color: isSelected ? '#ffffff' : 'var(--muted-foreground, #94a3b8)',
+                    background: isSelected ? 'var(--primary)' : 'var(--card)',
+                    color: isSelected ? '#ffffff' : 'var(--muted-foreground)',
                     border: isSelected
-                      ? '1px solid #6366f1'
-                      : '1px solid var(--border, rgba(255,255,255,0.08))',
-                    boxShadow: isSelected ? '0 0 10px rgba(99,102,241,0.2)' : 'none'
+                      ? '1px solid var(--primary)'
+                      : '1px solid var(--border)'
                   }}
                 >
                   {opt.label}

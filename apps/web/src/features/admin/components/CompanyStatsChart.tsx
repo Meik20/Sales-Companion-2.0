@@ -46,7 +46,7 @@ function BarChart({
             <div
               style={{
                 height: 6,
-                background: 'var(--card, #131c2e)',
+                background: 'var(--card)',
                 borderRadius: 3,
                 overflow: 'hidden'
               }}

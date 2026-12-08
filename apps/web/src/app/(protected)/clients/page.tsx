@@ -232,7 +232,7 @@ export default function ClientDatabasePage() {
               <Users size={22} className="stroke-[2.2]" />
             </div>
             <div>
-              <h1 className="font-['Syne',sans-serif] text-[22px] font-extrabold tracking-tight text-foreground sm:text-[26px]">
+              <h1 className="font-heading text-[22px] font-semibold tracking-tight text-foreground sm:text-[26px]">
                 {t('clientDatabase.title')}
               </h1>
               <p className="text-[13px] text-muted-foreground">
@@ -260,7 +260,7 @@ export default function ClientDatabasePage() {
             <span className="text-[12px] font-medium">{t('clientDatabase.kpiClients')}</span>
             <Building2 size={16} className="text-primary" />
           </div>
-          <div className="mt-2 font-['Syne',sans-serif] text-[24px] font-bold text-foreground">
+          <div className="mt-2 font-heading text-[24px] font-bold tabular-nums text-foreground">
             {clients.length}
           </div>
           <span className="text-[11px] text-muted-foreground">{t('clientDatabase.kpiClientsSub')}</span>
@@ -272,7 +272,7 @@ export default function ClientDatabasePage() {
             <span className="text-[12px] font-medium">{t('clientDatabase.kpiRevenue')}</span>
             <DollarSign size={16} className="text-emerald-500" />
           </div>
-          <div className="mt-2 font-['Syne',sans-serif] text-[22px] font-bold text-foreground">
+          <div className="mt-2 font-heading text-[22px] font-bold tabular-nums text-foreground">
             {formatCurrency(totalRevenue, 'XAF')}
           </div>
           <span className="text-[11px] text-muted-foreground">{t('clientDatabase.kpiRevenueSub')}</span>
@@ -284,7 +284,7 @@ export default function ClientDatabasePage() {
             <span className="text-[12px] font-medium">{t('clientDatabase.kpiThisMonth')}</span>
             <TrendingUp size={16} className="text-blue-500" />
           </div>
-          <div className="mt-2 font-['Syne',sans-serif] text-[24px] font-bold text-foreground">
+          <div className="mt-2 font-heading text-[24px] font-bold tabular-nums text-foreground">
             {thisMonthCount}
           </div>
           <span className="text-[11px] text-muted-foreground">{t('clientDatabase.kpiThisMonthSub')}</span>
@@ -296,7 +296,7 @@ export default function ClientDatabasePage() {
             <span className="text-[12px] font-medium">{t('clientDatabase.kpiMembers')}</span>
             <UserCheck size={16} className="text-amber-500" />
           </div>
-          <div className="mt-2 font-['Syne',sans-serif] text-[24px] font-bold text-foreground">
+          <div className="mt-2 font-heading text-[24px] font-bold tabular-nums text-foreground">
             {teamMembers.length}
           </div>
           <span className="text-[11px] text-muted-foreground">{t('clientDatabase.kpiMembersSub')}</span>
@@ -494,7 +494,7 @@ export default function ClientDatabasePage() {
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
                   {t('clientDatabase.modalBadge')}
                 </span>
-                <h3 id="client-detail-title" className="mt-1 font-['Syne',sans-serif] text-[20px] font-bold text-foreground">
+                <h3 id="client-detail-title" className="mt-1 font-heading text-[20px] font-semibold text-foreground">
                   {selectedClient.companyName}
                 </h3>
                 <p className="text-[12px] text-muted-foreground">
@@ -536,7 +536,7 @@ export default function ClientDatabasePage() {
             <div className="mt-4 grid grid-cols-2 gap-3 text-[12.5px]">
               <div className="rounded-lg border border-border p-3">
                 <span className="text-muted-foreground">{t('clientDatabase.modalContractAmount')}</span>
-                <div className="mt-1 font-['Syne',sans-serif] text-[16px] font-bold text-emerald-600 dark:text-emerald-400">
+                <div className="mt-1 font-heading text-[16px] font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
                   {selectedClient.amount ? formatCurrency(selectedClient.amount, selectedClient.currency || 'XAF') : t('clientDatabase.modalNotSpecified')}
                 </div>
               </div>

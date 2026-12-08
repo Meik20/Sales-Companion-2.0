@@ -136,8 +136,8 @@ export function AddClientModal({ isOpen, onClose, onSuccess, userToken, user }: 
       <div
         className="w-full max-w-[620px] max-h-[90vh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200"
         style={{
-          background: 'var(--card, #131c2e)',
-          borderColor: 'var(--border, rgba(255, 255, 255, 0.12))'
+          background: 'var(--card)',
+          borderColor: 'var(--border)'
         }}
       >
         {/* Header */}

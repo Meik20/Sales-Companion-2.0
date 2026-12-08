@@ -141,15 +141,10 @@ type PanelProps = PropsWithChildren<{ padded?: boolean; style?: CSSProperties; c
 export function Panel({ children, padded = true, style, className = '' }: PanelProps) {
   return (
     <div
-      className={`transition-all duration-150 ease-smooth ${className}`}
-      style={{
-        background: 'var(--card, #ffffff)',
-        border: '1px solid var(--border, #e6e8ec)',
-        borderRadius: 12,
-        boxShadow: '0 1px 2px rgba(16, 24, 40, 0.05)',
-        padding: padded ? 16 : 0,
-        ...style
-      }}
+      className={`rounded-xl border border-border bg-card shadow-elevation-1 transition-all duration-150 ease-smooth ${
+        padded ? 'p-4' : ''
+      } ${className}`}
+      style={style}
     >
       {children}
     </div>
@@ -195,15 +190,7 @@ export function DataCard({ title, subtitle, actions, children, style }: DataCard
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
               {title ? (
-                <h2
-                  style={{
-                    margin: 0,
-                    fontSize: 14,
-                    fontWeight: 600,
-                    color: 'var(--foreground, #101828)',
-                    letterSpacing: '-.01em'
-                  }}
-                >
+                <h2 className="m-0 font-heading text-[14.5px] font-semibold tracking-tight text-foreground">
                   {title}
                 </h2>
               ) : null}
@@ -261,36 +248,21 @@ export function MetricCard({
 }: MetricCardProps) {
   return (
     <Panel className={`hover:shadow-elevation-2 hover:-translate-y-0.5 ${className}`}>
-      <div
-        style={{
-          fontSize: 11.5,
-          fontWeight: 600,
-          color: 'var(--muted-foreground, #94a3b8)',
-          letterSpacing: '.05em',
-          textTransform: 'uppercase'
-        }}
-      >
+      <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
         {label}
       </div>
       <div
+        className="mt-1.5 font-heading text-[26px] font-bold tracking-tight tabular-nums leading-tight"
         style={{
-          fontSize: 30,
-          fontWeight: 800,
-          marginTop: 8,
-          color: valueColor ?? (accent ? 'var(--color-primary)' : 'var(--foreground, #f1f5f9)'),
-          letterSpacing: '-.03em',
-          fontFamily: 'var(--font-heading, inherit)'
+          color: valueColor ?? (accent ? 'var(--primary)' : 'var(--foreground)')
         }}
       >
         {value}
       </div>
       {hint ? (
         <div
-          style={{
-            marginTop: 6,
-            fontSize: 12,
-            color: hintColor ?? 'var(--muted-foreground, #94a3b8)'
-          }}
+          className="mt-1.5 text-[12px]"
+          style={{ color: hintColor ?? 'var(--muted-foreground)' }}
         >
           {hint}
         </div>
@@ -329,3 +301,13 @@ export type { CardActionsMenuProps, CardActionItem } from './CardActionsMenu'
 export { DeadlineBadge } from './DeadlineBadge'
 export { ScOpportunityCard } from './ScOpportunityCard'
 export type { ScOpportunityCardProps } from './ScOpportunityCard'
+export { InitialsAvatar } from './InitialsAvatar'
+export type { InitialsAvatarProps } from './InitialsAvatar'
+export { SegmentedControl } from './SegmentedControl'
+export type { SegmentedControlProps, SegmentedOption } from './SegmentedControl'
+export { KpiStrip } from './KpiStrip'
+export type { KpiStripProps, KpiStripItem } from './KpiStrip'
+export { ModalShell } from './ModalShell'
+export type { ModalShellProps } from './ModalShell'
+export { DataTableShell } from './DataTableShell'
+export type { DataTableShellProps } from './DataTableShell'

@@ -188,7 +188,7 @@
   --pipeline-metric-title: #34d399;
   --pipeline-section-bg: rgba(30, 41, 59, 0.5);
   --pipeline-section-border: var(--border, rgba(255, 255, 255, 0.1));
-  --pipeline-card-bg: var(--secondary, #1e2a3b);
+  --pipeline-card-bg: var(--secondary);
   --pipeline-card-border: rgba(52, 211, 153, 0.15);
 }
 
@@ -633,7 +633,7 @@ body {
     position: sticky;
     top: 0px;
     z-index: 20;
-    background: var(--card, #131c2e) !important;
+    background: var(--card) !important;
     padding: 10px 14px;
     border-radius: 10px;
     border: 1px solid var(--border, rgba(255, 255, 255, 0.08)) !important;

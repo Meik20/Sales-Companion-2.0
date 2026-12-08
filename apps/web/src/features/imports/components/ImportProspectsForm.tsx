@@ -346,7 +346,7 @@ export function ImportProspectsForm({ managerId, onImported }: Props) {
           padding: '28px 20px',
           textAlign: 'center',
           cursor: 'pointer',
-          background: rows.length ? 'rgba(27,122,62,0.05)' : 'var(--card, #131c2e)',
+          background: rows.length ? 'rgba(27,122,62,0.05)' : 'var(--card)',
           transition: 'all 200ms ease'
         }}
       >
@@ -496,7 +496,7 @@ export function ImportProspectsForm({ managerId, onImported }: Props) {
                       style={{
                         textAlign: 'left',
                         padding: '6px 10px',
-                        background: 'var(--secondary, #1e2a3b)',
+                        background: 'var(--secondary)',
                         color: 'var(--muted-foreground, #94a3b8)',
                         fontWeight: 600,
                         fontSize: 11,

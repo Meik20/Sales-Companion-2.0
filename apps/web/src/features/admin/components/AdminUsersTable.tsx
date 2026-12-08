@@ -120,7 +120,7 @@ export function AdminUsersTable({ users, onDelete, onUpdate }: Props) {
         }}
       >
         <thead>
-          <tr style={{ background: 'var(--secondary, #1e2a3b)' }}>
+          <tr style={{ background: 'var(--secondary)' }}>
             {headers.map((h) => (
               <th
                 key={h.label}
@@ -152,7 +152,7 @@ export function AdminUsersTable({ users, onDelete, onUpdate }: Props) {
                 borderBottom: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
                 transition: 'background 150ms ease'
               }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--secondary, #1e2a3b)')}
+              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--secondary)')}
               onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
             >
               {/* Nom & Email */}
@@ -163,15 +163,15 @@ export function AdminUsersTable({ users, onDelete, onUpdate }: Props) {
                       width: 36,
                       height: 36,
                       borderRadius: 10,
-                      background: 'rgba(99,102,241,0.1)',
-                      color: '#6366f1',
+                      background: 'color-mix(in srgb, var(--primary) 12%, transparent)',
+                      color: 'var(--primary)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       fontSize: 15,
                       fontWeight: 800,
                       flexShrink: 0,
-                      border: '1px solid rgba(99,102,241,0.2)'
+                      border: '1px solid color-mix(in srgb, var(--primary) 25%, transparent)'
                     }}
                   >
                     {(user.name ?? user.email ?? '?')[0]?.toUpperCase()}
@@ -239,9 +239,9 @@ export function AdminUsersTable({ users, onDelete, onUpdate }: Props) {
                           padding: '2px 8px',
                           ...(isSenior
                             ? {
-                                background: 'rgba(139, 92, 246, 0.15)',
-                                color: '#a78bfa',
-                                border: '1px solid rgba(139, 92, 246, 0.3)'
+                                background: 'color-mix(in srgb, var(--primary) 14%, transparent)',
+                                color: 'var(--primary)',
+                                border: '1px solid color-mix(in srgb, var(--primary) 30%, transparent)'
                               }
                             : isTeamManager
                               ? {
@@ -313,7 +313,7 @@ export function AdminUsersTable({ users, onDelete, onUpdate }: Props) {
                         padding: '4px 8px',
                         borderRadius: 6,
                         border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
-                        background: 'var(--card, #131c2e)',
+                        background: 'var(--card)',
                         color: 'var(--foreground, #f1f5f9)',
                         fontSize: 11,
                         fontWeight: 600,
@@ -400,7 +400,7 @@ export function AdminUsersTable({ users, onDelete, onUpdate }: Props) {
                               width: 50,
                               padding: '2px 4px',
                               fontSize: 11,
-                              background: 'var(--card, #131c2e)',
+                              background: 'var(--card)',
                               border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
                               borderRadius: 4,
                               color: 'var(--foreground, #f1f5f9)',
@@ -432,7 +432,7 @@ export function AdminUsersTable({ users, onDelete, onUpdate }: Props) {
                         style={{
                           height: 6,
                           width: '100%',
-                          background: 'var(--card, #131c2e)',
+                          background: 'var(--card)',
                           borderRadius: 10,
                           overflow: 'hidden',
                           border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`
@@ -443,7 +443,7 @@ export function AdminUsersTable({ users, onDelete, onUpdate }: Props) {
                             height: '100%',
                             width: `${Math.min(100, user.dailyLimit > 0 ? (user.dailyUsed / user.dailyLimit) * 100 : 0)}%`,
                             background:
-                              user.dailyUsed / (user.dailyLimit || 1) > 0.8 ? '#f87171' : '#6366f1',
+                              user.dailyUsed / (user.dailyLimit || 1) > 0.8 ? '#f87171' : 'var(--primary)',
                             borderRadius: 10,
                             transition: 'width 500ms ease-out'
                           }}
@@ -503,7 +503,7 @@ export function AdminUsersTable({ users, onDelete, onUpdate }: Props) {
                         style={{
                           height: 4,
                           width: '100%',
-                          background: 'var(--card, #131c2e)',
+                          background: 'var(--card)',
                           borderRadius: 10,
                           overflow: 'hidden',
                           border: '1px solid var(--border, rgba(255,255,255,0.1))'

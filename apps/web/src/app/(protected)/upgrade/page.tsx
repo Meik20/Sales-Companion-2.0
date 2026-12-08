@@ -331,7 +331,7 @@ export default function UpgradePage() {
             style={{
               maxWidth: 580,
               margin: '32px auto',
-              background: 'var(--card, #131c2e)',
+              background: 'var(--card)',
               borderRadius: 20,
               padding: '40px 32px',
               border: '1px solid var(--border, rgba(255,255,255,0.1))',
@@ -514,7 +514,7 @@ export default function UpgradePage() {
                     }
                   }}
                   style={{
-                    background: 'var(--card, #131c2e)',
+                    background: 'var(--card)',
                     border: `2px solid ${isCurrent ? p.color : 'var(--border, rgba(255,255,255,0.1))'}`,
                     borderRadius: 16,
                     padding: '28px 24px',
@@ -650,7 +650,7 @@ export default function UpgradePage() {
           <div style={{ maxWidth: 500, margin: '0 auto' }}>
             <div
               style={{
-                background: 'var(--card, #131c2e)',
+                background: 'var(--card)',
                 borderRadius: 20,
                 padding: 32,
                 border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`
@@ -701,7 +701,7 @@ export default function UpgradePage() {
               {/* Détails du transfert */}
               <div
                 style={{
-                  background: 'var(--secondary, #1e2a3b)',
+                  background: 'var(--secondary)',
                   borderRadius: 12,
                   padding: 20,
                   marginBottom: 24
@@ -810,7 +810,7 @@ export default function UpgradePage() {
           <div style={{ maxWidth: 460, margin: '0 auto', textAlign: 'center' }}>
             <div
               style={{
-                background: 'var(--card, #131c2e)',
+                background: 'var(--card)',
                 borderRadius: 20,
                 padding: 40,
                 border: `1px solid #2563eb`

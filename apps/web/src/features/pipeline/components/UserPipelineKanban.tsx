@@ -183,7 +183,7 @@ function KanbanCard({
       className="transition-all duration-200 ease-smooth hover:-translate-y-0.5 hover:shadow-elevation-2"
       style={{
         marginBottom: 10,
-        background: isDragging ? 'var(--bg3, #2d2e31)' : 'var(--card, #131c2e)',
+        background: isDragging ? 'var(--secondary)' : 'var(--card)',
         border: `1px solid ${isDragging ? col.accent : 'var(--border, rgba(255,255,255,0.08))'}`,
         borderLeft: `3.5px solid ${col.accent}`,
         borderRadius: 12,
@@ -529,7 +529,7 @@ function MobileKanban({
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
         style={{
-          background: 'var(--card, #131c2e)',
+          background: 'var(--card)',
           border: `1px solid ${activeCol.border}`,
           borderRadius: 12,
           padding: 12,
@@ -613,8 +613,8 @@ function MobileKanban({
               marginTop: 12,
               padding: '8px 10px',
               borderRadius: 8,
-              background: 'var(--secondary, #1e2a3b)',
-              border: '1px solid var(--border, rgba(255,255,255,0.08))'
+              background: 'var(--secondary)',
+              border: '1px solid var(--border)'
             }}
           >
             <button
@@ -813,7 +813,7 @@ export function UserPipelineKanban({
                 style={{
                   zIndex: 10,
                   padding: '14px 18px',
-                  backgroundColor: 'var(--card, #131c2e)',
+                  backgroundColor: 'var(--card)',
                   backgroundImage: col.gradient,
                   borderBottom: `1px solid ${col.border}`,
                   borderRadius: '15px 15px 0 0',

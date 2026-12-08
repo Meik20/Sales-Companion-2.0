@@ -157,7 +157,7 @@ export default function AdminImportsPage() {
   }
 
   /* ── styles ── */
-  const zoneBg = isDragging ? 'rgba(37,99,235,0.1)' : 'var(--secondary, #1e2a3b)'
+  const zoneBg = isDragging ? 'rgba(37,99,235,0.1)' : 'var(--secondary)'
   const zoneBorder = isDragging ? '#3b82f6' : 'rgba(255,255,255,0.07)'
 
   const items = data?.items ?? []
@@ -186,7 +186,7 @@ export default function AdminImportsPage() {
         {/* ── Upload zone ── */}
         <div
           style={{
-            background: 'var(--secondary, #1e2a3b)',
+            background: 'var(--secondary)',
             borderRadius: 14,
             border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
             padding: 24,
@@ -490,7 +490,7 @@ export default function AdminImportsPage() {
         {/* ── History table ── */}
         <div
           style={{
-            background: 'var(--secondary, #1e2a3b)',
+            background: 'var(--secondary)',
             borderRadius: 14,
             border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
             padding: 24,

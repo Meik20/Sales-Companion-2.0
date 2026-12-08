@@ -228,7 +228,7 @@ export default function CrmPage() {
       {/* Page Title */}
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="font-['Syne',sans-serif] text-[24px] font-extrabold text-foreground">
+          <h1 className="font-heading text-[24px] font-semibold text-foreground">
             {t('crm.title')}
           </h1>
           {!loading && (
@@ -326,7 +326,7 @@ export default function CrmPage() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-500/10">
                 <Trash2 size={20} />
               </div>
-              <h3 id="clear-crm-title" className="font-['Syne',sans-serif] text-[18px] font-bold text-foreground">
+              <h3 id="clear-crm-title" className="font-heading text-[18px] font-semibold text-foreground">
                 Vider votre CRM ?
               </h3>
             </div>

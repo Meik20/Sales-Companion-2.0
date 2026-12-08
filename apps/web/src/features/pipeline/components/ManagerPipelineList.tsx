@@ -232,14 +232,14 @@ function ProspectModal({
       >
         <div
           style={{
-            background: 'var(--card, #131c2e)',
-            border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
+            background: 'var(--card)',
+            border: '1px solid var(--border)',
             borderRadius: 16,
             width: '100%',
             maxWidth: 520,
             padding: 28,
             pointerEvents: 'auto',
-            boxShadow: '0 24px 64px rgba(0,0,0,0.4)',
+            boxShadow: '0 24px 64px rgba(0,0,0,0.35)',
             maxHeight: '90vh',
             overflowY: 'auto'
           }}
@@ -255,12 +255,12 @@ function ProspectModal({
           >
             <div style={{ flex: 1, minWidth: 0 }}>
               <h2
+                className="font-heading"
                 style={{
                   margin: 0,
                   fontSize: 20,
-                  fontWeight: 800,
-                  color: 'var(--foreground, #f1f5f9)',
-                  fontFamily: "'Syne', sans-serif",
+                  fontWeight: 700,
+                  color: 'var(--foreground)',
                   lineHeight: 1.2,
                   letterSpacing: '-0.02em'
                 }}
@@ -350,7 +350,7 @@ function ProspectModal({
             <button
               onClick={onClose}
               style={{
-                background: 'var(--secondary, #1e2a3b)',
+                background: 'var(--secondary)',
                 border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
                 cursor: 'pointer',
                 color: 'var(--muted-foreground, #94a3b8)',
@@ -367,7 +367,7 @@ function ProspectModal({
                 e.currentTarget.style.color = 'var(--foreground, #f1f5f9)'
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.background = 'var(--secondary, #1e2a3b)'
+                e.currentTarget.style.background = 'var(--secondary)'
                 e.currentTarget.style.color = 'var(--muted-foreground, #94a3b8)'
               }}
             >
@@ -378,7 +378,7 @@ function ProspectModal({
           {/* Contact Info */}
           <div
             style={{
-              background: 'var(--secondary, #1e2a3b)',
+              background: 'var(--secondary)',
               borderRadius: 10,
               padding: '10px 14px',
               marginBottom: 14,
@@ -705,7 +705,7 @@ function InfoRow({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: 'var(--card, #131c2e)',
+          background: 'var(--card)',
           borderRadius: 6,
           color: 'var(--muted-foreground, #94a3b8)',
           flexShrink: 0,
@@ -822,7 +822,7 @@ function TargetsButton({ members }: { members?: Member[] }) {
   }, [selectedMemberIds, activeTargets])
 
   const inputStyle: React.CSSProperties = {
-    background: 'var(--secondary, #1e2a3b)',
+    background: 'var(--secondary)',
     border: '1px solid var(--border, rgba(255,255,255,0.1))',
     borderRadius: 8,
     padding: '7px 10px',
@@ -905,7 +905,6 @@ function TargetsButton({ members }: { members?: Member[] }) {
           color: 'var(--pipeline-concluded-color, #047857)',
           fontWeight: 700,
           fontSize: 12,
-          fontFamily: "'Syne',sans-serif",
           transition: 'all 200ms ease',
           whiteSpace: 'nowrap'
         }}
@@ -941,8 +940,8 @@ function TargetsButton({ members }: { members?: Member[] }) {
         >
           <div
             style={{
-              background: 'var(--card, #131c2e)',
-              border: '1px solid var(--border, rgba(255,255,255,0.12))',
+              background: 'var(--card)',
+              border: '1px solid var(--border)',
               borderRadius: 16,
               padding: '24px 26px',
               width: '100%',
@@ -950,7 +949,7 @@ function TargetsButton({ members }: { members?: Member[] }) {
               display: 'flex',
               flexDirection: 'column',
               gap: 18,
-              boxShadow: '0 20px 60px rgba(0,0,0,0.4)',
+              boxShadow: '0 20px 60px rgba(0,0,0,0.35)',
               maxHeight: '90vh',
               overflowY: 'auto'
             }}
@@ -958,14 +957,14 @@ function TargetsButton({ members }: { members?: Member[] }) {
             {/* Header */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span
+                className="font-heading"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 8,
                   fontSize: 15,
                   fontWeight: 700,
-                  fontFamily: "'Syne',sans-serif",
-                  color: 'var(--foreground, #f1f5f9)'
+                  color: 'var(--foreground)'
                 }}
               >
                 <Target size={16} style={{ color: '#059669' }} />
@@ -1084,7 +1083,7 @@ function TargetsButton({ members }: { members?: Member[] }) {
                       top: 'calc(100% + 4px)',
                       left: 0,
                       right: 0,
-                      background: 'var(--card, #131c2e)',
+                      background: 'var(--card)',
                       border: '1px solid var(--border, rgba(255,255,255,0.12))',
                       borderRadius: 10,
                       zIndex: 50,
@@ -1193,7 +1192,7 @@ function TargetsButton({ members }: { members?: Member[] }) {
             {/* Objectifs définis pour le mois sélectionné */}
             <div
               style={{
-                background: 'var(--secondary, #1e2a3b)',
+                background: 'var(--secondary)',
                 borderRadius: 10,
                 padding: '12px 14px',
                 fontSize: 12
@@ -1273,7 +1272,7 @@ function TargetsButton({ members }: { members?: Member[] }) {
                           gap: '4px 12px',
                           alignItems: 'center',
                           padding: '6px 10px',
-                          background: 'var(--card, #131c2e)',
+                          background: 'var(--card)',
                           borderRadius: 8,
                           border: '1px solid var(--border, rgba(255,255,255,0.08))'
                         }}
@@ -1340,7 +1339,7 @@ function TargetsButton({ members }: { members?: Member[] }) {
                     color: 'var(--muted-foreground, #94a3b8)',
                     fontSize: 12,
                     fontStyle: 'italic',
-                    background: 'var(--card, #131c2e)',
+                    background: 'var(--card)',
                     borderRadius: 8,
                     border: '1px dashed var(--border, rgba(255,255,255,0.08))'
                   }}
@@ -1518,7 +1517,7 @@ function ExportButton({
   const activeTeamManagers = managers?.filter((m) => !m.isSenior && m.orgRole !== 'executive') ?? []
 
   const inputStyle: React.CSSProperties = {
-    background: 'var(--secondary, #1e2a3b)',
+    background: 'var(--secondary)',
     border: '1px solid var(--border, rgba(255,255,255,0.1))',
     borderRadius: 8,
     padding: '7px 10px',
@@ -1556,7 +1555,7 @@ function ExportButton({
           whiteSpace: 'nowrap',
           borderRadius: 8,
           border: '1px solid var(--border, rgba(255,255,255,0.12))',
-          background: 'var(--secondary, #1e2a3b)',
+          background: 'var(--secondary)',
           color: 'var(--foreground, #f1f5f9)',
           fontSize: 12,
           fontWeight: 600,
@@ -1565,14 +1564,14 @@ function ExportButton({
         }}
         onMouseEnter={(e) => {
           e.currentTarget.style.borderColor = 'rgba(99,102,241,0.5)'
-          e.currentTarget.style.background = 'var(--card, #131c2e)'
+          e.currentTarget.style.background = 'var(--card)'
         }}
         onMouseLeave={(e) => {
           e.currentTarget.style.borderColor = 'var(--border, rgba(255,255,255,0.12))'
-          e.currentTarget.style.background = 'var(--secondary, #1e2a3b)'
+          e.currentTarget.style.background = 'var(--secondary)'
         }}
       >
-        <BarChart3 size={14} style={{ color: '#818cf8' }} />
+        <BarChart3 size={14} style={{ color: 'var(--primary)' }} />
         <span>{t('pipeline.exportPerformances')}</span>
       </button>
 
@@ -1603,7 +1602,7 @@ function ExportButton({
           >
             <div
               style={{
-                background: 'var(--card, #131c2e)',
+                background: 'var(--card)',
                 border: '1px solid var(--border, rgba(255,255,255,0.15))',
                 borderRadius: 14,
                 width: '100%',
@@ -2271,7 +2270,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
               ? { marginBottom: 8 }
               : {
                   marginBottom: 16,
-                  background: 'var(--card, #131c2e)',
+                  background: 'var(--card)',
                   border: '1px solid var(--border, rgba(255,255,255,0.08))',
                   borderRadius: 12,
                   padding: '12px 16px',
@@ -2360,10 +2359,10 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                 cursor: 'pointer',
                 border:
                   selectedMemberId === 'all'
-                    ? '1px solid #6366f1'
-                    : '1px solid var(--border, rgba(255,255,255,0.1))',
-                background: selectedMemberId === 'all' ? '#6366f1' : 'var(--secondary, #1e2a3b)',
-                color: selectedMemberId === 'all' ? '#ffffff' : 'var(--foreground, #f1f5f9)',
+                    ? '1px solid var(--primary)'
+                    : '1px solid var(--border)',
+                background: selectedMemberId === 'all' ? 'var(--primary)' : 'var(--secondary)',
+                color: selectedMemberId === 'all' ? '#ffffff' : 'var(--foreground)',
                 transition: 'all 150ms ease',
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -2407,11 +2406,11 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                   border:
                     selectedMemberId === 'unassigned'
                       ? '1px solid #f59e0b'
-                      : '1px solid var(--border, rgba(255,255,255,0.1))',
+                      : '1px solid var(--border)',
                   background:
-                    selectedMemberId === 'unassigned' ? '#f59e0b' : 'var(--secondary, #1e2a3b)',
+                    selectedMemberId === 'unassigned' ? '#f59e0b' : 'var(--secondary)',
                   color:
-                    selectedMemberId === 'unassigned' ? '#ffffff' : 'var(--foreground, #f1f5f9)',
+                    selectedMemberId === 'unassigned' ? '#ffffff' : 'var(--foreground)',
                   transition: 'all 150ms ease',
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -2471,11 +2470,10 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
         <div
           style={{
             marginBottom: 20,
-            background: 'linear-gradient(135deg, rgba(99,102,241,0.08) 0%, rgba(139,92,246,0.04) 100%)',
-            border: '1px solid rgba(99,102,241,0.25)',
+            background: 'rgba(47, 91, 234, 0.06)',
+            border: '1px solid rgba(47, 91, 234, 0.25)',
             borderRadius: 14,
-            padding: 16,
-            boxShadow: '0 8px 32px rgba(0,0,0,0.15)'
+            padding: 16
           }}
         >
           {/* Header du membre */}
@@ -2491,18 +2489,18 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <div
+                className="font-heading"
                 style={{
                   width: 36,
                   height: 36,
                   borderRadius: 10,
-                  background: 'linear-gradient(135deg, #6366f1, #4f46e5)',
+                  background: 'var(--primary)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   color: '#fff',
                   fontWeight: 700,
-                  fontSize: 14,
-                  boxShadow: '0 2px 8px rgba(99,102,241,0.4)'
+                  fontSize: 14
                 }}
               >
                 {activeMemberSummary.name.slice(0, 2).toUpperCase()}
@@ -2567,7 +2565,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                   padding: '4px 10px',
                   borderRadius: 6,
                   border: '1px solid rgba(255,255,255,0.1)',
-                  background: 'var(--secondary, #1e2a3b)',
+                  background: 'var(--secondary)',
                   color: 'var(--muted-foreground, #94a3b8)',
                   fontSize: 11,
                   cursor: 'pointer',
@@ -2590,7 +2588,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
             {/* 1. Portefeuille actif */}
             <div
               style={{
-                background: 'var(--card, #131c2e)',
+                background: 'var(--card)',
                 borderRadius: 10,
                 padding: '10px 14px',
                 border: '1px solid var(--border, rgba(255,255,255,0.08))'
@@ -2641,7 +2639,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
             {/* 2. Valeur du pipeline (deals actifs en cours) */}
             <div
               style={{
-                background: 'var(--card, #131c2e)',
+                background: 'var(--card)',
                 borderRadius: 10,
                 padding: '10px 14px',
                 border: '1px solid var(--border, rgba(255,255,255,0.08))'
@@ -2696,7 +2694,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
             {/* 3. Relances & Vigilance */}
             <div
               style={{
-                background: 'var(--card, #131c2e)',
+                background: 'var(--card)',
                 borderRadius: 10,
                 padding: '10px 14px',
                 border:
@@ -2818,7 +2816,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
               return (
                 <div
                   style={{
-                    background: 'var(--card, #131c2e)',
+                    background: 'var(--card)',
                     borderRadius: 10,
                     padding: '10px 14px',
                     border: '1px solid var(--border, rgba(255,255,255,0.08))',
@@ -3318,7 +3316,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                     onClick={() => setSelectedItem(item)}
                     style={{
                       padding: '12px 14px',
-                      background: 'var(--secondary, #1e2a3b)',
+                      background: 'var(--secondary)',
                       border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
                       borderRadius: 10,
                       cursor: 'pointer',
@@ -3326,11 +3324,11 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                     }}
                     onMouseEnter={(e) => {
                       e.currentTarget.style.borderColor = 'rgba(99,102,241,0.4)'
-                      e.currentTarget.style.background = 'var(--card, #131c2e)'
+                      e.currentTarget.style.background = 'var(--card)'
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.borderColor = 'var(--border, rgba(255,255,255,0.1))'
-                      e.currentTarget.style.background = 'var(--secondary, #1e2a3b)'
+                      e.currentTarget.style.background = 'var(--secondary)'
                     }}
                   >
                     <div

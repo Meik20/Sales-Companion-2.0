@@ -318,7 +318,7 @@ export function exportDashboardPdf({
                 (mgr, idx) => `
         <tr>
           <td style="text-align: center; font-weight: 700;">${idx + 1}</td>
-          <td><strong>${mgr.name || 'N/D'}</strong> ${mgr.isSenior ? '<span style="font-size: 9px; color: #6366f1;">(Coord.)</span>' : ''}</td>
+          <td><strong>${mgr.name || 'N/D'}</strong> ${mgr.isSenior ? '<span style="font-size: 9px; color: #2F5BEA;">(Coord.)</span>' : ''}</td>
           <td style="color: #64748b;">${mgr.email || 'N/D'}</td>
           <td style="text-align: center; color: #3b82f6; font-weight: 600;">${(mgr.stats.prospection || 0) + (mgr.stats.negociation || 0)}</td>
           <td style="text-align: center; color: #10b981; font-weight: 700;">${mgr.stats.conclue}</td>
@@ -347,9 +347,9 @@ export function exportDashboardPdf({
       </div>
       <div class="card-sub">${isEn ? 'excluded from active portfolio' : 'exclues du portefeuille actif'}</div>
     </div>
-    <div class="card" style="border-left: 4px solid #6366f1;">
+    <div class="card" style="border-left: 4px solid #2F5BEA;">
       <div class="card-label">${isEn ? 'Win / Loss Ratio' : 'Ratio de Victoire (Win Ratio)'}</div>
-      <div class="card-value" style="color: #6366f1;">
+      <div class="card-value" style="color: #2F5BEA;">
         ${winRate != null ? `${winRate}%` : 'N/D'}
       </div>
       <div class="card-sub">${realVol} ${isEn ? 'won vs' : 'gagnées contre'} ${lostCount} ${isEn ? 'lost' : 'perdues'}</div>

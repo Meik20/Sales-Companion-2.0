@@ -111,7 +111,7 @@ export default function AdminUsersPage() {
                 padding: '8px 12px 8px 34px',
                 borderRadius: 8,
                 border: '1px solid var(--border, rgba(255,255,255,0.1))',
-                background: 'var(--card, #131c2e)',
+                background: 'var(--card)',
                 color: 'var(--foreground, #f1f5f9)',
                 fontSize: 13,
                 outline: 'none',

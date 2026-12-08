@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { DataCard } from '@/components/ui/index'
+import { DataCard, SegmentedControl } from '@/components/ui/index'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useTranslation } from '@/providers/I18nProvider'
 import { OrgManagersSection } from './OrgManagersSection'
@@ -112,78 +112,40 @@ export function OrgGovernanceTab() {
       />
 
       {/* ── Sélecteur léger en 3 sous-vues ── */}
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          data-compact-btn="true"
-          onClick={() => setSubView('supervision')}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-semibold transition-colors cursor-pointer ${
-            subView === 'supervision'
-              ? 'border-[#2F5BEA] bg-[#2F5BEA] text-white'
-              : 'border-border bg-card text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          <Users2 size={13} />
-          <span>{isEn ? 'Supervision & Team' : 'Supervision & Équipe'}</span>
-          {teamManagers.length > 0 && (
-            <span
-              className={`ml-0.5 rounded-full px-1.5 text-[10px] font-bold ${
-                subView === 'supervision'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-secondary text-muted-foreground'
-              }`}
-            >
-              {teamManagers.length}
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          data-compact-btn="true"
-          onClick={() => setSubView('governance')}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-semibold transition-colors cursor-pointer ${
-            subView === 'governance'
-              ? 'border-[#2F5BEA] bg-[#2F5BEA] text-white'
-              : 'border-border bg-card text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          <ShieldCheck size={13} />
-          <span>{isEn ? 'Invitations & Governance' : 'Invitations & Gouvernance'}</span>
-        </button>
-
-        {isSeniorManager && (
-          <button
-            type="button"
-            data-compact-btn="true"
-            onClick={() => setSubView('delegation')}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-semibold transition-colors cursor-pointer ${
-              subView === 'delegation'
-                ? 'border-[#2F5BEA] bg-[#2F5BEA] text-white'
-                : 'border-border bg-card text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <ArrowRightLeft size={13} />
-            <span>{isEn ? 'Prospect Delegation' : 'Délégation de prospects'}</span>
-            {seniorProspects.length > 0 && (
-              <span
-                className={`ml-0.5 rounded-full px-1.5 text-[10px] font-bold ${
-                  subView === 'delegation'
-                    ? 'bg-white/20 text-white'
-                    : 'bg-primary/15 text-primary'
-                }`}
-              >
-                {seniorProspects.length}
-              </span>
-            )}
-          </button>
-        )}
-      </div>
+      <SegmentedControl
+        value={subView}
+        onChange={setSubView}
+        options={[
+          {
+            id: 'supervision',
+            label: isEn ? 'Supervision & Team' : 'Supervision & Équipe',
+            icon: <Users2 size={13} />,
+            badge: teamManagers.length
+          },
+          {
+            id: 'governance',
+            label: isEn ? 'Invitations & Governance' : 'Invitations & Gouvernance',
+            icon: <ShieldCheck size={13} />
+          },
+          ...(isSeniorManager
+            ? [
+                {
+                  id: 'delegation' as OrgSubView,
+                  label: isEn ? 'Prospect Delegation' : 'Délégation de prospects',
+                  icon: <ArrowRightLeft size={13} />,
+                  badge: seniorProspects.length
+                }
+              ]
+            : [])
+        ]}
+      />
 
       {/* ── Contenu selon la sous-vue active ── */}
       {subView === 'supervision' ? (
         <DataCard
-          title={t('team.orgGovernance.orgTeamCardTitle')}
+          title={
+            isEn ? 'Supervisors & Segment Oversight' : 'Superviseurs & Pilotage du segment'
+          }
           subtitle={t('team.orgGovernance.orgTeamCardSubtitle')}
           actions={
             <div className="flex items-center gap-2">

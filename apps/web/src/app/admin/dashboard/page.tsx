@@ -231,7 +231,7 @@ function ChartCard({
   return (
     <div
       style={{
-        background: 'var(--secondary, #1e2a3b)',
+        background: 'var(--secondary)',
         border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
         borderRadius: 14,
         padding: 24,
@@ -278,7 +278,7 @@ function TrendCard({
   return (
     <div
       style={{
-        background: 'var(--secondary, #1e2a3b)',
+        background: 'var(--secondary)',
         border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
         borderRadius: 16,
         padding: '24px',
@@ -336,7 +336,7 @@ function TrendCard({
           fontSize: 36,
           fontWeight: 800,
           color: 'var(--foreground, #f1f5f9)',
-          fontFamily: "'Syne',sans-serif",
+          fontFamily: 'var(--font-heading, Outfit, sans-serif)',
           lineHeight: 1,
           marginBottom: 8
         }}
@@ -493,7 +493,7 @@ export default function AdminDashboardPage() {
             </ChartCard>
             <ChartCard
               title={t('admin.plansDistribution')}
-              icon={<PieChart size={16} style={{ color: '#a78bfa' }} />}
+              icon={<PieChart size={16} style={{ color: 'var(--primary)' }} />}
             >
               <DonutChart segments={planData} totalOverride={stats.totalUsers} />
             </ChartCard>
@@ -502,7 +502,7 @@ export default function AdminDashboardPage() {
           {/* Activity timeline (simplified) */}
           <div
             style={{
-              background: 'var(--secondary, #1e2a3b)',
+              background: 'var(--secondary)',
               border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
               borderRadius: 14,
               padding: 24,
@@ -569,7 +569,7 @@ export default function AdminDashboardPage() {
                 <div
                   key={idx}
                   style={{
-                    background: 'var(--card, #131c2e)',
+                    background: 'var(--card)',
                     borderRadius: 14,
                     padding: '16px 20px',
                     display: 'flex',

@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { Badge } from '@/components/ui/index'
 import { Button } from '@/components/ui/Button'
@@ -74,7 +74,7 @@ export function AdminPaymentsTable({ payments, onValidate, onReject }: Props) {
         }}
       >
         <thead>
-          <tr style={{ background: 'var(--secondary, #1e2a3b)' }}>
+          <tr style={{ background: 'var(--secondary)' }}>
             {headers.map((h) => (
               <th
                 key={h.label}
@@ -110,7 +110,7 @@ export function AdminPaymentsTable({ payments, onValidate, onReject }: Props) {
                   transition: 'background 150ms ease'
                 }}
                 onMouseEnter={(e) =>
-                  (e.currentTarget.style.background = 'var(--secondary, #1e2a3b)')
+                  (e.currentTarget.style.background = 'var(--secondary)')
                 }
                 onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
               >

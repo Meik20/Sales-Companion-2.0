@@ -164,7 +164,7 @@ export function LoginForm() {
           </div>
         )}
 
-        <h1 className="mb-2 mt-0 font-['Syne',sans-serif] text-[22px] font-extrabold tracking-[-0.03em] text-foreground">
+        <h1 className="mb-2 mt-0 font-heading text-[22px] font-extrabold tracking-[-0.03em] text-foreground">
           {isResetMode
             ? 'Réinitialiser le mot de passe'
             : isActivationMode

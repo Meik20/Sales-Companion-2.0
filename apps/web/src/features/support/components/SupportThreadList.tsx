@@ -30,7 +30,7 @@ export function SupportThreadList({ threads, selectedId, onSelect }: ThreadListP
             borderRadius: 10,
             border: `1px solid ${selectedId === thread.id ? 'rgba(46,160,90,0.4)' : 'var(--border, rgba(255,255,255,0.1))'}`,
             background:
-              selectedId === thread.id ? 'rgba(27,122,62,0.12)' : 'var(--secondary, #1e2a3b)',
+              selectedId === thread.id ? 'rgba(27,122,62,0.12)' : 'var(--secondary)',
             cursor: 'pointer',
             textAlign: 'left',
             fontFamily: 'inherit',

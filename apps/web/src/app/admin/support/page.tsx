@@ -736,7 +736,7 @@ export default function AdminSupportPage() {
             borderRadius: 8,
             fontSize: 13,
             fontFamily: 'inherit',
-            background: 'var(--secondary, #1e2a3b)',
+            background: 'var(--secondary)',
             color: 'var(--foreground, #f1f5f9)',
             outline: 'none'
           }}
@@ -750,7 +750,7 @@ export default function AdminSupportPage() {
               padding: '0 14px',
               borderRadius: 8,
               border: `1px solid ${filterStatus === s ? 'rgba(37,99,235,0.5)' : 'var(--border, rgba(255,255,255,0.1))'}`,
-              background: filterStatus === s ? 'rgba(37,99,235,0.12)' : 'var(--secondary, #1e2a3b)',
+              background: filterStatus === s ? 'rgba(37,99,235,0.12)' : 'var(--secondary)',
               color: filterStatus === s ? '#60a5fa' : 'var(--muted-foreground, #94a3b8)',
               fontSize: 12,
               fontWeight: 600,
@@ -806,7 +806,7 @@ export default function AdminSupportPage() {
         {/* ── Liste des threads ─────────────────────────────────────── */}
         <div
           style={{
-            background: 'var(--secondary, #1e2a3b)',
+            background: 'var(--secondary)',
             borderRadius: 12,
             border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
             maxHeight: 680,
@@ -1053,7 +1053,7 @@ export default function AdminSupportPage() {
         {/* ── Panneau de détail ─────────────────────────────────────── */}
         <div
           style={{
-            background: 'var(--secondary, #1e2a3b)',
+            background: 'var(--secondary)',
             borderRadius: 12,
             border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
             maxHeight: 680,
@@ -1083,7 +1083,7 @@ export default function AdminSupportPage() {
                 style={{
                   padding: '14px 18px',
                   borderBottom: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
-                  background: 'var(--card, #131c2e)'
+                  background: 'var(--card)'
                 }}
               >
                 <div
@@ -1130,7 +1130,7 @@ export default function AdminSupportPage() {
                         color: 'var(--foreground, #f1f5f9)',
                         wordBreak: 'break-all',
                         padding: '2px 6px',
-                        background: 'var(--secondary, #1e2a3b)',
+                        background: 'var(--secondary)',
                         borderRadius: 4,
                         border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
                         cursor: 'copy'
@@ -1714,7 +1714,7 @@ export default function AdminSupportPage() {
                             maxWidth: '78%',
                             padding: '10px 14px',
                             borderRadius: isUser ? '4px 14px 14px 14px' : '14px 4px 14px 14px',
-                            background: isUser ? 'var(--secondary, #1e2a3b)' : '#2563eb',
+                            background: isUser ? 'var(--secondary)' : '#2563eb',
                             color: isUser ? 'var(--foreground, #f1f5f9)' : '#fff',
                             fontSize: 13,
                             lineHeight: 1.65,
@@ -1808,7 +1808,7 @@ export default function AdminSupportPage() {
                     minHeight: 64,
                     fontFamily: 'inherit',
                     outline: 'none',
-                    background: 'var(--card, #131c2e)',
+                    background: 'var(--card)',
                     color: 'var(--foreground, #f1f5f9)'
                   }}
                 />

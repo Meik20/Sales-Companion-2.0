@@ -406,7 +406,7 @@ function AuthenticatedSupportView() {
         .thr-item:hover { background: rgba(55,138,221,0.06); }
         .thr-item.sel  { background: rgba(55,138,221,0.1); border-left: 3px solid var(--color-accent); }
         .msg-user  { background:var(--color-primary); color:#fff; border-radius:18px 18px 4px 18px; align-self:flex-end; }
-        .msg-admin { background:var(--secondary, #1e2a3b); color:var(--foreground, #f1f5f9); border-radius:18px 18px 18px 4px; align-self:flex-start; }
+        .msg-admin { background:var(--secondary); color:var(--foreground, #f1f5f9); border-radius:18px 18px 18px 4px; align-self:flex-start; }
       `
         }}
       />
@@ -430,7 +430,7 @@ function AuthenticatedSupportView() {
                 fontWeight: 800,
                 color: 'var(--foreground, #f1f5f9)',
                 margin: 0,
-                fontFamily: "'Syne',sans-serif"
+                fontFamily: 'var(--font-heading, Outfit, sans-serif)'
               }}
             >
               {t('support.title')}
@@ -451,7 +451,7 @@ function AuthenticatedSupportView() {
           style={{
             height: 36,
             padding: '0 14px',
-            background: showNew ? 'var(--secondary, #1e2a3b)' : 'var(--color-primary)',
+            background: showNew ? 'var(--secondary)' : 'var(--color-primary)',
             color: showNew ? 'var(--muted-foreground, #94a3b8)' : '#fff',
             border: showNew ? '1px solid var(--border, rgba(255,255,255,0.1))' : 'none',
             borderRadius: 10,
@@ -483,7 +483,7 @@ function AuthenticatedSupportView() {
           onSubmit={handleCreateThread}
           style={{
             marginBottom: 16,
-            background: 'var(--secondary, #1e2a3b)',
+            background: 'var(--secondary)',
             border: '1px solid var(--border, rgba(255,255,255,0.1))',
             borderRadius: 12,
             padding: '16px 20px',
@@ -518,7 +518,7 @@ function AuthenticatedSupportView() {
                 borderRadius: 8,
                 fontSize: 13,
                 fontFamily: 'inherit',
-                background: 'var(--card, #131c2e)',
+                background: 'var(--card)',
                 color: 'var(--foreground, #f1f5f9)',
                 outline: 'none',
                 boxSizing: 'border-box'
@@ -585,7 +585,7 @@ function AuthenticatedSupportView() {
               textTransform: 'uppercase',
               letterSpacing: '.06em',
               borderBottom: '1px solid var(--border, rgba(255,255,255,0.1))',
-              background: 'var(--card, #131c2e)',
+              background: 'var(--card)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between'
@@ -787,7 +787,7 @@ function AuthenticatedSupportView() {
                 style={{
                   padding: '12px 18px',
                   borderBottom: '1px solid var(--border, rgba(255,255,255,0.1))',
-                  background: 'var(--card, #131c2e)',
+                  background: 'var(--card)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between'
@@ -956,7 +956,7 @@ function AuthenticatedSupportView() {
                 style={{
                   padding: '10px 14px',
                   borderTop: '1px solid var(--border, rgba(255,255,255,0.1))',
-                  background: 'var(--secondary, #1e2a3b)'
+                  background: 'var(--secondary)'
                 }}
               >
                 {isResolved ? (
@@ -1010,7 +1010,7 @@ function AuthenticatedSupportView() {
                         fontSize: 13.5,
                         resize: 'none',
                         fontFamily: 'inherit',
-                        background: 'var(--card, #131c2e)',
+                        background: 'var(--card)',
                         color: 'var(--foreground, #f1f5f9)',
                         outline: 'none',
                         boxSizing: 'border-box',

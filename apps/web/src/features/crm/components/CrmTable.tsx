@@ -371,7 +371,7 @@ export function CrmTable({
                     <ActionBtn
                       icon={<Mail size={14} strokeWidth={1.8} />}
                       label="Envoyer un email"
-                      color="#6366f1"
+                      color="var(--primary)"
                       onClick={() => setContactModal(client)}
                     />
                     {canDelete &&

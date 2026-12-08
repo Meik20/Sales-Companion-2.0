@@ -245,7 +245,7 @@ function ImportRow({ import: importItem }: { import: AdminImport }) {
         transition: 'all 200ms ease'
       }}
       onMouseEnter={(e) => {
-        e.currentTarget.style.backgroundColor = 'var(--card, #131c2e)'
+        e.currentTarget.style.backgroundColor = 'var(--card)'
       }}
       onMouseLeave={(e) => {
         e.currentTarget.style.backgroundColor = 'transparent'
@@ -306,7 +306,7 @@ function ImportRow({ import: importItem }: { import: AdminImport }) {
             style={{
               width: 80,
               height: 4,
-              background: 'var(--secondary, #1e2a3b)',
+              background: 'var(--secondary)',
               borderRadius: 2,
               overflow: 'hidden',
               border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`

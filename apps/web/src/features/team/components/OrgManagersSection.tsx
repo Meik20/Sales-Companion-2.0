@@ -1,7 +1,13 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Badge } from '@/components/ui/index'
+import {
+  Badge,
+  CardActionsMenu,
+  DataTableShell,
+  InitialsAvatar,
+  KpiStrip
+} from '@/components/ui/index'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/feedback'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
@@ -20,7 +26,6 @@ import {
   CheckCircle2,
   Calendar,
   Tag,
-  UserMinus,
   ArrowRightLeft,
   AlertTriangle,
   ShieldAlert,
@@ -83,34 +88,38 @@ function ManagerStatsRow({
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
       {[
-        { label: t('pipeline.prospection'), value: stats?.prospection ?? 'N/D', color: '#60a5fa' },
-        { label: t('pipeline.negotiation'), value: stats?.negociation ?? 'N/D', color: '#fbbf24' },
-        { label: t('pipeline.concluded'), value: stats?.conclue ?? 'N/D', color: '#34d399' },
-        { label: t('common.total'), value: stats?.total ?? 'N/D', color: '#a78bfa' }
+        {
+          label: t('pipeline.prospection'),
+          value: stats?.prospection ?? 'N/D',
+          color: 'var(--pipeline-progress-color)'
+        },
+        {
+          label: t('pipeline.negotiation'),
+          value: stats?.negociation ?? 'N/D',
+          color: 'var(--pipeline-warning-color)'
+        },
+        {
+          label: t('pipeline.concluded'),
+          value: stats?.conclue ?? 'N/D',
+          color: 'var(--pipeline-concluded-color)'
+        },
+        {
+          label: t('common.total'),
+          value: stats?.total ?? 'N/D',
+          color: 'var(--foreground)'
+        }
       ].map(({ label, value, color }) => (
         <div
           key={label}
-          style={{
-            background: 'var(--background)',
-            borderRadius: 8,
-            padding: '8px 10px',
-            textAlign: 'center'
-          }}
+          className="rounded-lg border border-border bg-secondary/20 px-3 py-2 text-center"
         >
           <div
-            style={{
-              fontSize: 20,
-              fontWeight: 800,
-              color,
-              fontFamily: "'Syne',sans-serif",
-              lineHeight: 1
-            }}
+            className="font-heading text-[18px] font-bold tabular-nums leading-tight"
+            style={{ color }}
           >
             {value}
           </div>
-          <div style={{ fontSize: 11, color: 'var(--muted-foreground)', marginTop: 4 }}>
-            {label}
-          </div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">{label}</div>
         </div>
       ))}
     </div>
@@ -489,11 +498,11 @@ function TransferMemberModal({
                 width: 38,
                 height: 38,
                 borderRadius: '50%',
-                background: 'rgba(99, 102, 241, 0.15)',
+                background: 'rgba(47, 91, 234, 0.12)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: 'var(--primary, #6366f1)',
+                color: 'var(--primary)',
                 flexShrink: 0
               }}
             >
@@ -1211,192 +1220,168 @@ function ManagerCard({
   onPromoteRep: (rep: TeamMemberRecord, currentMgr: OrgManager) => void
 }) {
   const { t, lang } = useTranslation()
+  const isEn = lang === 'en'
   const [expanded, setExpanded] = useState(false)
 
   return (
-    <div
-      style={{
-        background: 'var(--card, #131c2e)',
-        border: manager.isCurrent
-          ? '1px solid var(--primary, #6366f1)'
-          : '1px solid var(--border, rgba(255,255,255,0.1))',
-        borderRadius: 12,
-        overflow: 'hidden',
-        transition: 'box-shadow 0.2s'
-      }}
-    >
-      {/* En-tête cliquable */}
-      <button
-        type="button"
+    <div className={`transition-colors ${manager.isCurrent ? 'bg-primary/5' : 'bg-card'}`}>
+      {/* Ligne principale cliquable */}
+      <div
+        role="button"
+        tabIndex={0}
         onClick={() => setExpanded((v) => !v)}
-        className="w-full bg-transparent border-0 cursor-pointer p-3.5 sm:px-4 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 text-left"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            setExpanded((v) => !v)
+          }
+        }}
+        className="w-full cursor-pointer px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 text-left hover:bg-secondary/35 transition-colors"
       >
-        {/* Ligne supérieure : Avatar + Nom complet + Badges + Email */}
-        <div className="flex items-start sm:items-center gap-3 flex-1 min-w-0 w-full">
-          {/* Avatar */}
-          <div
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: '50%',
-              background: manager.isSenior ? 'var(--primary, #6366f1)' : 'var(--secondary, #1e293b)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0
-            }}
-          >
-            {manager.isSenior ? (
-              <Crown size={18} color="#fff" />
-            ) : (
-              <User2 size={18} color="var(--muted-foreground)" />
-            )}
-          </div>
+        {/* Identité : Avatar initiales + Nom + Zone/Badges + Email */}
+        <div className="flex items-center gap-3 flex-1 min-w-0">
+          <InitialsAvatar
+            name={manager.name}
+            email={manager.email}
+            size="md"
+            variant={manager.isSenior ? 'coordinator' : 'default'}
+          />
 
-          {/* Infos principales (sans troncature du nom sur mobile) */}
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span
-                style={{
-                  fontSize: 14,
-                  fontWeight: 700,
-                  color: 'var(--foreground)',
-                  wordBreak: 'break-word',
-                  lineHeight: 1.3
-                }}
-              >
+              <span className="text-[13.5px] font-semibold text-foreground break-words leading-snug">
                 {manager.name || manager.email}
               </span>
-              {manager.isSenior && <Badge variant="info">{lang === 'en' ? 'Coordinator' : 'Coordinateur'}</Badge>}
-              {!manager.isSenior && <Badge variant="default">{lang === 'en' ? 'Supervisor' : 'Superviseur'}</Badge>}
+              {manager.isSenior && (
+                <Badge variant="info">{isEn ? 'Coordinator' : 'Coordinateur'}</Badge>
+              )}
               {manager.segment && (
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    borderRadius: 6,
-                    background: 'rgba(99, 102, 241, 0.12)',
-                    border: '1px solid rgba(99, 102, 241, 0.25)',
-                    padding: '2px 8px',
-                    fontSize: 11,
-                    fontWeight: 600,
-                    color: 'var(--primary, #6366f1)'
-                  }}
-                >
-                  <Tag size={11} style={{ marginRight: 2, flexShrink: 0 }} />
+                <span className="inline-flex items-center gap-1 rounded-md border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-[10.5px] font-semibold text-primary">
+                  <Tag size={10} className="shrink-0" />
                   {(manager as any).displaySegment || manager.segment}
                 </span>
               )}
               {manager.isCurrent && (
-                <span style={{ fontSize: 11, color: 'var(--muted-foreground)', fontStyle: 'italic' }}>
+                <span className="text-[11px] text-muted-foreground italic">
                   ({t('common.you')})
                 </span>
               )}
             </div>
-            <div
-              style={{
-                fontSize: 12,
-                color: 'var(--muted-foreground)',
-                marginTop: 2,
-                overflowWrap: 'anywhere'
-              }}
-            >
+            <div className="text-[11.5px] text-muted-foreground truncate mt-0.5">
               {manager.email}
             </div>
           </div>
 
-          {/* Chevron mobile en haut à droite */}
-          <div className="sm:hidden shrink-0 pt-1" style={{ color: 'var(--muted-foreground)' }}>
+          <div className="sm:hidden shrink-0 text-muted-foreground">
             {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
           </div>
         </div>
 
-        {/* Compteur total pipeline + Actions + Chevron desktop */}
-        <div className="flex items-center justify-between sm:justify-end gap-2.5 w-full sm:w-auto pl-[52px] sm:pl-0 shrink-0">
-          {orgStats && (
-            <div className="flex items-baseline gap-1.5 sm:block sm:text-right shrink-0">
-              <div
-                style={{
-                  fontSize: 18,
-                  fontWeight: 800,
-                  color: '#a78bfa',
-                  fontFamily: "'Syne',sans-serif",
-                  lineHeight: 1.1
-                }}
-              >
-                {orgStats.stats.total}
-              </div>
-              <div style={{ fontSize: 10.5, color: 'var(--muted-foreground)' }}>{t('pipeline.opportunities')}</div>
+        {/* Colonnes alignées : Commerciaux · Pipeline · Total · Menu d'action */}
+        <div className="flex items-center justify-between sm:justify-end gap-4 pl-12 sm:pl-0 shrink-0">
+          {/* Effectif commerciaux */}
+          {!manager.isSenior && (
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/50 px-2.5 py-0.5 text-[11px] font-semibold text-foreground">
+              <Users2 size={11} className="text-muted-foreground" />
+              <span className="tabular-nums">{supervisedReps.length}</span>
+              <span className="text-muted-foreground font-medium hidden md:inline">
+                {isEn
+                  ? supervisedReps.length > 1
+                    ? 'reps'
+                    : 'rep'
+                  : supervisedReps.length > 1
+                    ? 'commerciaux'
+                    : 'commercial'}
+              </span>
             </div>
           )}
 
-          <div className="flex items-center gap-2 shrink-0">
-            {/* Bouton Révoquer si c'est un Team Manager sous supervision */}
-            {!manager.isSenior && !manager.isCurrent && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onRevoke(manager)
-                }}
-                title={t('team.orgGovernance.revokeTmTitle')}
+          {/* Répartition pipeline compacte sur desktop */}
+          {orgStats && (
+            <div className="hidden lg:flex items-center gap-2 text-[11px] font-medium tabular-nums">
+              <span
+                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5"
                 style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
-                  padding: '5px 9px',
-                  borderRadius: 6,
-                  background: 'rgba(239, 68, 68, 0.1)',
-                  border: '1px solid rgba(239, 68, 68, 0.25)',
-                  color: '#ef4444',
-                  fontSize: 11,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  flexShrink: 0
+                  background: 'var(--pipeline-progress-bg)',
+                  color: 'var(--pipeline-progress-color)'
                 }}
+                title={t('pipeline.prospection')}
               >
-                <UserMinus size={13} />
-                <span className="hidden sm:inline">{t('team.orgGovernance.revokeTmBtn')}</span>
-              </button>
-            )}
-
-            {/* Bouton Demande au Support si c'est un autre Senior Manager */}
-            {manager.isSenior && !manager.isCurrent && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onRequestSmRevocation(manager)
-                }}
-                title={t('team.orgGovernance.requestSmRevocationTitle')}
+                {orgStats.stats.prospection} {isEn ? 'Prosp.' : 'Prosp.'}
+              </span>
+              <span
+                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5"
                 style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
-                  padding: '5px 9px',
-                  borderRadius: 6,
-                  background: 'rgba(245, 158, 11, 0.1)',
-                  border: '1px solid rgba(245, 158, 11, 0.3)',
-                  color: '#d97706',
-                  fontSize: 11,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  flexShrink: 0
+                  background: 'var(--pipeline-warning-bg)',
+                  color: 'var(--pipeline-warning-color)'
                 }}
+                title={t('pipeline.negotiation')}
               >
-                <ShieldAlert size={13} />
-                <span className="hidden sm:inline">{t('team.orgGovernance.requestSmRevocationBtn')}</span>
-              </button>
-            )}
-
-            {/* Chevron desktop */}
-            <div className="hidden sm:block shrink-0" style={{ color: 'var(--muted-foreground)' }}>
-              {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                {orgStats.stats.negociation} {isEn ? 'Neg.' : 'Négo.'}
+              </span>
+              <span
+                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5"
+                style={{
+                  background: 'var(--pipeline-concluded-bg)',
+                  color: 'var(--pipeline-concluded-color)'
+                }}
+                title={t('pipeline.concluded')}
+              >
+                {orgStats.stats.conclue} {isEn ? 'Won' : 'Concl.'}
+              </span>
             </div>
+          )}
+
+          {/* Total opportunités */}
+          {orgStats && (
+            <div className="flex items-baseline gap-1 sm:text-right min-w-[68px] justify-end">
+              <span className="font-heading text-[16px] font-bold tabular-nums text-foreground">
+                {orgStats.stats.total}
+              </span>
+              <span className="text-[11px] text-muted-foreground">
+                {isEn ? 'deals' : 'opp.'}
+              </span>
+            </div>
+          )}
+
+          {/* Menu contextuel ⋮ discret pour actions de gouvernance rares */}
+          <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+            {!manager.isCurrent && (
+              <CardActionsMenu
+                skipBuiltInConfirm
+                lang={lang === 'en' ? 'en' : 'fr'}
+                deleteLabel={
+                  manager.isSenior
+                    ? t('team.orgGovernance.requestSmRevocationBtn')
+                    : t('team.orgGovernance.revokeTmBtn')
+                }
+                ariaLabel={
+                  manager.isSenior
+                    ? t('team.orgGovernance.requestSmRevocationTitle')
+                    : t('team.orgGovernance.revokeTmTitle')
+                }
+                onDelete={() => {
+                  if (manager.isSenior) {
+                    onRequestSmRevocation(manager)
+                  } else {
+                    onRevoke(manager)
+                  }
+                }}
+              />
+            )}
+
+            <button
+              type="button"
+              data-compact-btn="true"
+              onClick={() => setExpanded((v) => !v)}
+              className="hidden sm:inline-flex items-center justify-center rounded-md p-1 text-muted-foreground hover:bg-secondary hover:text-foreground cursor-pointer"
+              aria-label={expanded ? 'Réduire' : 'Déplier'}
+            >
+              {expanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+            </button>
           </div>
         </div>
-      </button>
+      </div>
 
       {/* Détails expandus */}
       {expanded && (
@@ -1561,7 +1546,7 @@ function ManagerCard({
                             }}
                             title={t('team.orgGovernance.transferRepTitle')}
                           >
-                            <ArrowRightLeft size={11} style={{ color: 'var(--primary, #6366f1)' }} />
+                            <ArrowRightLeft size={11} style={{ color: 'var(--primary)' }} />
                             <span>{t('team.orgGovernance.transferRepBtn')}</span>
                           </button>
                         )}
@@ -1695,141 +1680,102 @@ export function OrgManagersSection({ managers, orgCode, onRefresh }: OrgManagers
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      {/* KPI résumé */}
+    <div className="flex flex-col gap-4">
+      {/* KPI résumé segmenté */}
       {orgCounts && (
-        <div
-          className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3.5 sm:px-4 rounded-xl border border-border"
-          style={{ background: 'var(--card, #131c2e)' }}
-        >
-          {[
+        <KpiStrip
+          items={[
             {
               label: t('team.orgGovernance.teamManagers'),
               value: teamManagers.length,
-              color: '#a78bfa',
-              icon: <Users2 size={14} />
+              icon: <Users2 size={14} />,
+              valueColor: 'var(--primary)'
             },
             {
               label: t('pipeline.prospection'),
               value: orgCounts.prospection,
-              color: '#60a5fa',
-              icon: <TrendingUp size={14} />
+              icon: <TrendingUp size={14} />,
+              valueColor: 'var(--pipeline-progress-color)'
             },
             {
               label: t('pipeline.negotiation'),
               value: orgCounts.negociation,
-              color: '#fbbf24',
-              icon: <Filter size={14} />
+              icon: <Filter size={14} />,
+              valueColor: 'var(--pipeline-warning-color)'
             },
             {
               label: t('pipeline.concluded'),
               value: orgCounts.conclue,
-              color: '#34d399',
-              icon: <CheckCircle2 size={14} />
+              icon: <CheckCircle2 size={14} />,
+              valueColor: 'var(--pipeline-concluded-color)'
             }
-          ].map(({ label, value, color, icon }) => (
-            <div key={label} style={{ textAlign: 'center' }}>
-              <div
-                style={{ fontSize: 24, fontWeight: 800, color, fontFamily: "'Syne',sans-serif" }}
-              >
-                {value}
-              </div>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 4,
-                  fontSize: 11,
-                  color: 'var(--muted-foreground)',
-                  marginTop: 2
-                }}
-              >
-                {icon} {label}
-              </div>
-            </div>
-          ))}
-        </div>
+          ]}
+        />
       )}
 
       {/* Autres Senior Managers de l'organisation */}
       {otherSeniorManagers.length > 0 && (
-        <div>
-          <div
-            style={{
-              fontSize: 12,
-              fontWeight: 700,
-              color: 'var(--muted-foreground)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.07em',
-              marginBottom: 10,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6
-            }}
-          >
-            <Crown size={12} style={{ color: '#fbbf24' }} /> {lang === 'en' ? 'Other Coordinators' : 'Autres Coordinateurs'} ({otherSeniorManagers.length})
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {otherSeniorManagers.map((mgr) => {
-              const reps = membersByManagerUid[mgr.uid] || []
-              const otherManagers = teamManagers.filter((m) => m.uid !== mgr.uid)
-              return (
-                <ManagerCard
-                  key={mgr.uid}
-                  manager={mgr}
-                  orgStats={statsByUid[mgr.uid]}
-                  supervisedReps={reps}
-                  availableTransferManagers={otherManagers}
-                  onRevoke={(m) => setManagerToRevoke(m)}
-                  onRequestSmRevocation={(m) => setSmToRevokeRequest(m)}
-                  onTransferRep={(rep, currentMgr) => setTransferringRep({ rep, manager: currentMgr })}
-                  onPromoteRep={(rep, currentMgr) => setPromotingRep({ rep, manager: currentMgr })}
-                />
-              )
-            })}
-          </div>
-        </div>
+        <DataTableShell
+          title={
+            <>
+              <Crown size={12} className="text-amber-500" />
+              <span>
+                {lang === 'en' ? 'Other Coordinators' : 'Autres Coordinateurs'} (
+                {otherSeniorManagers.length})
+              </span>
+            </>
+          }
+        >
+          {otherSeniorManagers.map((mgr) => {
+            const reps = membersByManagerUid[mgr.uid] || []
+            const otherManagers = teamManagers.filter((m) => m.uid !== mgr.uid)
+            return (
+              <ManagerCard
+                key={mgr.uid}
+                manager={mgr}
+                orgStats={statsByUid[mgr.uid]}
+                supervisedReps={reps}
+                availableTransferManagers={otherManagers}
+                onRevoke={(m) => setManagerToRevoke(m)}
+                onRequestSmRevocation={(m) => setSmToRevokeRequest(m)}
+                onTransferRep={(rep, currentMgr) => setTransferringRep({ rep, manager: currentMgr })}
+                onPromoteRep={(rep, currentMgr) => setPromotingRep({ rep, manager: currentMgr })}
+              />
+            )
+          })}
+        </DataTableShell>
       )}
 
       {/* Team Managers uniquement */}
       {teamManagers.length > 0 ? (
-        <div>
-          <div
-            style={{
-              fontSize: 12,
-              fontWeight: 700,
-              color: 'var(--muted-foreground)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.07em',
-              marginBottom: 10,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6
-            }}
-          >
-            <Users2 size={12} /> {t('team.orgGovernance.teamManagersSupervised', { count: teamManagers.length })}
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {teamManagers.map((mgr) => {
-              const reps = membersByManagerUid[mgr.uid] || []
-              const otherManagers = teamManagers.filter((m) => m.uid !== mgr.uid)
-              return (
-                <ManagerCard
-                  key={mgr.uid}
-                  manager={mgr}
-                  orgStats={statsByUid[mgr.uid]}
-                  supervisedReps={reps}
-                  availableTransferManagers={otherManagers}
-                  onRevoke={(m) => setManagerToRevoke(m)}
-                  onRequestSmRevocation={(m) => setSmToRevokeRequest(m)}
-                  onTransferRep={(rep, currentMgr) => setTransferringRep({ rep, manager: currentMgr })}
-                  onPromoteRep={(rep, currentMgr) => setPromotingRep({ rep, manager: currentMgr })}
-                />
-              )
-            })}
-          </div>
-        </div>
+        <DataTableShell
+          title={
+            <>
+              <Users2 size={12} />
+              <span>
+                {t('team.orgGovernance.teamManagersSupervised', { count: teamManagers.length })}
+              </span>
+            </>
+          }
+        >
+          {teamManagers.map((mgr) => {
+            const reps = membersByManagerUid[mgr.uid] || []
+            const otherManagers = teamManagers.filter((m) => m.uid !== mgr.uid)
+            return (
+              <ManagerCard
+                key={mgr.uid}
+                manager={mgr}
+                orgStats={statsByUid[mgr.uid]}
+                supervisedReps={reps}
+                availableTransferManagers={otherManagers}
+                onRevoke={(m) => setManagerToRevoke(m)}
+                onRequestSmRevocation={(m) => setSmToRevokeRequest(m)}
+                onTransferRep={(rep, currentMgr) => setTransferringRep({ rep, manager: currentMgr })}
+                onPromoteRep={(rep, currentMgr) => setPromotingRep({ rep, manager: currentMgr })}
+              />
+            )
+          })}
+        </DataTableShell>
       ) : (
         <EmptyState
           illustration="/illustrations/empty-states/empty-team.png"

@@ -299,8 +299,8 @@ export function PipelineActivityTimeline({
   return (
     <div
       style={{
-        background: 'var(--card, #131c2e)',
-        border: '1px solid var(--border, rgba(255,255,255,0.08))',
+        background: 'var(--card)',
+        border: '1px solid var(--border)',
         borderRadius: 12,
         padding: '12px 14px',
         marginTop: 14
@@ -323,8 +323,8 @@ export function PipelineActivityTimeline({
               width: 24,
               height: 24,
               borderRadius: 6,
-              background: 'rgba(99, 102, 241, 0.14)',
-              color: 'var(--primary, #6366f1)',
+              background: 'rgba(47, 91, 234, 0.12)',
+              color: 'var(--primary)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -448,7 +448,7 @@ export function PipelineActivityTimeline({
                     placeholder="ex: 500000"
                     style={{
                       width: 90,
-                      background: 'var(--secondary, #1e2a3b)',
+                      background: 'var(--secondary)',
                       border: '1px solid rgba(16, 185, 129, 0.5)',
                       borderRadius: 4,
                       padding: '2px 6px',
@@ -604,7 +604,7 @@ export function PipelineActivityTimeline({
         <form
           onSubmit={handleSubmit}
           style={{
-            background: 'var(--secondary, #1e2a3b)',
+            background: 'var(--secondary)',
             border: '1px solid var(--border, rgba(255,255,255,0.1))',
             borderRadius: 12,
             padding: 16,
@@ -846,7 +846,7 @@ export function PipelineActivityTimeline({
               }
               style={{
                 width: '100%',
-                background: 'var(--card, #131c2e)',
+                background: 'var(--card)',
                 border: '1px solid var(--border, rgba(255,255,255,0.12))',
                 borderRadius: 8,
                 padding: '8px 12px',
@@ -876,7 +876,7 @@ export function PipelineActivityTimeline({
                 value={nextFollowUpDate}
                 onChange={(e) => setNextFollowUpDate(e.target.value)}
                 style={{
-                  background: 'var(--card, #131c2e)',
+                  background: 'var(--card)',
                   border: '1px solid var(--border, rgba(255,255,255,0.12))',
                   borderRadius: 6,
                   padding: '4px 8px',
@@ -965,7 +965,7 @@ export function PipelineActivityTimeline({
                   gap: 12,
                   padding: '12px 14px',
                   borderRadius: 10,
-                  background: 'var(--secondary, #1e2a3b)',
+                  background: 'var(--secondary)',
                   border: '1px solid var(--border, rgba(255,255,255,0.06))'
                 }}
               >

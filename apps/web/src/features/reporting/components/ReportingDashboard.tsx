@@ -235,11 +235,11 @@ function KpiCard({
         ) : (
           <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: 4 }}>
             <span
+              className="font-heading tabular-nums"
               style={{
                 fontSize: 27,
-                fontWeight: 800,
-                color: hasRetard ? '#ef4444' : isZeroRetard ? '#10b981' : 'var(--foreground, #0f172a)',
-                fontFamily: "'Syne', -apple-system, sans-serif",
+                fontWeight: 700,
+                color: hasRetard ? '#ef4444' : isZeroRetard ? 'var(--pipeline-concluded-color)' : 'var(--foreground)',
                 lineHeight: 1.1,
                 letterSpacing: '-0.02em'
               }}
@@ -478,11 +478,11 @@ function PipelineFunnel({
 
                   <div style={{ textAlign: 'right' }}>
                     <span
+                      className="font-heading tabular-nums"
                       style={{
                         fontSize: 14,
-                        fontWeight: 800,
-                        color: stage.color,
-                        fontFamily: "'Syne', -apple-system, sans-serif"
+                        fontWeight: 700,
+                        color: stage.color
                       }}
                     >
                       {stage.value}
@@ -632,8 +632,8 @@ function MonthlyTrendChart({
                 width: 24,
                 height: 24,
                 borderRadius: 6,
-                background: 'rgba(99, 102, 241, 0.15)',
-                color: '#6366f1',
+                background: 'rgba(47, 91, 234, 0.12)',
+                color: 'var(--primary)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center'
@@ -879,14 +879,14 @@ function MemberPerformanceModal({ member, onClose }: { member: MemberStat; onClo
       >
         <div
           style={{
-            background: 'var(--card, #131c2e)',
-            border: `1px solid var(--border, rgba(255,255,255,0.1))`,
+            background: 'var(--card)',
+            border: '1px solid var(--border)',
             borderRadius: 20,
             width: '100%',
             maxWidth: 680,
             padding: 28,
             pointerEvents: 'auto',
-            boxShadow: '0 24px 64px rgba(0,0,0,0.5)',
+            boxShadow: '0 24px 64px rgba(0,0,0,0.35)',
             maxHeight: '90vh',
             display: 'flex',
             flexDirection: 'column',
@@ -899,35 +899,36 @@ function MemberPerformanceModal({ member, onClose }: { member: MemberStat; onClo
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               <div
+                className="font-heading"
                 style={{
                   width: 48,
                   height: 48,
                   borderRadius: 14,
-                  background: 'linear-gradient(135deg, #2563eb, #1d4ed8)',
+                  background: 'var(--primary)',
                   color: '#fff',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontSize: 20,
-                  fontWeight: 800,
-                  fontFamily: "'Syne', sans-serif"
+                  fontWeight: 700
                 }}
               >
                 {member.name[0]?.toUpperCase() || 'C'}
               </div>
               <div>
                 <h2
+                  className="font-heading"
                   style={{
                     margin: 0,
                     fontSize: 18,
-                    fontWeight: 800,
-                    color: 'var(--foreground, #f1f5f9)'
+                    fontWeight: 700,
+                    color: 'var(--foreground)'
                   }}
                 >
                   {member.name}
                 </h2>
                 <div
-                  style={{ fontSize: 12, color: 'var(--muted-foreground, #94a3b8)', marginTop: 2 }}
+                  style={{ fontSize: 12, color: 'var(--muted-foreground)', marginTop: 2 }}
                 >
                   {t('reporting.modalSalespersonRole', { count: member.total })}
                 </div>
@@ -937,10 +938,10 @@ function MemberPerformanceModal({ member, onClose }: { member: MemberStat; onClo
             <button
               onClick={onClose}
               style={{
-                background: 'var(--secondary, #1e2a3b)',
-                border: '1px solid var(--border, rgba(255,255,255,0.1))',
+                background: 'var(--secondary)',
+                border: '1px solid var(--border)',
                 borderRadius: 10,
-                color: 'var(--muted-foreground, #94a3b8)',
+                color: 'var(--muted-foreground)',
                 padding: '6px 12px',
                 cursor: 'pointer',
                 fontSize: 13,
@@ -960,10 +961,10 @@ function MemberPerformanceModal({ member, onClose }: { member: MemberStat; onClo
               display: 'grid',
               gridTemplateColumns: 'repeat(4, 1fr)',
               gap: 10,
-              background: 'var(--secondary, #1e2a3b)',
+              background: 'var(--secondary)',
               padding: 16,
               borderRadius: 14,
-              border: '1px solid var(--border, rgba(255,255,255,0.1))'
+              border: '1px solid var(--border)'
             }}
           >
             <div>
@@ -1316,9 +1317,9 @@ function Leaderboard({ members }: { members: MemberStat[] }) {
                 alignItems: 'center',
                 gap: 14,
                 padding: '12px 18px',
-                background: i === 0 ? 'rgba(74,222,128,0.06)' : 'var(--secondary, #1e2a3b)',
+                background: i === 0 ? 'rgba(27,122,62,0.06)' : 'var(--secondary)',
                 borderRadius: 12,
-                border: `1px solid ${i === 0 ? 'rgba(74,222,128,0.25)' : 'var(--border, rgba(255,255,255,0.1))'}`,
+                border: `1px solid ${i === 0 ? 'rgba(27,122,62,0.25)' : 'var(--border)'}`,
                 cursor: 'pointer',
                 transition: 'all 0.2s ease'
               }}
@@ -1390,7 +1391,7 @@ function Leaderboard({ members }: { members: MemberStat[] }) {
                 <div
                   style={{
                     height: 5,
-                    background: 'var(--card, #131c2e)',
+                    background: 'var(--card)',
                     borderRadius: 4,
                     overflow: 'hidden'
                   }}
@@ -1564,7 +1565,7 @@ function SupportActivitySection({
     connected: { label: t('reporting.statusConnected'), color: '#3b82f6' },
     no_answer: { label: t('reporting.statusNoAnswer'), color: '#f59e0b' },
     busy: { label: t('reporting.statusBusy'), color: '#f97316' },
-    voicemail: { label: t('reporting.statusVoicemail'), color: '#a78bfa' },
+    voicemail: { label: t('reporting.statusVoicemail'), color: 'var(--primary)' },
     failed: { label: t('reporting.statusFailed'), color: '#f87171' }
   }
 
@@ -1588,8 +1589,8 @@ function SupportActivitySection({
       {agents.length > 0 && (
         <div
           style={{
-            background: 'var(--card, #131c2e)',
-            border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
+            background: 'var(--card)',
+            border: '1px solid var(--border)',
             borderRadius: 16,
             padding: '16px 20px',
             display: 'flex',
@@ -1934,8 +1935,8 @@ function SupportActivitySection({
         {/* Calls Log */}
         <div
           style={{
-            background: 'var(--card, #131c2e)',
-            border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
+            background: 'var(--card)',
+            border: '1px solid var(--border)',
             borderRadius: 16,
             padding: 24,
             display: 'flex',
@@ -1948,8 +1949,8 @@ function SupportActivitySection({
               style={{
                 margin: 0,
                 fontSize: 15,
-                fontWeight: 800,
-                color: 'var(--foreground, #f1f5f9)',
+                fontWeight: 700,
+                color: 'var(--foreground)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: 8
@@ -2061,8 +2062,8 @@ function SupportActivitySection({
         {/* Tickets Log */}
         <div
           style={{
-            background: 'var(--card, #131c2e)',
-            border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
+            background: 'var(--card)',
+            border: '1px solid var(--border)',
             borderRadius: 16,
             padding: 24,
             display: 'flex',
@@ -2538,8 +2539,8 @@ export function ReportingDashboard({
                     width: 34,
                     height: 34,
                     borderRadius: 9,
-                    background: 'rgba(99,102,241,0.12)',
-                    color: '#6366f1',
+                    background: 'rgba(47, 91, 234, 0.12)',
+                    color: 'var(--primary)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -2637,7 +2638,7 @@ export function ReportingDashboard({
                   </span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-                  <span style={{ fontSize: 24, fontWeight: 800, color: '#10b981', fontFamily: "'Syne', -apple-system, sans-serif" }}>
+                  <span className="font-heading tabular-nums" style={{ fontSize: 24, fontWeight: 700, color: 'var(--pipeline-concluded-color)' }}>
                     {realVol}
                   </span>
                   <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--muted-foreground, #64748b)' }}>
@@ -2658,7 +2659,7 @@ export function ReportingDashboard({
                       height: '100%',
                       width: `${Math.min(volRate ?? 0, 100)}%`,
                       borderRadius: 3,
-                      background: (volRate ?? 0) >= 100 ? '#10b981' : (volRate ?? 0) >= 70 ? '#f59e0b' : '#6366f1',
+                      background: (volRate ?? 0) >= 100 ? 'var(--pipeline-concluded-color)' : (volRate ?? 0) >= 70 ? 'var(--pipeline-warning-color)' : 'var(--primary)',
                       transition: 'width 0.3s ease'
                     }}
                   />
@@ -2695,7 +2696,7 @@ export function ReportingDashboard({
                   </span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: 24, fontWeight: 800, color: '#3b82f6', fontFamily: "'Syne', -apple-system, sans-serif" }}>
+                  <span className="font-heading tabular-nums" style={{ fontSize: 24, fontWeight: 700, color: 'var(--primary)' }}>
                     {formatFcfa(realVal)}
                   </span>
                   <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--muted-foreground, #64748b)' }}>

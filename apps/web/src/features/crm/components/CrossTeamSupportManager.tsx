@@ -139,8 +139,8 @@ export function CrossTeamSupportManager() {
     <>
     <div
       style={{
-        background: 'var(--card, #131c2e)',
-        border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
+        background: 'var(--card)',
+        border: '1px solid var(--border)',
         borderRadius: 16,
         padding: 24,
         marginTop: 24
@@ -307,7 +307,7 @@ export function CrossTeamSupportManager() {
             padding: '10px 20px',
             borderRadius: 8,
             background:
-              linking || !inputId.trim() ? 'var(--secondary, #1e2a3b)' : 'var(--color-primary)',
+              linking || !inputId.trim() ? 'var(--secondary)' : 'var(--primary)',
             border: 'none',
             color: '#fff',
             fontSize: 13,

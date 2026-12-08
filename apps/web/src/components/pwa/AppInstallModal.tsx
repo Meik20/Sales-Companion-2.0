@@ -227,7 +227,7 @@ export function AppInstallModal() {
             zIndex: 110,
             maxWidth: 380,
             width: 'calc(100vw - 40px)',
-            backgroundColor: 'var(--card, #131c2e)',
+            backgroundColor: 'var(--card)',
             border: '1px solid rgba(27, 122, 62, 0.4)',
             borderRadius: 16,
             padding: 16,
@@ -384,7 +384,7 @@ export function AppInstallModal() {
               width: '100%',
               maxWidth: 520,
               // RÈGLE ARCHITECTURALE §8 : Opacité 100% absolue, pas de translucidité parasite
-              backgroundColor: 'var(--card, #131c2e)',
+              backgroundColor: 'var(--card)',
               border: '1px solid var(--border, rgba(255, 255, 255, 0.12))',
               borderRadius: 20,
               boxShadow: '0 24px 60px rgba(0, 0, 0, 0.65)',

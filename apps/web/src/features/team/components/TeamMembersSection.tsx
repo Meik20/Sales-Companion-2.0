@@ -14,7 +14,7 @@ import {
   Zap,
   BarChart2
 } from 'lucide-react'
-import { Badge } from '@/components/ui/index'
+import { Badge, InitialsAvatar } from '@/components/ui/index'
 import { EmptyState, LoadingState } from '@/components/feedback'
 
 export function TeamMembersSection() {
@@ -62,7 +62,11 @@ export function TeamMembersSection() {
               className="inline-flex items-center gap-1 font-bold"
               style={{
                 color:
-                  teamUsagePercent > 80 ? '#f87171' : teamUsagePercent > 50 ? '#fbbf24' : '#34d399'
+                  teamUsagePercent > 80
+                    ? 'var(--pipeline-alert-color)'
+                    : teamUsagePercent > 50
+                      ? 'var(--pipeline-warning-color)'
+                      : 'var(--pipeline-concluded-color)'
               }}
             >
               {teamUsagePercent > 80 ? (
@@ -89,7 +93,7 @@ export function TeamMembersSection() {
           illustrationSize="sm"
         />
       ) : (
-        <div className="flex flex-col gap-1.5">
+        <div className="rounded-xl border border-border bg-card divide-y divide-border overflow-hidden">
           {activeMembers.map((member) => (
             <MemberCard key={member.uid} member={member} />
           ))}
@@ -105,156 +109,85 @@ function MemberCard({ member }: { member: TeamMember }) {
   const { t, lang } = useTranslation()
   const isEn = lang === 'en'
 
-  const quotaColor = usagePercent > 80 ? '#f87171' : usagePercent > 50 ? '#fbbf24' : '#818cf8'
-
-  const avatarBg =
+  const quotaColor =
     usagePercent > 80
-      ? 'rgba(248,113,113,0.12)'
+      ? 'var(--pipeline-alert-color)'
       : usagePercent > 50
-        ? 'rgba(251,191,36,0.12)'
-        : 'rgba(99,102,241,0.12)'
-
-  const avatarColor = usagePercent > 80 ? '#f87171' : usagePercent > 50 ? '#fbbf24' : '#818cf8'
+        ? 'var(--pipeline-warning-color)'
+        : 'var(--primary)'
 
   return (
-    <div
-      style={{
-        background: 'var(--secondary, #1e2a3b)',
-        border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
-        borderRadius: 10,
-        padding: '10px 14px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 8,
-        transition: 'border-color 150ms ease'
-      }}
-    >
-      {/* Ligne principale compacte */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-          justifyContent: 'space-between',
-          flexWrap: 'wrap'
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 180 }}>
-          <div
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: 9,
-              background: avatarBg,
-              color: avatarColor,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: 14,
-              fontWeight: 800,
-              flexShrink: 0,
-              border: `1px solid ${avatarColor}33`
-            }}
-          >
-            {member.name[0]?.toUpperCase()}
-          </div>
+    <div className="px-3.5 py-2.5 flex items-center gap-3 justify-between flex-wrap bg-card hover:bg-secondary/35 transition-colors">
+      <div className="flex items-center gap-2.5 flex-1 min-w-[180px]">
+        <InitialsAvatar name={member.name} email={member.email} size="sm" />
 
-          <div style={{ minWidth: 0 }}>
+        <div className="min-w-0">
+          <div className="text-[13.5px] font-semibold text-foreground truncate">{member.name}</div>
+          <a
+            href={`mailto:${member.email}`}
+            className="text-[11.5px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1 no-underline"
+          >
+            <Mail size={10} className="opacity-70" />
+            {member.email}
+          </a>
+        </div>
+      </div>
+
+      {/* Quota compact + Actions */}
+      <div className="flex items-center gap-2.5 flex-wrap shrink-0">
+        <div className="flex items-center gap-2 rounded-lg border border-border bg-secondary/40 px-2.5 py-1">
+          <span className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
+            {t('team.dailyQuota')}
+          </span>
+          <div className="h-1.5 w-14 overflow-hidden rounded-full bg-border">
             <div
               style={{
-                fontSize: 13.5,
-                fontWeight: 700,
-                color: 'var(--foreground, #f1f5f9)'
+                width: `${Math.min(usagePercent, 100)}%`,
+                height: '100%',
+                background: quotaColor,
+                borderRadius: 9999,
+                transition: 'width 400ms ease-out'
               }}
-            >
-              {member.name}
-            </div>
-            <a
-              href={`mailto:${member.email}`}
-              style={{
-                fontSize: 11.5,
-                color: 'var(--muted-foreground, #94a3b8)',
-                textDecoration: 'none',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 4
-              }}
-            >
-              <Mail size={10} style={{ opacity: 0.7 }} />
-              {member.email}
-            </a>
+            />
           </div>
+          <span className="text-[11.5px] font-bold tabular-nums" style={{ color: quotaColor }}>
+            {member.dailyUsed}/{member.dailyLimit}
+          </span>
+          {usagePercent >= 100 && (
+            <span title={isEn ? 'Daily quota exhausted' : 'Quota journalier épuisé'}>
+              <AlertTriangle size={12} style={{ color: 'var(--pipeline-alert-color)' }} />
+            </span>
+          )}
+          {usagePercent >= 80 && usagePercent < 100 && (
+            <span title={isEn ? 'Near limit' : 'Proche de la limite'}>
+              <Zap size={12} style={{ color: 'var(--pipeline-warning-color)' }} />
+            </span>
+          )}
         </div>
 
-        {/* Quota compact + Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', flexShrink: 0 }}>
-          <div className="flex items-center gap-2 rounded-lg border border-border/70 bg-card/70 px-2.5 py-1">
-            <span className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
-              {t('team.dailyQuota')}
-            </span>
-            <div className="h-1.5 w-14 overflow-hidden rounded-full bg-border">
-              <div
-                style={{
-                  width: `${Math.min(usagePercent, 100)}%`,
-                  height: '100%',
-                  background: quotaColor,
-                  borderRadius: 9999,
-                  transition: 'width 400ms ease-out'
-                }}
-              />
-            </div>
-            <span style={{ fontSize: 11.5, fontWeight: 700, color: quotaColor }}>
-              {member.dailyUsed}/{member.dailyLimit}
-            </span>
-            {usagePercent >= 100 && (
-              <span title={isEn ? 'Daily quota exhausted' : 'Quota journalier épuisé'}>
-                <AlertTriangle size={12} className="text-red-400" />
-              </span>
-            )}
-            {usagePercent >= 80 && usagePercent < 100 && (
-              <span title={isEn ? 'Near limit' : 'Proche de la limite'}>
-                <Zap size={12} className="text-amber-400" />
-              </span>
-            )}
-          </div>
+        <a
+          href="/reporting"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border bg-card text-foreground hover:bg-secondary text-[11.5px] font-semibold no-underline transition-colors"
+          title={isEn ? 'View sales performance' : 'Voir les performances commerciales'}
+        >
+          <BarChart2 size={12} />
+          {isEn ? 'Activity' : 'Activité'}
+        </a>
 
-          <a
-            href="/reporting"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              padding: '4px 10px',
-              borderRadius: 7,
-              border: '1px solid var(--border, rgba(255,255,255,0.15))',
-              background: 'rgba(255,255,255,0.04)',
-              color: 'var(--foreground, #f1f5f9)',
-              fontSize: 11.5,
-              fontWeight: 600,
-              textDecoration: 'none',
-              cursor: 'pointer'
-            }}
-            title={isEn ? 'View sales performance' : 'Voir les performances commerciales'}
-          >
-            <BarChart2 size={12} />
-            {isEn ? 'Activity' : 'Activité'}
-          </a>
-
-          <Badge
-            variant={member.active ? 'success' : 'default'}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 4,
-              padding: '3px 8px',
-              fontSize: 9.5,
-              fontWeight: 700
-            }}
-          >
-            {member.active ? <CheckCircle2 size={10} /> : <XCircle size={10} />}
-            {member.active ? t('team.active').toUpperCase() : t('team.inactive').toUpperCase()}
-          </Badge>
-        </div>
+        <Badge
+          variant={member.active ? 'success' : 'default'}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 4,
+            padding: '3px 8px',
+            fontSize: 9.5,
+            fontWeight: 700
+          }}
+        >
+          {member.active ? <CheckCircle2 size={10} /> : <XCircle size={10} />}
+          {member.active ? t('team.active').toUpperCase() : t('team.inactive').toUpperCase()}
+        </Badge>
       </div>
     </div>
   )

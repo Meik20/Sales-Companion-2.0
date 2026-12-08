@@ -110,7 +110,7 @@ export function SupportAgentActivityModal({ agent, onClose }: Props) {
     connected: { label: isEn ? 'Connected' : 'Décroché', color: '#3b82f6' },
     no_answer: { label: isEn ? 'No answer' : 'Non joint', color: '#f59e0b' },
     busy: { label: isEn ? 'Busy' : 'Occupé', color: '#f97316' },
-    voicemail: { label: isEn ? 'Voicemail' : 'Répondeur', color: '#a78bfa' },
+    voicemail: { label: isEn ? 'Voicemail' : 'Répondeur', color: 'var(--primary)' },
     failed: { label: isEn ? 'Failed' : 'Échec', color: '#f87171' }
   }
 

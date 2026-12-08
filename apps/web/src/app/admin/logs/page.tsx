@@ -134,7 +134,7 @@ export default function AdminLogsPage() {
                         transition: 'background 200ms ease'
                       }}
                       onMouseEnter={(e) =>
-                        (e.currentTarget.style.backgroundColor = 'var(--card, #131c2e)')
+                        (e.currentTarget.style.backgroundColor = 'var(--card)')
                       }
                       onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
                     >
@@ -145,8 +145,8 @@ export default function AdminLogsPage() {
                               width: 28,
                               height: 28,
                               borderRadius: 8,
-                              background: 'rgba(99,102,241,0.1)',
-                              color: '#6366f1',
+                              background: 'color-mix(in srgb, var(--primary) 12%, transparent)',
+                              color: 'var(--primary)',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',

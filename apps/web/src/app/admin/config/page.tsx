@@ -160,7 +160,7 @@ export default function AdminConfigPage() {
   }
 
   const card: React.CSSProperties = {
-    background: 'var(--secondary, #1e2a3b)',
+    background: 'var(--secondary)',
     borderRadius: 12,
     border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
     padding: '20px 22px'
