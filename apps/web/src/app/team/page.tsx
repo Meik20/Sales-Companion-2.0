@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
@@ -34,9 +34,11 @@ import {
 } from 'lucide-react'
 
 type Tab = 'org' | 'team' | 'imports'
+type TeamSubView = 'members' | 'assignments'
 
 export default function TeamPage() {
   const [activeTab, setActiveTab] = useState<Tab>('team')
+  const [teamSubView, setTeamSubView] = useState<TeamSubView>('members')
   const [importRefresh, setImportRefresh] = useState(0)
   const [selectedProspects, setSelectedProspects] = useState<Prospect[]>([])
   const assignFormRef = useRef<HTMLDivElement>(null)
@@ -44,7 +46,8 @@ export default function TeamPage() {
   const router = useRouter()
   const { user } = useCurrentUser()
   const { data: members = [] } = useTeamMembers()
-  const { t } = useTranslation()
+  const { t, lang } = useTranslation()
+  const isEn = lang === 'en'
 
   const isSeniorManager = user?.orgRole === 'senior_manager'
   const isManager = user?.role === 'manager'
@@ -134,6 +137,7 @@ export default function TeamPage() {
   function handleAssignSelection(prospects: Prospect[]) {
     setSelectedProspects(prospects)
     setActiveTab('team')
+    setTeamSubView('assignments')
     setTimeout(() => {
       assignFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }, 150)
@@ -505,60 +509,97 @@ export default function TeamPage() {
       {activeTab === 'org' ? (
         <OrgGovernanceTab />
       ) : activeTab === 'team' ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <TeamAccessManager />
-          {isManager && <CrossTeamSupportManager />}
-          <TeamMembersSection />
-          <SupportAgentsSection />
-
-          <div ref={assignFormRef}>
-            {selectedProspects.length > 0 && (
-              <div
-                style={{
-                  padding: '10px 14px',
-                  borderRadius: 8,
-                  marginBottom: 4,
-                  background: 'rgba(37,99,235,0.08)',
-                  border: '1px solid rgba(37,99,235,0.2)',
-                  fontSize: 12.5,
-                  color: 'var(--muted-foreground, #94a3b8)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 12
-                }}
-              >
-                <span>
-                  <span style={{ color: '#3b82f6', fontWeight: 700 }}>
-                    {selectedProspects.length}
-                  </span>{' '}
-                  {t('team.prospectsSelected')}
+        <div className="flex flex-col gap-3.5">
+          {/* Sélecteur léger : Accès & Équipe vs Assignations */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-compact-btn="true"
+              onClick={() => setTeamSubView('members')}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-semibold transition-colors cursor-pointer ${
+                teamSubView === 'members'
+                  ? 'border-[#2F5BEA] bg-[#2F5BEA] text-white'
+                  : 'border-border bg-card text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <Users size={13} />
+              <span>{isEn ? 'Access & Team' : 'Accès & Équipe'}</span>
+            </button>
+            <button
+              type="button"
+              data-compact-btn="true"
+              onClick={() => setTeamSubView('assignments')}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-semibold transition-colors cursor-pointer ${
+                teamSubView === 'assignments'
+                  ? 'border-[#2F5BEA] bg-[#2F5BEA] text-white'
+                  : 'border-border bg-card text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <ClipboardList size={13} />
+              <span>{isEn ? 'Prospect Assignments' : 'Assignations de prospects'}</span>
+              {selectedProspects.length > 0 && (
+                <span className="ml-0.5 rounded-full bg-white/20 px-1.5 text-[10px] font-bold">
+                  {selectedProspects.length}
                 </span>
-                <button
-                  onClick={() => setSelectedProspects([])}
+              )}
+            </button>
+          </div>
+
+          {teamSubView === 'members' ? (
+            <div className="flex flex-col gap-3.5">
+              <TeamAccessManager />
+              <TeamMembersSection />
+              <SupportAgentsSection />
+              {isManager && <CrossTeamSupportManager />}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3.5" ref={assignFormRef}>
+              {selectedProspects.length > 0 && (
+                <div
                   style={{
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
+                    padding: '10px 14px',
+                    borderRadius: 8,
+                    background: 'rgba(37,99,235,0.08)',
+                    border: '1px solid rgba(37,99,235,0.2)',
+                    fontSize: 12.5,
                     color: 'var(--muted-foreground, #94a3b8)',
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: 2
+                    justifyContent: 'space-between',
+                    gap: 12
                   }}
-                  title={t('team.clearSelection')}
                 >
-                  <X size={15} />
-                </button>
-              </div>
-            )}
-            <CreateAssignmentForm
-              selectedProspects={selectedProspects}
-              onAssigned={handleAssigned}
-            />
-          </div>
-
-          <AssignmentsTable />
+                  <span>
+                    <span style={{ color: '#3b82f6', fontWeight: 700 }}>
+                      {selectedProspects.length}
+                    </span>{' '}
+                    {t('team.prospectsSelected')}
+                  </span>
+                  <button
+                    onClick={() => setSelectedProspects([])}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      cursor: 'pointer',
+                      color: 'var(--muted-foreground, #94a3b8)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: 2
+                    }}
+                    title={t('team.clearSelection')}
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+              )}
+              <CreateAssignmentForm
+                selectedProspects={selectedProspects}
+                onAssigned={handleAssigned}
+              />
+              <AssignmentsTable />
+            </div>
+          )}
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -637,6 +678,7 @@ export default function TeamPage() {
                 <button
                   onClick={() => {
                     setActiveTab('team')
+                    setTeamSubView('assignments')
                     setTimeout(
                       () => assignFormRef.current?.scrollIntoView({ behavior: 'smooth' }),
                       150

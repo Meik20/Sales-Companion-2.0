@@ -13,8 +13,8 @@ export function SectionCard({ title, subtitle, actions, children }: Props) {
     (/^\d/.test(subtitle.trim()) || (subtitle.length <= 25 && !subtitle.includes('.')))
 
   return (
-    <div className="rounded-[14px] border border-border bg-card p-5 shadow-[0_4px_12px_rgba(0,0,0,0.25)]">
-      <div className={`flex flex-wrap items-center justify-between gap-3 ${children ? 'mb-4' : ''}`}>
+    <div className="rounded-xl border border-border bg-card p-4 shadow-elevation-1">
+      <div className={`flex flex-wrap items-center justify-between gap-2.5 ${children ? 'mb-3' : ''}`}>
         <div className="flex items-center gap-2">
           <h3 className="m-0 text-[14px] font-bold text-foreground">{title}</h3>
           {subtitle ? (

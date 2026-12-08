@@ -268,7 +268,7 @@ export function TeamAccessManager() {
   if (user?.role !== 'manager') return null
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div className="flex flex-col gap-3.5">
       <style
         dangerouslySetInnerHTML={{
           __html: `
@@ -279,28 +279,53 @@ export function TeamAccessManager() {
       `
         }}
       />
-      <DataCard title={t('team.createAccess')} subtitle={t('team.createAccessDesc')}>
-        <form
-          onSubmit={handleCreateAccess}
-          style={{ display: 'flex', flexDirection: 'column', gap: 20 }}
-        >
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-              gap: 16
-            }}
-          >
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <label
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: 'var(--muted-foreground, #94a3b8)',
-                  textTransform: 'uppercase',
-                  paddingLeft: 4
-                }}
+      <DataCard
+        title={t('team.createAccess')}
+        subtitle={t('team.createAccessDesc')}
+        actions={
+          <div className="flex items-center gap-2.5">
+            <div
+              className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+                activeOrPendingCount >= maxMembers
+                  ? 'border-red-500/30 bg-red-500/10 text-red-500'
+                  : 'border-border bg-secondary/70 text-foreground'
+              }`}
+              title={
+                activeOrPendingCount >= maxMembers
+                  ? t('team.quotaReached') ||
+                    'Limite atteinte. Passez au plan supérieur pour ajouter plus de commerciaux.'
+                  : undefined
+              }
+            >
+              <span className="text-muted-foreground font-medium">
+                {t('team.quotaLabel') || (isEn ? 'Quota' : 'Quota')}
+              </span>
+              <span
+                className={`font-bold ${
+                  activeOrPendingCount >= maxMembers ? 'text-red-500' : 'text-[#2F5BEA]'
+                }`}
               >
+                {activeOrPendingCount}/{maxMembers}
+              </span>
+              <span className="h-1.5 w-14 overflow-hidden rounded-full bg-border">
+                <span
+                  className={`block h-full rounded-full transition-all duration-300 ${
+                    activeOrPendingCount >= maxMembers ? 'bg-red-500' : 'bg-[#2F5BEA]'
+                  }`}
+                  style={{
+                    width: `${Math.min((activeOrPendingCount / (maxMembers || 1)) * 100, 100)}%`
+                  }}
+                />
+              </span>
+            </div>
+          </div>
+        }
+      >
+        <form onSubmit={handleCreateAccess} className="flex flex-col gap-3">
+          {/* Ligne 1 : champs + rôle alignés sur une grille compacte */}
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="flex flex-col gap-1">
+              <label className="pl-0.5 text-[10.5px] font-bold uppercase tracking-wide text-muted-foreground">
                 {t('team.firstname')}
               </label>
               <Input
@@ -308,19 +333,11 @@ export function TeamAccessManager() {
                 value={formData.firstname}
                 onChange={(e) => setFormData((p) => ({ ...p, firstname: e.target.value }))}
                 required
-                style={{ borderRadius: 10, padding: '12px 14px' }}
+                style={{ height: 36, borderRadius: 8, padding: '0 10px', fontSize: 13 }}
               />
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <label
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: 'var(--muted-foreground, #94a3b8)',
-                  textTransform: 'uppercase',
-                  paddingLeft: 4
-                }}
-              >
+            <div className="flex flex-col gap-1">
+              <label className="pl-0.5 text-[10.5px] font-bold uppercase tracking-wide text-muted-foreground">
                 {t('team.lastname')}
               </label>
               <Input
@@ -328,86 +345,38 @@ export function TeamAccessManager() {
                 value={formData.lastname}
                 onChange={(e) => setFormData((p) => ({ ...p, lastname: e.target.value }))}
                 required
-                style={{ borderRadius: 10, padding: '12px 14px' }}
+                style={{ height: 36, borderRadius: 8, padding: '0 10px', fontSize: 13 }}
               />
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <label
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: 'var(--muted-foreground, #94a3b8)',
-                  textTransform: 'uppercase',
-                  paddingLeft: 4
-                }}
-              >
+            <div className="flex flex-col gap-1">
+              <label className="pl-0.5 text-[10.5px] font-bold uppercase tracking-wide text-muted-foreground">
                 {t('team.companyOptional')}
               </label>
               <Input
                 placeholder={user?.companyName || defaultCompanyLabel}
                 value={formData.company}
                 onChange={(e) => setFormData((p) => ({ ...p, company: e.target.value }))}
-                style={{ borderRadius: 10, padding: '12px 14px' }}
+                style={{ height: 36, borderRadius: 8, padding: '0 10px', fontSize: 13 }}
               />
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <label
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: 'var(--muted-foreground, #94a3b8)',
-                  textTransform: 'uppercase',
-                  paddingLeft: 4
-                }}
-              >
-                {isEn ? 'Email (Direct link dispatch)' : 'Email (Envoi lien direct)'}
+            <div className="flex flex-col gap-1">
+              <label className="pl-0.5 text-[10.5px] font-bold uppercase tracking-wide text-muted-foreground">
+                {isEn ? 'Email (Direct link)' : 'Email (Lien direct)'}
               </label>
               <Input
                 type="email"
                 placeholder={isEn ? 'email@example.com' : 'email@exemple.com'}
                 value={formData.email}
                 onChange={(e) => setFormData((p) => ({ ...p, email: e.target.value }))}
-                style={{ borderRadius: 10, padding: '12px 14px' }}
+                style={{ height: 36, borderRadius: 8, padding: '0 10px', fontSize: 13 }}
               />
             </div>
-          </div>
-
-          {/* Permissions Toggles */}
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 12,
-              padding: '16px 20px',
-              background: 'rgba(255,255,255,0.02)',
-              borderRadius: 12,
-              border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 6,
-                maxWidth: 300,
-                marginBottom: 8
-              }}
-            >
-              <label
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: 'var(--muted-foreground, #94a3b8)',
-                  textTransform: 'uppercase',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 4
-                }}
-              >
-                {isEn ? 'Collaborator role' : 'Rôle du collaborateur'}
+            <div className="flex flex-col gap-1 sm:col-span-2 lg:col-span-1">
+              <label className="flex items-center gap-1 pl-0.5 text-[10.5px] font-bold uppercase tracking-wide text-muted-foreground">
+                <span>{isEn ? 'Role' : 'Rôle'}</span>
                 <InfoTooltip
-                  size={12}
-                  placement="right"
+                  size={11}
+                  placement="top"
                   content={
                     isEn
                       ? 'Sales Representative (Sales): accesses the pipeline. CRM Support Agent (Support): manages converted clients (Concluded status).'
@@ -418,235 +387,88 @@ export function TeamAccessManager() {
               <select
                 value={formData.role}
                 onChange={(e) => setFormData((p) => ({ ...p, role: e.target.value }))}
-                style={{
-                  height: 36,
-                  borderRadius: 8,
-                  border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
-                  background: 'var(--background, #0b1120)',
-                  color: 'var(--foreground, #f1f5f9)',
-                  fontSize: 13,
-                  fontFamily: 'inherit',
-                  outline: 'none',
-                  padding: '0 8px'
-                }}
+                className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-[12.5px] text-foreground outline-none focus:border-primary"
               >
                 <option value="member">
-                  {isEn ? 'Sales Representative (Sales)' : 'Collaborateur commercial (Sales)'}
+                  {isEn ? 'Sales Rep (Sales)' : 'Commercial (Sales)'}
                 </option>
                 <option value="support_agent">
-                  {isEn ? 'CRM Support Agent (Support)' : 'Agent de support CRM (Support)'}
+                  {isEn ? 'Support Agent (Support)' : 'Agent Support (Support)'}
                 </option>
               </select>
             </div>
+          </div>
 
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 4 }}>
-              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted-foreground, #94a3b8)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          {/* Ligne 2 : Permissions inline + Aperçu identifiant + CTA sur une seule barre */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-2.5">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
                 {isEn ? 'Permissions' : 'Permissions'}
+                <InfoTooltip
+                  size={11}
+                  placement="right"
+                  content={
+                    isEn
+                      ? 'Optional permissions: Export = download records. Delete = remove prospects. Reassign = move a prospect to another sales rep.'
+                      : 'Permissions optionnelles : Exporter = télécharger les fiches. Supprimer = effacer des prospects. Réassigner = déplacer un prospect vers un autre commercial.'
+                  }
+                />
               </span>
-              <InfoTooltip
-                size={12}
-                placement="right"
-                content={
-                  isEn
-                    ? 'Optional permissions: Export = download records. Delete = remove prospects. Reassign = move a prospect to another sales rep.'
-                    : 'Permissions optionnelles : Exporter = télécharger les fiches. Supprimer = effacer des prospects. Réassigner = déplacer un prospect vers un autre commercial.'
-                }
-              />
-            </div>
-            <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
-              <label
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  fontSize: 13,
-                  cursor: 'pointer'
-                }}
-              >
+              <label className="inline-flex items-center gap-1.5 text-[12px] text-foreground cursor-pointer">
                 <input
                   type="checkbox"
                   checked={permissions.canExport}
                   onChange={(e) => setPermissions((p) => ({ ...p, canExport: e.target.checked }))}
-                  style={{ accentColor: '#6366f1', width: 16, height: 16 }}
+                  className="h-3.5 w-3.5 accent-[#2F5BEA]"
                 />
-                {isEn ? 'Can export data' : 'Peut exporter les données'}
+                <span>{isEn ? 'Export' : 'Exporter'}</span>
               </label>
-              <label
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  fontSize: 13,
-                  cursor: 'pointer'
-                }}
-              >
+              <label className="inline-flex items-center gap-1.5 text-[12px] text-foreground cursor-pointer">
                 <input
                   type="checkbox"
                   checked={permissions.canDelete}
                   onChange={(e) => setPermissions((p) => ({ ...p, canDelete: e.target.checked }))}
-                  style={{ accentColor: '#6366f1', width: 16, height: 16 }}
+                  className="h-3.5 w-3.5 accent-[#2F5BEA]"
                 />
-                {isEn ? 'Can delete prospects' : 'Peut supprimer des prospects'}
+                <span>{isEn ? 'Delete' : 'Supprimer'}</span>
               </label>
-              <label
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  fontSize: 13,
-                  cursor: 'pointer'
-                }}
-              >
+              <label className="inline-flex items-center gap-1.5 text-[12px] text-foreground cursor-pointer">
                 <input
                   type="checkbox"
                   checked={permissions.canAssign}
                   onChange={(e) => setPermissions((p) => ({ ...p, canAssign: e.target.checked }))}
-                  style={{ accentColor: '#6366f1', width: 16, height: 16 }}
+                  className="h-3.5 w-3.5 accent-[#2F5BEA]"
                 />
-                {isEn ? 'Can reassign prospects' : 'Peut réassigner des prospects'}
+                <span>{isEn ? 'Reassign' : 'Réassigner'}</span>
               </label>
-            </div>
-          </div>
 
-          {/* Quota Collaborateurs */}
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8,
-              padding: '16px 20px',
-              borderRadius: 12,
-              background:
-                activeOrPendingCount >= maxMembers
-                  ? 'rgba(239,68,68,0.04)'
-                  : 'rgba(99,102,241,0.04)',
-              border: `1px solid ${activeOrPendingCount >= maxMembers ? 'rgba(239,68,68,0.15)' : 'rgba(99,102,241,0.15)'}`,
-              transition: 'all 200ms ease'
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: 8
-              }}
-            >
-              <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--foreground, #f1f5f9)' }}>
-                {t('team.quotaLabel') || (isEn ? 'Collaborator quota:' : 'Quota de collaborateurs :')}
-                <span
-                  style={{
-                    marginLeft: 6,
-                    color: activeOrPendingCount >= maxMembers ? '#ef4444' : '#3b82f6',
-                    fontWeight: 800
-                  }}
-                >
-                  {activeOrPendingCount}
-                </span>{' '}
-                <span style={{ color: 'var(--muted-foreground, #64748b)', fontWeight: 400 }}>
-                  / {maxMembers}
-                </span>
-              </span>
-              {activeOrPendingCount >= maxMembers && (
-                <span style={{ fontSize: 11.5, color: '#ef4444', fontWeight: 700 }}>
-                  {t('team.quotaReached') ||
-                    'Limite atteinte. Passez au plan supérieur pour ajouter plus de commerciaux.'}
-                </span>
-              )}
-            </div>
+              <span className="hidden h-4 w-px bg-border sm:inline-block" aria-hidden="true" />
 
-            <div
-              style={{
-                height: 6,
-                width: '100%',
-                background: 'var(--card, #131c2e)',
-                borderRadius: 10,
-                overflow: 'hidden',
-                border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`
-              }}
-            >
-              <div
-                style={{
-                  width: `${Math.min((activeOrPendingCount / (maxMembers || 1)) * 100, 100)}%`,
-                  height: '100%',
-                  background: activeOrPendingCount >= maxMembers ? '#ef4444' : '#3b82f6',
-                  borderRadius: 10,
-                  transition: 'width 400ms ease-out'
-                }}
-              />
-            </div>
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 16,
-              background: 'var(--card, #131c2e)',
-              padding: '16px 20px',
-              borderRadius: 12,
-              border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
-              boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.02)'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 10,
-                  background: 'white',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#3b82f6',
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.05)'
-                }}
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#2F5BEA]/25 bg-[#2F5BEA]/8 px-2.5 py-0.5 text-[12px] font-mono font-semibold text-[#2F5BEA]"
+                title={t('team.accessIdPreview')}
               >
-                <Fingerprint size={20} />
-              </div>
-              <div>
-                <span
-                  style={{
-                    fontSize: 11,
-                    color: 'var(--muted-foreground, #94a3b8)',
-                    fontWeight: 600,
-                    display: 'block'
-                  }}
-                >
-                  {t('team.accessIdPreview')}
-                </span>
-                <strong
-                  style={{
-                    fontSize: 16,
-                    color: '#3b82f6',
-                    fontFamily: 'monospace',
-                    letterSpacing: '0.02em'
-                  }}
-                >
-                  {previewId}
-                </strong>
-              </div>
+                <Fingerprint size={13} />
+                <span>{previewId}</span>
+              </span>
             </div>
+
             <Button
               type="submit"
               variant="primary"
               disabled={
                 isSubmitting || previewId === '@entreprise' || activeOrPendingCount >= maxMembers
               }
-              style={{ borderRadius: 10, padding: '10px 24px', fontWeight: 800 }}
+              style={{ borderRadius: 8, padding: '0 16px', height: 34, fontSize: 12.5, fontWeight: 700 }}
             >
               {isSubmitting ? (
                 <>
-                  <RefreshCw size={16} className="animate-spin" style={{ marginRight: 8 }} />
+                  <RefreshCw size={14} className="animate-spin" style={{ marginRight: 6 }} />
                   {t('team.creating')}
                 </>
               ) : (
                 <>
-                  <UserPlus size={16} style={{ marginRight: 8 }} />
+                  <UserPlus size={14} style={{ marginRight: 6 }} />
                   {t('team.generateAccess')}
                 </>
               )}
@@ -669,7 +491,7 @@ export function TeamAccessManager() {
             illustrationSize="sm"
           />
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="flex flex-col gap-1.5">
             {accesses.map((acc) => {
               const isActivated = acc.activated === true
               const isRevoked = acc.status === 'revoked'
@@ -688,40 +510,39 @@ export function TeamAccessManager() {
                 <div
                   key={acc.id}
                   style={{
-                    borderRadius: 14,
+                    borderRadius: 10,
                     border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
                     overflow: 'hidden',
                     background: 'var(--secondary, #1e2a3b)',
-                    boxShadow: '0 2px 6px rgba(0,0,0,0.02)',
-                    transition: 'all 200ms ease'
+                    transition: 'all 150ms ease'
                   }}
                 >
-                  {/* Main row */}
+                  {/* Ligne compacte */}
                   <div
                     style={{
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      padding: '16px 20px',
+                      padding: '10px 14px',
                       opacity: isRevoked ? 0.6 : 1,
                       flexWrap: 'wrap',
-                      gap: 12
+                      gap: 10
                     }}
                   >
                     <div
                       style={{
                         display: 'flex',
                         alignItems: 'center',
-                        gap: 16,
+                        gap: 11,
                         flex: 1,
                         minWidth: 200
                       }}
                     >
                       <div
                         style={{
-                          width: 40,
-                          height: 40,
-                          borderRadius: 10,
+                          width: 32,
+                          height: 32,
+                          borderRadius: 8,
                           background: isRevoked
                             ? 'var(--secondary, #1e2a3b)'
                             : isActivated
@@ -738,19 +559,18 @@ export function TeamAccessManager() {
                           flexShrink: 0
                         }}
                       >
-                        {isActivated ? <UserCheck size={20} /> : <Clock size={20} />}
+                        {isActivated ? <UserCheck size={16} /> : <Clock size={16} />}
                       </div>
                       <div style={{ minWidth: 0 }}>
                         <div
                           style={{
                             display: 'flex',
                             alignItems: 'center',
-                            gap: 8,
-                            marginBottom: 2,
+                            gap: 6,
                             flexWrap: 'wrap'
                           }}
                         >
-                          <strong style={{ fontSize: 14, fontWeight: 800 }}>
+                          <strong style={{ fontSize: 13.5, fontWeight: 700 }}>
                             {acc.firstname} {acc.lastname}
                           </strong>
                           <Badge
@@ -774,33 +594,31 @@ export function TeamAccessManager() {
                         </div>
                         <div
                           style={{
-                            fontSize: 12,
+                            fontSize: 11.5,
                             color: 'var(--muted-foreground, #94a3b8)',
-                            fontFamily: 'monospace',
-                            fontWeight: 600,
-                            textTransform: 'lowercase'
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 6,
+                            flexWrap: 'wrap',
+                            marginTop: 1
                           }}
                         >
-                          {acc.accessId}
+                          <span style={{ fontFamily: 'monospace', fontWeight: 600, textTransform: 'lowercase' }}>
+                            {acc.accessId}
+                          </span>
+                          {acc.email && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="inline-flex items-center gap-1">
+                                <Mail size={10} /> {acc.email}
+                              </span>
+                            </>
+                          )}
                         </div>
-                        {acc.email && (
-                          <div
-                            style={{
-                              fontSize: 11,
-                              color: 'var(--muted-foreground, #64748b)',
-                              marginTop: 2,
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 4
-                            }}
-                          >
-                            <Mail size={10} /> {acc.email}
-                          </div>
-                        )}
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                       {displayStatus === 'pending' || displayStatus === 'pending_email' ? (
                         <>
                           {acc.magicCode ? (
