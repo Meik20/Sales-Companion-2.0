@@ -10,7 +10,10 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
 
   turbopack: {
-    root: path.resolve(__dirname, '../../')
+    root: path.resolve(__dirname, '../../'),
+    resolveAlias: {
+      '@aws-sdk/client-s3': false
+    }
   },
 
   serverExternalPackages: ['firebase-admin'],
