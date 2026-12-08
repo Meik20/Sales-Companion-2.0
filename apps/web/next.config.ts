@@ -15,6 +15,16 @@ const nextConfig: NextConfig = {
 
   serverExternalPackages: ['firebase-admin'],
 
+  webpack: (config) => {
+    // unzipper@0.12.5 référence @aws-sdk/client-s3 en dépendance optionnelle (Open.s3_v3)
+    config.resolve = config.resolve || {}
+    config.resolve.alias = {
+      ...(config.resolve.alias || {}),
+      '@aws-sdk/client-s3': false
+    }
+    return config
+  },
+
   // Allow dev access from local network
   allowedDevOrigins: ['192.168.1.139', 'localhost', '127.0.0.1'],
 
