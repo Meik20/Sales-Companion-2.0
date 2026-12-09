@@ -396,18 +396,30 @@ function MobileKanban({
     true
   )
 
+  const visibleColumns = COLUMNS.filter((c) => c.id !== 'perdue' || (columns.perdue?.length ?? 0) > 0)
+
   useEffect(() => {
     if (activeStage && ['prospection', 'negociation', 'conclue', 'perdue'].includes(activeStage)) {
-      setActiveTab(activeStage)
+      if (activeStage === 'perdue' && (columns.perdue?.length ?? 0) === 0) {
+        setActiveTab('prospection')
+      } else {
+        setActiveTab(activeStage)
+      }
     }
-  }, [activeStage])
+  }, [activeStage, columns.perdue?.length])
 
-  const colIndex = Math.max(0, COLUMNS.findIndex((c) => c.id === activeTab))
-  const activeCol = (COLUMNS[colIndex] ?? COLUMNS[0])!
-  const prevIndex = (colIndex - 1 + COLUMNS.length) % COLUMNS.length
-  const nextIndex = (colIndex + 1) % COLUMNS.length
-  const prevCol = (COLUMNS[prevIndex] ?? COLUMNS[0])!
-  const nextCol = (COLUMNS[nextIndex] ?? COLUMNS[0])!
+  useEffect(() => {
+    if (activeTab === 'perdue' && (columns.perdue?.length ?? 0) === 0) {
+      setActiveTab('prospection')
+    }
+  }, [activeTab, columns.perdue?.length])
+
+  const colIndex = Math.max(0, visibleColumns.findIndex((c) => c.id === activeTab))
+  const activeCol = (visibleColumns[colIndex] ?? visibleColumns[0])!
+  const prevIndex = (colIndex - 1 + visibleColumns.length) % visibleColumns.length
+  const nextIndex = (colIndex + 1) % visibleColumns.length
+  const prevCol = (visibleColumns[prevIndex] ?? visibleColumns[0])!
+  const nextCol = (visibleColumns[nextIndex] ?? visibleColumns[0])!
 
   const colItems = columns[activeTab] || []
   const PAGE_SIZE = 10
@@ -479,7 +491,7 @@ function MobileKanban({
             WebkitOverflowScrolling: 'touch'
           }}
         >
-          {COLUMNS.map((c) => {
+          {visibleColumns.map((c) => {
             const isSelected = c.id === activeTab
             const count = columns[c.id]?.length ?? 0
             return (
@@ -791,20 +803,22 @@ export function UserPipelineKanban({
     }
   }
 
+  const visibleColumns = COLUMNS.filter((c) => c.id !== 'perdue' || (columns.perdue?.length ?? 0) > 0)
+
   return (
     <DragDropContext onDragEnd={onDragEnd}>
       <div
         className="pipeline-kanban-scroll-grid"
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(4, minmax(260px, 1fr))',
+          gridTemplateColumns: `repeat(${visibleColumns.length}, minmax(260px, 1fr))`,
           gap: 16,
           overflowX: 'auto',
           paddingBottom: 8,
-          ['--kanban-cols' as string]: COLUMNS.length
+          ['--kanban-cols' as string]: visibleColumns.length
         }}
       >
-        {COLUMNS.map((col) => {
+        {visibleColumns.map((col) => {
           const colItems = columns[col.id] || []
           const colAmount = colItems.reduce((acc, it) => acc + (Number(it.amount) || 0), 0)
           const ColIcon = col.icon
