@@ -289,11 +289,9 @@ export function TeamManagerPerformanceCard({
               {lang === 'en' ? 'Opportunities' : 'Opportunités'}
             </span>
             <span className="font-bold text-foreground tabular-nums shrink-0">{stats.activeCount}</span>
-            {stats.activeLinesCount > stats.activeCount && (
-              <span className="text-[11px] font-semibold text-primary bg-primary/10 border border-primary/20 rounded px-1.5 py-0.5 tabular-nums shrink-0">
-                {stats.activeLinesCount} {lang === 'en' ? 'lines' : 'lignes'}
-              </span>
-            )}
+            <span className="text-[11px] font-semibold text-primary bg-primary/10 border border-primary/20 rounded px-1.5 py-0.5 tabular-nums shrink-0">
+              {stats.activeLinesCount} {lang === 'en' ? 'lines' : 'lignes'}
+            </span>
           </div>
 
           <span aria-hidden="true" className="hidden sm:inline-block h-3.5 w-px bg-border" />
@@ -330,7 +328,7 @@ export function TeamManagerPerformanceCard({
             <span className="font-bold text-foreground tabular-nums shrink-0">
               {periodConclueCount === null ? '…' : displayConclue}
             </span>
-            {periodConcludedLines !== null && displayConcludedLines > displayConclue && (
+            {periodConcludedLines !== null && (
               <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded px-1.5 py-0.5 tabular-nums shrink-0">
                 {displayConcludedLines} {lang === 'en' ? 'lines' : 'lignes'}
               </span>
