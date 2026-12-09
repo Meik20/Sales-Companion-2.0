@@ -1,9 +1,9 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { TrendingUp, X, Check, AlertTriangle, Trophy, Banknote } from 'lucide-react'
+import { TrendingUp, X, Check, AlertTriangle, Trophy, Banknote, CheckCircle2 } from 'lucide-react'
 import { useTranslation } from '@/providers/I18nProvider'
-import { formatCompactAmount } from '@/lib/formatters'
+import { formatCompactAmount, formatFullAmount } from '@/lib/formatters'
 import { useProspectingCountryDetails } from '@/hooks/useProspectingCountry'
 import type { OrgManagerStats, OrgPipelineItem } from '@/features/pipeline/hooks/useOrgPipeline'
 import type { MemberTarget } from '@/features/pipeline/hooks/useTeamTargets'
@@ -291,7 +291,52 @@ export function TeamManagerPerformanceCard({
 
           <span aria-hidden="true" className="hidden sm:inline-block h-3.5 w-px bg-border" />
 
-          {/* 3. Retards (cliquable → OverdueFollowUpsDrawer) */}
+          {/* 3. Lignes conclues sur la période */}
+          <div
+            className="inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] min-w-0"
+            title={
+              lang === 'en'
+                ? `Closed lines (active period): ${displayConclue}${tgtVol != null ? ` / Target: ${tgtVol}` : ''}`
+                : `Lignes conclues (période active) : ${displayConclue}${tgtVol != null ? ` / Objectif : ${tgtVol}` : ''}`
+            }
+          >
+            <CheckCircle2 size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <span className="text-muted-foreground font-medium truncate">
+              {lang === 'en' ? 'Closed' : 'Conclues'}
+            </span>
+            <span className="font-bold text-foreground tabular-nums shrink-0">
+              {periodConclueCount === null ? '…' : displayConclue}
+            </span>
+          </div>
+
+          <span aria-hidden="true" className="hidden sm:inline-block h-3.5 w-px bg-border" />
+
+          {/* 4. CA réalisé sur la période */}
+          <div
+            className="inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] min-w-0"
+            title={
+              lang === 'en'
+                ? `Realized revenue (active period): ${formatFullAmount(displayAmount, lang)} ${currency || ''}${tgtVal != null ? ` / Target: ${formatFullAmount(tgtVal, lang)} ${currency || ''}` : ''}`
+                : `CA réalisé (période active) : ${formatFullAmount(displayAmount, lang)} ${currency || ''}${tgtVal != null ? ` / Objectif : ${formatFullAmount(tgtVal, lang)} ${currency || ''}` : ''}`
+            }
+          >
+            <Banknote size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <span className="text-muted-foreground font-medium truncate">
+              {lang === 'en' ? 'Revenue' : 'CA réalisé'}
+            </span>
+            <span
+              className="font-bold tabular-nums shrink-0"
+              style={{ color: 'var(--pipeline-concluded-color, #047857)' }}
+            >
+              {periodConcludedAmount === null
+                ? '…'
+                : `${formatCompactAmount(displayAmount, lang)} ${currency || ''}`.trim()}
+            </span>
+          </div>
+
+          <span aria-hidden="true" className="hidden sm:inline-block h-3.5 w-px bg-border" />
+
+          {/* 5. Retards (cliquable → OverdueFollowUpsDrawer) */}
           <button
             type="button"
             data-compact-btn="true"
@@ -323,7 +368,7 @@ export function TeamManagerPerformanceCard({
 
           <span aria-hidden="true" className="hidden sm:inline-block h-3.5 w-px bg-border" />
 
-          {/* 4. Taux R/O */}
+          {/* 6. Taux R/O */}
           <div
             className="inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] min-w-0 cursor-help"
             title={

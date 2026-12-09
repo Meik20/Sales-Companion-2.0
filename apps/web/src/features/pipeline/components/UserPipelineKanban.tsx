@@ -851,7 +851,7 @@ export function UserPipelineKanban({
                   </span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  {colAmount > 0 && (
+                  {(colAmount > 0 || col.id === 'conclue') && (
                     <span
                       style={{
                         fontSize: 11,

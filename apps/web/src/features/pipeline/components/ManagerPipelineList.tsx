@@ -40,6 +40,7 @@ import {
   ChevronDown,
   Clock,
   Check,
+  CheckCircle2,
   Users,
   Download,
   FolderArchive,
@@ -2691,6 +2692,60 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
               </div>
             </div>
 
+            {/* 2b. Ventes conclues & CA réalisé (Mois) */}
+            <div
+              style={{
+                background: 'var(--card)',
+                borderRadius: 10,
+                padding: '10px 14px',
+                border: '1px solid var(--border, rgba(255,255,255,0.08))'
+              }}
+            >
+              <div
+                style={{
+                  fontSize: 10.5,
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  color: 'var(--pipeline-concluded-color, #047857)',
+                  marginBottom: 4,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 5
+                }}
+              >
+                <CheckCircle2 size={12} />
+                {lang === 'en' ? 'Realized Revenue' : 'CA réalisé'}
+              </div>
+              <div
+                title={`${formatFullAmount(activeMemberSummary.concludedAmount, lang)} ${currency || ''}`}
+                style={{ fontSize: 18, fontWeight: 800, color: 'var(--pipeline-concluded-color, #047857)' }}
+              >
+                {formatCompactAmount(activeMemberSummary.concludedAmount, lang)}{' '}
+                <span
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 500,
+                    color: 'var(--muted-foreground, #64748b)'
+                  }}
+                >
+                  {currency || ''}
+                </span>
+              </div>
+              <div
+                style={{
+                  fontSize: 11,
+                  color: 'var(--muted-foreground, #64748b)',
+                  fontWeight: 500,
+                  marginTop: 2
+                }}
+              >
+                {activeMemberSummary.conclueCount}{' '}
+                {activeMemberSummary.conclueCount > 1
+                  ? (lang === 'en' ? 'closed lines' : 'lignes conclues')
+                  : (lang === 'en' ? 'closed line' : 'ligne conclue')}
+              </div>
+            </div>
+
             {/* 3. Relances & Vigilance */}
             <div
               style={{
@@ -3209,6 +3264,10 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                       currentMobilePage * MOBILE_PAGE_SIZE
                     )
                   : groupItems
+                const colAmount = groupItems.reduce(
+                  (sum, item) => sum + (Number((item as any).amount) || 0),
+                  0
+                )
 
                 return (
                   <div
@@ -3237,10 +3296,37 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                           marginBottom: 8
                         }}
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                           <Badge variant={statusVariant[status] ?? 'default'}>
                             {statusLabel[status]} ({groupItems.length})
                           </Badge>
+                          {(colAmount > 0 || status === 'conclue') && (
+                            <span
+                              title={`${formatFullAmount(colAmount, lang)} ${currency || ''}`}
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 700,
+                                padding: '2px 7px',
+                                borderRadius: 6,
+                                background:
+                                  status === 'conclue'
+                                    ? 'rgba(16, 185, 129, 0.12)'
+                                    : 'var(--secondary)',
+                                border:
+                                  status === 'conclue'
+                                    ? '1px solid rgba(16, 185, 129, 0.3)'
+                                    : '1px solid var(--border)',
+                                color:
+                                  status === 'conclue'
+                                    ? 'var(--pipeline-concluded-color, #047857)'
+                                    : 'var(--foreground)',
+                                whiteSpace: 'nowrap'
+                              }}
+                              className="tabular-nums"
+                            >
+                              {formatCompactAmount(colAmount, lang)} {currency || ''}
+                            </span>
+                          )}
                           {status === 'conclue' && !isOrgView && isEndOfMonthPeriod && groupItems.length > 0 && (
                             <button
                               type="button"
@@ -3268,31 +3354,61 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                           )}
                         </div>
                       </div>
-                    ) : status === 'conclue' && !isOrgView && isEndOfMonthPeriod && groupItems.length > 0 ? (
-                      <div style={{ marginBottom: 8, display: 'flex', justifyContent: 'flex-end' }}>
-                        <button
-                          type="button"
-                          data-compact-btn="true"
-                          title={t('pipeline.transferToClients')}
-                          onClick={() => handleOpenTransferModal(groupItems)}
-                          disabled={transferMutation.isPending}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 5,
-                            padding: '5px 10px',
-                            fontSize: 11.5,
-                            fontWeight: 700,
-                            borderRadius: 8,
-                            background: 'rgba(16, 185, 129, 0.15)',
-                            border: '1px solid rgba(16, 185, 129, 0.4)',
-                            color: '#10b981',
-                            cursor: transferMutation.isPending ? 'not-allowed' : 'pointer'
-                          }}
-                        >
-                          <FolderArchive size={12} />
-                          <span>{t('pipeline.transferToClients')}</span>
-                        </button>
+                    ) : (colAmount > 0 || status === 'conclue' || (status === 'conclue' && !isOrgView && isEndOfMonthPeriod && groupItems.length > 0)) ? (
+                      <div style={{ marginBottom: 8, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                        {(colAmount > 0 || status === 'conclue') && (
+                          <span
+                            title={`${formatFullAmount(colAmount, lang)} ${currency || ''}`}
+                            style={{
+                              fontSize: 11.5,
+                              fontWeight: 700,
+                              padding: '3px 8px',
+                              borderRadius: 6,
+                              background:
+                                status === 'conclue'
+                                  ? 'rgba(16, 185, 129, 0.12)'
+                                  : 'var(--secondary)',
+                              border:
+                                status === 'conclue'
+                                  ? '1px solid rgba(16, 185, 129, 0.3)'
+                                  : '1px solid var(--border)',
+                              color:
+                                status === 'conclue'
+                                  ? 'var(--pipeline-concluded-color, #047857)'
+                                  : 'var(--foreground)'
+                            }}
+                            className="tabular-nums"
+                          >
+                            {status === 'conclue'
+                              ? `${lang === 'en' ? 'Revenue' : 'CA'} : ${formatCompactAmount(colAmount, lang)} ${currency || ''}`
+                              : `${formatCompactAmount(colAmount, lang)} ${currency || ''}`}
+                          </span>
+                        )}
+                        {status === 'conclue' && !isOrgView && isEndOfMonthPeriod && groupItems.length > 0 && (
+                          <button
+                            type="button"
+                            data-compact-btn="true"
+                            title={t('pipeline.transferToClients')}
+                            onClick={() => handleOpenTransferModal(groupItems)}
+                            disabled={transferMutation.isPending}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 5,
+                              padding: '5px 10px',
+                              fontSize: 11.5,
+                              fontWeight: 700,
+                              borderRadius: 8,
+                              background: 'rgba(16, 185, 129, 0.15)',
+                              border: '1px solid rgba(16, 185, 129, 0.4)',
+                              color: '#10b981',
+                              cursor: transferMutation.isPending ? 'not-allowed' : 'pointer'
+                            }}
+                          >
+                            <FolderArchive size={12} />
+                            <span>{t('pipeline.transferToClients')}</span>
+                          </button>
+                        )}
                       </div>
                     ) : null}
 

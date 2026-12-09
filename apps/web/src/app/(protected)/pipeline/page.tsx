@@ -435,6 +435,46 @@ export default function PipelinePage() {
 
             <span aria-hidden="true" className="hidden sm:inline-block h-3.5 w-px bg-border" />
 
+            <button
+              type="button"
+              data-compact-btn="true"
+              onClick={() => handleStageClick('conclue')}
+              className={`inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] min-w-0 cursor-pointer bg-transparent border-0 p-0 text-left transition-opacity hover:opacity-80 ${
+                activeStage === 'conclue' ? 'underline underline-offset-4' : ''
+              }`}
+              title={
+                lang === 'en'
+                  ? `Filter closed deals (${userStats.conclueCount})`
+                  : `Filtrer les lignes conclues (${userStats.conclueCount})`
+              }
+            >
+              <CheckCircle2 size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span className="text-muted-foreground font-medium truncate">
+                {lang === 'en' ? 'Closed' : 'Conclues'}
+              </span>
+              <span className="font-bold text-foreground tabular-nums shrink-0">{userStats.conclueCount}</span>
+            </button>
+
+            <span aria-hidden="true" className="hidden sm:inline-block h-3.5 w-px bg-border" />
+
+            <div
+              className="inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] min-w-0"
+              title={`${lang === 'en' ? 'Realized revenue' : 'CA réalisé'} : ${new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'fr-FR').format(userStats.concludedAmount)} ${userCurrency}`}
+            >
+              <Banknote size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span className="text-muted-foreground font-medium truncate">
+                {lang === 'en' ? 'Revenue' : 'CA réalisé'}
+              </span>
+              <span
+                className="font-bold tabular-nums shrink-0"
+                style={{ color: 'var(--pipeline-concluded-color, #047857)' }}
+              >
+                {formatCompactAmount(userStats.concludedAmount, lang)} {userCurrency}
+              </span>
+            </div>
+
+            <span aria-hidden="true" className="hidden sm:inline-block h-3.5 w-px bg-border" />
+
             <div
               className="inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] min-w-0"
               title={
@@ -461,21 +501,6 @@ export default function PipelinePage() {
                 {userStats.alertCount}
               </span>
             </div>
-
-            <span aria-hidden="true" className="hidden sm:inline-block h-3.5 w-px bg-border" />
-
-            <button
-              type="button"
-              data-compact-btn="true"
-              onClick={() => handleStageClick('conclue')}
-              className={`inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] min-w-0 cursor-pointer bg-transparent border-0 p-0 text-left transition-opacity hover:opacity-80 ${
-                activeStage === 'conclue' ? 'underline underline-offset-4' : ''
-              }`}
-            >
-              <CheckCircle2 size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span className="text-muted-foreground font-medium truncate">{t('pipeline.closed')}</span>
-              <span className="font-bold text-foreground tabular-nums shrink-0">{userStats.conclueCount}</span>
-            </button>
           </div>
         </div>
       ) : null}
