@@ -124,6 +124,18 @@ export interface PipelineStatsSummary {
   lossRate: number
   /** Taux de conversion global en % (conclues / total) */
   conversionRate: number
+  /** Nombre total de lignes (toutes étapes confondues) */
+  totalLines: number
+  /** Nombre de lignes actives en cours (prospection + négociation) */
+  activeLinesCount: number
+  /** Lignes en prospection */
+  prospectionLines: number
+  /** Lignes en négociation */
+  negociationLines: number
+  /** Lignes gagnées / conclues */
+  concludedLines: number
+  /** Lignes perdues */
+  lostLines: number
 }
 
 /**
@@ -131,38 +143,47 @@ export interface PipelineStatsSummary {
  */
 export function calculatePipelineStats(items: PipelineItemLike[]): PipelineStatsSummary {
   let prospectionCount = 0
+  let prospectionLines = 0
   let prospectionAmount = 0
   let negociationCount = 0
+  let negociationLines = 0
   let negociationAmount = 0
   let conclueCount = 0
+  let concludedLines = 0
   let concludedAmount = 0
   let perdueCount = 0
+  let lostLines = 0
   let lostAmount = 0
-  let totalLineCount = 0
+  let totalLines = 0
 
   for (const item of items) {
     const status = normalizePipelineStatus(item.status)
     const amount = typeof item.amount === 'number' ? item.amount : Number(item.amount) || 0
     const lineCount = getItemLineCount(item)
-    totalLineCount += lineCount
+    totalLines += lineCount
 
     if (status === 'prospection') {
-      prospectionCount += lineCount
+      prospectionCount++
+      prospectionLines += lineCount
       prospectionAmount += amount
     } else if (status === 'negociation') {
-      negociationCount += lineCount
+      negociationCount++
+      negociationLines += lineCount
       negociationAmount += amount
     } else if (status === 'conclue') {
-      conclueCount += lineCount
+      conclueCount++
+      concludedLines += lineCount
       concludedAmount += amount
     } else if (status === 'perdue') {
-      perdueCount += lineCount
+      perdueCount++
+      lostLines += lineCount
       lostAmount += amount
     }
   }
 
-  const totalCount = totalLineCount
+  const totalCount = items.length
   const activeCount = prospectionCount + negociationCount
+  const activeLinesCount = prospectionLines + negociationLines
   const activePipelineAmount = prospectionAmount + negociationAmount
   const conversionRate = totalCount > 0 ? Math.round((conclueCount / totalCount) * 100) : 0
   const lossRate = totalCount > 0 ? Math.round((perdueCount / totalCount) * 100) : 0
@@ -180,7 +201,13 @@ export function calculatePipelineStats(items: PipelineItemLike[]): PipelineStats
     perdueCount,
     lostAmount,
     lossRate,
-    conversionRate
+    conversionRate,
+    totalLines,
+    activeLinesCount,
+    prospectionLines,
+    negociationLines,
+    concludedLines,
+    lostLines
   }
 }
 

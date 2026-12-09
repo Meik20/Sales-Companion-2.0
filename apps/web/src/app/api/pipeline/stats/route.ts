@@ -130,12 +130,16 @@ export async function GET(request: NextRequest) {
     }
 
     let prospectionCount = 0
+    let prospectionLines = 0
     let prospectionAmount = 0
     let negociationCount = 0
+    let negotiationLines = 0
     let negociationAmount = 0
     let conclueCount = 0
+    let conclusionLines = 0
     let concludedAmount = 0
     let lostCount = 0
+    let lostLines = 0
 
     for (const doc of docs) {
       const data = doc.data()
@@ -144,18 +148,22 @@ export async function GET(request: NextRequest) {
       const lines = getItemLineCount(data)
 
       if (['prospection', 'prospect', 'to_contact', 'contact', 'nouveau', 'lead'].includes(st)) {
-        prospectionCount += lines
+        prospectionCount++
+        prospectionLines += lines
         prospectionAmount += amt
       } else if (['negociation', 'negotiation', 'in_progress', 'en_cours'].includes(st)) {
-        negociationCount += lines
+        negociationCount++
+        negotiationLines += lines
         negociationAmount += amt
       } else if (['conclue', 'conclusion', 'won', 'closed', 'gagne', 'signe'].includes(st)) {
         if (isConcludedInPeriod(data)) {
-          conclueCount += lines
+          conclueCount++
+          conclusionLines += lines
           concludedAmount += amt
         }
       } else if (st === 'lost' || st === 'perdu' || st === 'perdue') {
-        lostCount += lines
+        lostCount++
+        lostLines += lines
       }
     }
 
@@ -170,6 +178,11 @@ export async function GET(request: NextRequest) {
       negotiation: negociationCount,
       conclusion: conclueCount,
       lost: lostCount,
+      prospectionLines,
+      negotiationLines,
+      conclusionLines,
+      activeLines: prospectionLines + negotiationLines,
+      lostLines,
       conversionRate,
       prospectionAmount,
       negotiationAmount: negociationAmount,

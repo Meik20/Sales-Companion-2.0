@@ -158,19 +158,15 @@ export async function GET(request: NextRequest) {
       }
     })
 
-    // Global stats: prospection and negociation represent ongoing active pipeline (weighted by lineCount)
-    const totalProspection = items
-      .filter((i) => normalizeStatus(i.status) === 'prospection')
-      .reduce((acc, i) => acc + getItemLineCount(i), 0)
-    const totalNegociation = items
-      .filter((i) => normalizeStatus(i.status) === 'negociation')
-      .reduce((acc, i) => acc + getItemLineCount(i), 0)
+    // Global stats: prospection and negociation represent ongoing active pipeline (opportunities count)
+    const totalProspection = items.filter((i) => normalizeStatus(i.status) === 'prospection').length
+    const totalNegociation = items.filter((i) => normalizeStatus(i.status) === 'negociation').length
 
     // Concluded deals are strictly filtered by the selected period
     const periodConcludedItems = items.filter(
       (i) => normalizeStatus(i.status) === 'conclue' && isConcludedInPeriod(i)
     )
-    const totalConclue = periodConcludedItems.reduce((acc, i) => acc + getItemLineCount(i), 0)
+    const totalConclue = periodConcludedItems.length
     const totalItems = totalProspection + totalNegociation + totalConclue
     const overallConversionRate = totalItems > 0 ? Math.round((totalConclue / totalItems) * 100) : 0
 
@@ -227,16 +223,19 @@ export async function GET(request: NextRequest) {
     const memberStats = canonicalMembers
       .map((m) => {
         const memberItems = memberGroups[m.uid] ?? []
-        const p = memberItems
-          .filter((i) => normalizeStatus(i.status) === 'prospection')
-          .reduce((acc, i) => acc + getItemLineCount(i), 0)
-        const n = memberItems
-          .filter((i) => normalizeStatus(i.status) === 'negociation')
-          .reduce((acc, i) => acc + getItemLineCount(i), 0)
+        const p = memberItems.filter((i) => normalizeStatus(i.status) === 'prospection').length
+        const n = memberItems.filter((i) => normalizeStatus(i.status) === 'negociation').length
         const memberConcluded = memberItems.filter(
           (i) => normalizeStatus(i.status) === 'conclue' && isConcludedInPeriod(i)
         )
-        const c = memberConcluded.reduce((acc, i) => acc + getItemLineCount(i), 0)
+        const c = memberConcluded.length
+        const pLines = memberItems
+          .filter((i) => normalizeStatus(i.status) === 'prospection')
+          .reduce((acc, i) => acc + getItemLineCount(i), 0)
+        const nLines = memberItems
+          .filter((i) => normalizeStatus(i.status) === 'negociation')
+          .reduce((acc, i) => acc + getItemLineCount(i), 0)
+        const cLines = memberConcluded.reduce((acc, i) => acc + getItemLineCount(i), 0)
         const total = p + n + c
 
         const memberRevenue = memberConcluded.reduce(
@@ -263,7 +262,7 @@ export async function GET(request: NextRequest) {
         const memberTarget = targetsByMember[m.uid] || targetsByMember[m.accessId]
         const targetVol = memberTarget?.targetVolume ?? null
         const targetVal = memberTarget?.targetValue ?? null
-        const volRate = targetVol && targetVol > 0 ? Math.round((c / targetVol) * 100) : null
+        const volRate = targetVol && targetVol > 0 ? Math.round((cLines / targetVol) * 100) : null
         const valRate = targetVal && targetVal > 0 ? Math.round((memberRevenue / targetVal) * 100) : null
 
         return {
@@ -273,6 +272,9 @@ export async function GET(request: NextRequest) {
           prospection: p,
           negociation: n,
           conclue: c,
+          prospectionLines: pLines,
+          negociationLines: nLines,
+          concludedLines: cLines,
           total,
           conversionRate: total > 0 ? Math.round((c / total) * 100) : 0,
           revenue: memberRevenue,

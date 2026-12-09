@@ -159,13 +159,12 @@ export function TeamManagerPerformanceCard({
       }
 
       const amt = Number(item.amount) || 0
-      const lines = getItemLineCount(item)
 
       if (['prospection', 'prospect', 'to_contact', 'contact', 'nouveau', 'lead'].includes(st)) {
-        prospectionCount += lines
+        prospectionCount++
         activePipelineAmount += amt
       } else if (['negociation', 'negotiation', 'in_progress', 'en_cours'].includes(st)) {
-        negociationCount += lines
+        negociationCount++
         activePipelineAmount += amt
       } else if (['conclue', 'conclusion', 'won', 'closed', 'gagne', 'signe'].includes(st)) {
         const concludedDate = safeParseDate((item as Record<string, unknown>).concludedAt ?? item.updatedAt)
@@ -174,7 +173,7 @@ export function TeamManagerPerformanceCard({
           concludedDate! >= periodBounds.start &&
           concludedDate! <= periodBounds.end
         if (inPeriod) {
-          conclueCount += lines
+          conclueCount++
           concludedAmount += amt
         }
       }
@@ -186,10 +185,8 @@ export function TeamManagerPerformanceCard({
       ? supervisorsCount
       : (managers ? managers.filter((m) => !m.isSenior && (m as any).orgRole !== 'executive').length : 0)
 
-    const totalLines = items.reduce((acc, it) => acc + getItemLineCount(it), 0)
-
     return {
-      totalCount: totalLines,
+      totalCount: items.length,
       activeCount: prospectionCount + negociationCount,
       prospectionCount,
       negociationCount,
@@ -202,7 +199,7 @@ export function TeamManagerPerformanceCard({
       memberCount: memberIds.size,
       teamManagersCount,
       unassignedCount,
-      conversionRate: totalLines > 0 ? Math.round((conclueCount / totalLines) * 100) : 0
+      conversionRate: items.length > 0 ? Math.round((conclueCount / items.length) * 100) : 0
     }
   }, [items, manager?.uid, isGlobal, managers, periodBounds, supervisorsCount, lang, countryCode])
 

@@ -1,4 +1,4 @@
-﻿import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { adminDb, adminAuth } from '@/lib/firebase-admin'
 import { sendEmail } from '@/utils/email'
 import { PLAN_LIMITS } from '@sales-companion/shared'

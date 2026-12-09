@@ -821,6 +821,7 @@ export function UserPipelineKanban({
         {visibleColumns.map((col) => {
           const colItems = columns[col.id] || []
           const colAmount = colItems.reduce((acc, it) => acc + (Number(it.amount) || 0), 0)
+          const colLines = colItems.reduce((acc, it) => acc + getItemLineCount(it as { lineCount?: unknown }), 0)
           const ColIcon = col.icon
           const KANBAN_PAGE_SIZE = 25
           const totalPages = Math.max(1, Math.ceil(colItems.length / KANBAN_PAGE_SIZE))
@@ -884,6 +885,22 @@ export function UserPipelineKanban({
                   </span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  {colLines > colItems.length && (
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 700,
+                        color: col.color,
+                        background: `${col.accent}15`,
+                        border: `1px solid ${col.accent}33`,
+                        borderRadius: 6,
+                        padding: '2px 7px',
+                        whiteSpace: 'nowrap'
+                      }}
+                    >
+                      {colLines} {lang === 'en' ? 'lines' : 'lig.'}
+                    </span>
+                  )}
                   {(colAmount > 0 || col.id === 'conclue') && (
                     <span
                       style={{

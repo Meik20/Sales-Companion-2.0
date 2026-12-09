@@ -2038,6 +2038,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
     prospectionCount: number
     negociationCount: number
     conclueCount: number
+    concludedLines: number
     overdueCount: number
     activePipelineAmount: number
     totalAmount: number
@@ -2095,6 +2096,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
             prospectionCount: 0,
             negociationCount: 0,
             conclueCount: 0,
+            concludedLines: 0,
             overdueCount: 0,
             activePipelineAmount: 0,
             totalAmount: 0,
@@ -2105,12 +2107,12 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
         const amt = Number(item.amount) || 0
         const lines = getItemLineCount(item)
         if (st === 'prospection') {
-          summary.totalCount += lines
-          summary.prospectionCount += lines
+          summary.totalCount++
+          summary.prospectionCount++
           summary.activePipelineAmount += amt
         } else if (st === 'negociation') {
-          summary.totalCount += lines
-          summary.negociationCount += lines
+          summary.totalCount++
+          summary.negociationCount++
           summary.activePipelineAmount += amt
         } else if (st === 'conclue') {
           const rawDate = (item as any).concludedAt ?? item.updatedAt
@@ -2121,8 +2123,9 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
             concludedDate! >= periodBounds.start &&
             concludedDate! <= periodBounds.end
           if (inPeriod) {
-            summary.totalCount += lines
-            summary.conclueCount += lines
+            summary.totalCount++
+            summary.conclueCount++
+            summary.concludedLines += lines
             summary.concludedAmount += amt
           }
         }
@@ -2158,6 +2161,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
         prospectionCount: 0,
         negociationCount: 0,
         conclueCount: 0,
+        concludedLines: 0,
         overdueCount: 0,
         activePipelineAmount: 0,
         totalAmount: 0,
@@ -2192,12 +2196,12 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
       const amt = Number(item.amount) || 0
       const lines = getItemLineCount(item)
       if (st === 'prospection') {
-        summary.totalCount += lines
-        summary.prospectionCount += lines
+        summary.totalCount++
+        summary.prospectionCount++
         summary.activePipelineAmount += amt
       } else if (st === 'negociation') {
-        summary.totalCount += lines
-        summary.negociationCount += lines
+        summary.totalCount++
+        summary.negociationCount++
         summary.activePipelineAmount += amt
       } else if (st === 'conclue') {
         const rawDate = (item as any).concludedAt ?? item.updatedAt
@@ -2208,8 +2212,9 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
           concludedDate! >= periodBounds.start &&
           concludedDate! <= periodBounds.end
         if (inPeriod) {
-          summary.totalCount += lines
-          summary.conclueCount += lines
+          summary.totalCount++
+          summary.conclueCount++
+          summary.concludedLines += lines
           summary.concludedAmount += amt
         }
       }
@@ -2948,7 +2953,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
 
               const pctVolume =
                 activeTarget?.targetVolume != null && activeTarget.targetVolume > 0
-                  ? Math.round((activeMemberSummary.conclueCount / activeTarget.targetVolume) * 100)
+                  ? Math.round((activeMemberSummary.concludedLines / activeTarget.targetVolume) * 100)
                   : null
 
               const pctValue =
@@ -3046,7 +3051,7 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                       >
                         <span style={{ color: 'var(--muted-foreground, #64748b)', fontWeight: 600 }}>{t('pipeline.volumeLabel')} :</span>
                         <span style={{ fontWeight: 700, color: 'var(--foreground, #f1f5f9)' }}>
-                          {activeMemberSummary.conclueCount} / {activeTarget.targetVolume != null && activeTarget.targetVolume > 0 ? (activeTarget.targetVolume < 10 ? `0${activeTarget.targetVolume}` : activeTarget.targetVolume) : '00'}{' '}
+                          {activeMemberSummary.concludedLines} / {activeTarget.targetVolume != null && activeTarget.targetVolume > 0 ? (activeTarget.targetVolume < 10 ? `0${activeTarget.targetVolume}` : activeTarget.targetVolume) : '00'}{' '}
                           {pctVolume != null && (
                             <strong style={{ color: getScoreColor(pctVolume) }}>
                               ({pctVolume}%)

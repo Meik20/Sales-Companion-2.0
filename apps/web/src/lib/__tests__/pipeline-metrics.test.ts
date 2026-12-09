@@ -89,7 +89,7 @@ describe('pipeline-metrics canonical calculation rules', () => {
       expect(stats.conversionRate).toBe(0)
     })
 
-    it('sums lineCount across all stages and keeps conversionRate bounded <= 100%', () => {
+    it('distinguishes opportunity counts from line counts across all stages', () => {
       const multiLineItems = [
         { id: '1', status: 'prospection', amount: 50000, lineCount: 5 },
         { id: '2', status: 'negociation', amount: 30000, lineCount: 3 },
@@ -102,14 +102,22 @@ describe('pipeline-metrics canonical calculation rules', () => {
       expect(getItemLineCount({ lineCount: '4' })).toBe(4)
 
       const stats = calculatePipelineStats(multiLineItems)
-      expect(stats.prospectionCount).toBe(5)
-      expect(stats.negociationCount).toBe(3)
-      expect(stats.activeCount).toBe(8)
-      expect(stats.conclueCount).toBe(10)
-      expect(stats.perdueCount).toBe(2)
-      expect(stats.totalCount).toBe(20)
-      expect(stats.conversionRate).toBe(50) // 10 / 20 = 50%
-      expect(stats.lossRate).toBe(10) // 2 / 20 = 10%
+      // Opportunity counts (cards / deals)
+      expect(stats.prospectionCount).toBe(1)
+      expect(stats.negociationCount).toBe(1)
+      expect(stats.activeCount).toBe(2)
+      expect(stats.conclueCount).toBe(1)
+      expect(stats.perdueCount).toBe(1)
+      expect(stats.totalCount).toBe(4)
+      expect(stats.conversionRate).toBe(25) // 1 / 4 = 25%
+      expect(stats.lossRate).toBe(25) // 1 / 4 = 25%
+      // Line counts (volume)
+      expect(stats.prospectionLines).toBe(5)
+      expect(stats.negociationLines).toBe(3)
+      expect(stats.activeLinesCount).toBe(8)
+      expect(stats.concludedLines).toBe(10)
+      expect(stats.lostLines).toBe(2)
+      expect(stats.totalLines).toBe(20)
       expect(stats.activePipelineAmount).toBe(80000)
       expect(stats.concludedAmount).toBe(120000)
     })

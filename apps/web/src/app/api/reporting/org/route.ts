@@ -271,6 +271,7 @@ export async function GET(request: NextRequest) {
     // 3. Comptes globaux et montants
     // total est recalculé après la boucle (prospection + négociation + conclues filtrées par période)
     const globalCounts = { prospection: 0, negociation: 0, conclue: 0, perdue: 0, total: 0 }
+    const globalLineCounts = { prospection: 0, negociation: 0, conclue: 0, perdue: 0, total: 0 }
     let totalConcludedAmount = 0
     let totalPipelineValue = 0
     let totalLostAmount = 0
@@ -282,17 +283,21 @@ export async function GET(request: NextRequest) {
       const lines = getItemLineCount(item)
       if (ns === 'conclue') {
         if (isConcludedInPeriod(item)) {
-          globalCounts.conclue += lines
+          globalCounts.conclue++
+          globalLineCounts.conclue += lines
           totalConcludedAmount += amt
         }
       } else if (ns === 'prospection') {
-        globalCounts.prospection += lines
+        globalCounts.prospection++
+        globalLineCounts.prospection += lines
         totalPipelineValue += amt
       } else if (ns === 'negociation') {
-        globalCounts.negociation += lines
+        globalCounts.negociation++
+        globalLineCounts.negociation += lines
         totalPipelineValue += amt
       } else if (ns === 'perdue') {
-        globalCounts.perdue += lines
+        globalCounts.perdue++
+        globalLineCounts.perdue += lines
         totalLostAmount += amt
         const r = (item.lossReason as string) || 'other'
         lossReasonsSummary[r] = (lossReasonsSummary[r] || 0) + 1
@@ -302,14 +307,35 @@ export async function GET(request: NextRequest) {
     // Recalcul du total : prospection + négociation + conclues filtrées par période
     // (exclut les conclues hors-période encore en Firestore pendant le J+3)
     globalCounts.total = globalCounts.prospection + globalCounts.negociation + globalCounts.conclue
+    globalLineCounts.total = globalLineCounts.prospection + globalLineCounts.negociation + globalLineCounts.conclue
 
     // 4. Stats et CA par manager
     const statsByManager: Record<
       string,
-      { prospection: number; negociation: number; conclue: number; perdue: number; total: number; concludedAmount: number }
+      {
+        prospection: number
+        negociation: number
+        conclue: number
+        perdue: number
+        total: number
+        prospectionLines: number
+        negociationLines: number
+        concludedLines: number
+        concludedAmount: number
+      }
     > = {}
     for (const uid of managerUids) {
-      statsByManager[uid] = { prospection: 0, negociation: 0, conclue: 0, perdue: 0, total: 0, concludedAmount: 0 }
+      statsByManager[uid] = {
+        prospection: 0,
+        negociation: 0,
+        conclue: 0,
+        perdue: 0,
+        total: 0,
+        prospectionLines: 0,
+        negociationLines: 0,
+        concludedLines: 0,
+        concludedAmount: 0
+      }
     }
     for (const item of allItems) {
       const uid = item.managerUid
@@ -318,12 +344,15 @@ export async function GET(request: NextRequest) {
         const lines = getItemLineCount(item)
         if (ns === 'conclue') {
           if (isConcludedInPeriod(item)) {
-            statsByManager[uid].conclue += lines
+            statsByManager[uid].conclue++
+            statsByManager[uid].concludedLines += lines
             const amt = typeof item.amount === 'number' ? item.amount : Number(item.amount) || 0
             statsByManager[uid].concludedAmount += amt
           }
         } else if (ns === 'prospection' || ns === 'negociation' || ns === 'perdue') {
-          statsByManager[uid][ns] += lines
+          statsByManager[uid][ns]++
+          if (ns === 'prospection') statsByManager[uid].prospectionLines += lines
+          if (ns === 'negociation') statsByManager[uid].negociationLines += lines
         }
       }
     }
@@ -417,6 +446,9 @@ export async function GET(request: NextRequest) {
             conclue: statsByManager[smUid]?.conclue ?? 0,
             perdue: statsByManager[smUid]?.perdue ?? 0,
             total: statsByManager[smUid]?.total ?? 0,
+            prospectionLines: statsByManager[smUid]?.prospectionLines ?? 0,
+            negociationLines: statsByManager[smUid]?.negociationLines ?? 0,
+            concludedLines: statsByManager[smUid]?.concludedLines ?? 0,
             concludedAmount: statsByManager[smUid]?.concludedAmount ?? 0
           }
           let smTargetVolume = 0
@@ -431,6 +463,9 @@ export async function GET(request: NextRequest) {
                 smStats.conclue += tmStats.conclue
                 smStats.perdue += tmStats.perdue
                 smStats.total += tmStats.total
+                smStats.prospectionLines += tmStats.prospectionLines
+                smStats.negociationLines += tmStats.negociationLines
+                smStats.concludedLines += tmStats.concludedLines
                 smStats.concludedAmount += tmStats.concludedAmount
               }
             }
@@ -441,7 +476,7 @@ export async function GET(request: NextRequest) {
             }
           })
 
-          const volRate = calculateAttainmentRate(smStats.conclue, smTargetVolume)
+          const volRate = calculateAttainmentRate(smStats.concludedLines, smTargetVolume)
           const valRate = calculateAttainmentRate(smStats.concludedAmount, smTargetValue)
 
           return {
@@ -460,9 +495,18 @@ export async function GET(request: NextRequest) {
         .sort((a, b) => b.stats.conclue - a.stats.conclue || b.stats.concludedAmount - a.stats.concludedAmount)
       : teamManagerUids
         .map((uid) => {
-          const mStats = statsByManager[uid] ?? { prospection: 0, negociation: 0, conclue: 0, total: 0, concludedAmount: 0 }
+          const mStats = statsByManager[uid] ?? {
+            prospection: 0,
+            negociation: 0,
+            conclue: 0,
+            total: 0,
+            prospectionLines: 0,
+            negociationLines: 0,
+            concludedLines: 0,
+            concludedAmount: 0
+          }
           const mTgt = targetsByManager[uid] ?? { targetVolume: 0, targetValue: 0 }
-          const volRate = calculateAttainmentRate(mStats.conclue, mTgt.targetVolume)
+          const volRate = calculateAttainmentRate(mStats.concludedLines, mTgt.targetVolume)
           const valRate = calculateAttainmentRate(mStats.concludedAmount, mTgt.targetValue)
 
           return {
@@ -484,8 +528,8 @@ export async function GET(request: NextRequest) {
     const conversionRate =
       globalCounts.total > 0 ? Math.round((globalCounts.conclue / globalCounts.total) * 100) : 0
 
-    // 8. Taux d'atteinte consolidés
-    const orgVolumeAttainment = calculateAttainmentRate(globalCounts.conclue, orgTargetVolume)
+    // 8. Taux d'atteinte consolidés (volume mesuré en lignes conclues)
+    const orgVolumeAttainment = calculateAttainmentRate(globalLineCounts.conclue, orgTargetVolume)
     const orgValueAttainment = calculateAttainmentRate(totalConcludedAmount, orgTargetValue)
 
     // 9. Activité récente (10 derniers prospects conclus avec résolution des noms)
@@ -557,6 +601,7 @@ export async function GET(request: NextRequest) {
       currency: orgCurrency,
       managers: topPerformers,
       globalCounts,
+      globalLineCounts,
       conversionRate,
       totalConcludedAmount,
       totalPipelineValue,
@@ -565,7 +610,7 @@ export async function GET(request: NextRequest) {
       targets: {
         targetVolume: orgTargetVolume > 0 ? orgTargetVolume : null,
         targetValue: orgTargetValue > 0 ? orgTargetValue : null,
-        volumeRealized: globalCounts.conclue,
+        volumeRealized: globalLineCounts.conclue,
         valueRealized: totalConcludedAmount,
         volumeAttainmentRate: orgVolumeAttainment,
         valueAttainmentRate: orgValueAttainment

@@ -416,6 +416,11 @@ export default function PipelinePage() {
                 {lang === 'en' ? 'Opportunities' : 'Opportunités'}
               </span>
               <span className="font-bold text-foreground tabular-nums shrink-0">{userStats.activeCount}</span>
+              {userStats.activeLinesCount > userStats.activeCount && (
+                <span className="text-[11px] font-semibold text-primary bg-primary/10 border border-primary/20 rounded px-1.5 py-0.5 tabular-nums shrink-0">
+                  {userStats.activeLinesCount} {lang === 'en' ? 'lines' : 'lignes'}
+                </span>
+              )}
             </div>
 
             <span aria-hidden="true" className="hidden sm:inline-block h-3.5 w-px bg-border" />
@@ -453,6 +458,11 @@ export default function PipelinePage() {
                 {lang === 'en' ? 'Closed' : 'Conclues'}
               </span>
               <span className="font-bold text-foreground tabular-nums shrink-0">{userStats.conclueCount}</span>
+              {userStats.concludedLines > userStats.conclueCount && (
+                <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded px-1.5 py-0.5 tabular-nums shrink-0">
+                  {userStats.concludedLines} {lang === 'en' ? 'lines' : 'lignes'}
+                </span>
+              )}
             </button>
 
             <span aria-hidden="true" className="hidden sm:inline-block h-3.5 w-px bg-border" />
