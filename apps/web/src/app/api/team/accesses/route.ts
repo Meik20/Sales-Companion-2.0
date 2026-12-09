@@ -87,6 +87,12 @@ export async function POST(request: NextRequest) {
       managerEmail: managerData?.email || null,
       orgCode: managerOrgCode,
       segment: managerData?.segment || null,
+      zone: managerData?.zone || null,
+      displaySegment:
+        managerData?.displaySegment ||
+        (managerData?.zone && managerData?.segment
+          ? `${managerData.segment} (${managerData.zone})`
+          : managerData?.segment || null),
       seniorManagerUid:
         managerData?.seniorManagerUid ||
         (managerData?.orgRole === 'senior_manager' ? managerUid : null),

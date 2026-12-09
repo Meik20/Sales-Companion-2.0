@@ -197,6 +197,9 @@ export async function POST(request: NextRequest) {
     let managerExpiresAt: string | null = null
     let managerStartedAt: string | null = null
     let managerExpired = false
+    let inheritedSegment: string | null = data.segment ?? null
+    let inheritedZone: string | null = data.zone ?? null
+    let inheritedDisplaySegment: string | null = data.displaySegment ?? null
     const mUid = data.managerUid ?? data.managerId
     // DEFENSE IN DEPTH : Seuls les rôles 'member' et 'support_agent' peuvent être activés via invitation.
     // Aucune invitation ne peut conférer de rôle admin, manager ou supérieur.
@@ -219,6 +222,13 @@ export async function POST(request: NextRequest) {
           managerExpiresAt = mData?.subscriptionExpiresAt ?? mData?.planExpiresAt ?? null
           managerStartedAt = mData?.subscriptionStartedAt ?? null
           managerExpired = mData?.subscriptionExpired ?? false
+          if (mData?.segment) inheritedSegment = mData.segment
+          if (mData?.zone !== undefined) inheritedZone = mData.zone ?? null
+          inheritedDisplaySegment =
+            mData?.displaySegment ??
+            (inheritedZone && inheritedSegment
+              ? `${inheritedSegment} (${inheritedZone})`
+              : inheritedSegment ?? null)
         }
       } catch (err) {
         console.warn('[team/activate] Failed to fetch manager plan:', err)
@@ -261,6 +271,9 @@ export async function POST(request: NextRequest) {
           firebaseUid: uid,
           activatedAt: new Date(),
           activatedUid: uid,
+          segment: inheritedSegment,
+          zone: inheritedZone,
+          displaySegment: inheritedDisplaySegment,
           ...(userRole !== 'support_agent'
             ? { plan: memberPlan, dailyLimit: memberDailyLimit }
             : {})
@@ -292,7 +305,9 @@ export async function POST(request: NextRequest) {
             activated: true,
             emailVerified: true,
             orgCode: data.orgCode ?? null,
-            segment: data.segment ?? null,
+            segment: inheritedSegment,
+            zone: inheritedZone,
+            displaySegment: inheritedDisplaySegment,
             seniorManagerUid: data.seniorManagerUid ?? null,
             company: data.company ?? null,
             sector: data.sector ?? null,

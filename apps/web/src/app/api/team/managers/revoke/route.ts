@@ -179,6 +179,11 @@ export async function POST(request: NextRequest) {
     const successorName =
       successorData.displayName || successorData.name || successorData.email || (effectiveSuccessorUid === callerUid ? 'Senior Manager' : 'Team Manager')
     const successorEmail = successorData.email || ''
+    const successorSegment = successorData.segment ?? null
+    const successorZone = successorData.zone ?? null
+    const successorDisplaySegment =
+      successorData.displaySegment ??
+      (successorZone && successorSegment ? `${successorSegment} (${successorZone})` : successorSegment ?? null)
 
     const now = new Date()
 
@@ -268,6 +273,9 @@ export async function POST(request: NextRequest) {
         managerName: successorName,
         managerEmail: successorEmail,
         previousManagerUid: targetManagerUid,
+        segment: successorSegment,
+        zone: successorZone,
+        displaySegment: successorDisplaySegment,
         updatedAt: now
       })
       transferredAccessesCount++
@@ -281,6 +289,9 @@ export async function POST(request: NextRequest) {
       batch.update(d.ref, {
         managerUid: effectiveSuccessorUid,
         previousManagerUid: targetManagerUid,
+        segment: successorSegment,
+        zone: successorZone,
+        displaySegment: successorDisplaySegment,
         updatedAt: now
       })
       transferredMembersCount++

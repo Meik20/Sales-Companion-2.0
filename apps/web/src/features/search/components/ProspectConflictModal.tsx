@@ -29,6 +29,7 @@ export interface ProspectConflictInfo {
   segment?: string | null
   isSameTeam?: boolean
   isSameUser?: boolean
+  canAddAdditionalOffer?: boolean
   isFromManagerProspects?: boolean
   isConcluded?: boolean
   updatedAt?: string | null
@@ -37,9 +38,16 @@ export interface ProspectConflictInfo {
 interface ProspectConflictModalProps {
   conflict: ProspectConflictInfo | null
   onClose: () => void
+  onConfirmAdditionalOffer?: () => void
+  isSubmittingAdditionalOffer?: boolean
 }
 
-export function ProspectConflictModal({ conflict, onClose }: ProspectConflictModalProps) {
+export function ProspectConflictModal({
+  conflict,
+  onClose,
+  onConfirmAdditionalOffer,
+  isSubmittingAdditionalOffer = false
+}: ProspectConflictModalProps) {
   const { t, lang } = useTranslation()
   const [mounted, setMounted] = useState(false)
 
@@ -159,7 +167,14 @@ export function ProspectConflictModal({ conflict, onClose }: ProspectConflictMod
 
   // Message d'avertissement
   const getWarningDesc = () => {
-    if (isSameUser) return t('search.conflictSelfDesc')
+    if (isSameUser) {
+      if (onConfirmAdditionalOffer) {
+        return lang === 'en'
+          ? 'This company is already in your portfolio. You can cancel or create a new opportunity for another offer.'
+          : 'Cette entreprise est déjà dans votre portefeuille. Vous pouvez annuler ou créer une nouvelle opportunité pour une autre offre.'
+      }
+      return t('search.conflictSelfDesc')
+    }
     if (isConcludedConflict)
       return (
         t('search.conflictConcludedDesc') ||
@@ -333,15 +348,38 @@ export function ProspectConflictModal({ conflict, onClose }: ProspectConflictMod
           </div>
         </div>
 
-        {/* Bouton d'action unique */}
-        <div className="flex justify-end pt-1">
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 active:scale-[0.98] transition-all duration-150 shadow-sm cursor-pointer"
-          >
-            {t('search.conflictClose') || 'Compris'}
-          </button>
+        {/* Boutons d'action */}
+        <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-1">
+          {isSameUser && onConfirmAdditionalOffer ? (
+            <>
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={isSubmittingAdditionalOffer}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-border bg-secondary text-foreground font-semibold text-sm hover:bg-secondary/80 transition-all duration-150 cursor-pointer disabled:opacity-50"
+              >
+                {lang === 'en' ? 'Cancel' : 'Annuler'}
+              </button>
+              <button
+                type="button"
+                onClick={onConfirmAdditionalOffer}
+                disabled={isSubmittingAdditionalOffer}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 active:scale-[0.98] transition-all duration-150 shadow-sm cursor-pointer disabled:opacity-50"
+              >
+                {isSubmittingAdditionalOffer
+                  ? (lang === 'en' ? 'Creating...' : 'Création...')
+                  : (lang === 'en' ? 'Create new offer' : 'Créer une nouvelle offre')}
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 active:scale-[0.98] transition-all duration-150 shadow-sm cursor-pointer"
+            >
+              {t('search.conflictClose') || 'Compris'}
+            </button>
+          )}
         </div>
       </div>
     </div>

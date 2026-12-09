@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useMemo, useState, useRef } from 'react'
 import { FormField } from '@/components/forms/FormField'
@@ -214,8 +214,7 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
     }
   }, [countryCode])
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
+  async function submitPipelineItem(allowAdditionalOffer = false) {
     if (!user) {
       setError(t('auth.accessImpossible'))
       return
@@ -254,6 +253,7 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
         note: note.trim() || undefined,
         nextAction: nextAction.trim() || undefined,
         nextDate: null,
+        allowAdditionalOffer,
         lastVisitLocation: location
           ? {
               latitude: location.latitude,
@@ -265,6 +265,7 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
         createdAt: null,
         updatedAt: null
       })
+      setConflictData(null)
       setCompanyName('')
       setCompanyPhone('')
       setCompanyEmail('')
@@ -290,6 +291,11 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
         setError(getErrorMessage(err))
       }
     }
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    void submitPipelineItem(false)
   }
 
   return (
@@ -694,6 +700,10 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
       <ProspectConflictModal
         conflict={conflictData}
         onClose={() => setConflictData(null)}
+        onConfirmAdditionalOffer={
+          conflictData?.isSameUser ? () => void submitPipelineItem(true) : undefined
+        }
+        isSubmittingAdditionalOffer={mutation.isPending}
       />
     </form>
   )

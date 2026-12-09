@@ -78,6 +78,7 @@ export async function POST(request: NextRequest) {
         companyName: z.string().trim().min(1, 'companyName requis'),
         amount: z.union([z.number(), z.string(), z.null()]).optional(),
         lineCount: z.union([z.number(), z.string(), z.null()]).optional(),
+        allowAdditionalOffer: z.boolean().optional(),
         lastVisitLocation: z
           .object({
             latitude: z.number(),
@@ -113,7 +114,8 @@ export async function POST(request: NextRequest) {
       note,
       nextAction,
       nextDate,
-      lastVisitLocation
+      lastVisitLocation,
+      allowAdditionalOffer
     } = body as {
       companyId?: string
       companyName?: string
@@ -139,6 +141,7 @@ export async function POST(request: NextRequest) {
         accuracy?: number
         visitedAt?: string
       } | null
+      allowAdditionalOffer?: boolean
     }
 
     const callerHomeCountry = ((callerData.country as string) || 'CM').toUpperCase().trim()
@@ -496,39 +499,45 @@ export async function POST(request: NextRequest) {
           (isManagerRole && (cData.managerId === userId || cData.managerUid === userId))
         )
 
-        const conflictStatus = isFromClients
-          ? 'conclue'
-          : isFromPipeline
-            ? (cData.status || 'prospection')
-            : (cData.status === 'assigned' ? 'assigned' : 'new')
+        if (isSameUser && allowAdditionalOffer === true) {
+          // Le même détenteur confirme vouloir ouvrir une nouvelle opportunité (cross-sell / up-sell)
+          // sur une entreprise déjà présente dans son portefeuille.
+        } else {
+          const conflictStatus = isFromClients
+            ? 'conclue'
+            : isFromPipeline
+              ? (cData.status || 'prospection')
+              : (cData.status === 'assigned' ? 'assigned' : 'new')
 
-        return {
-          statusCode: 409,
-          body: {
-            error: 'prospect_already_assigned',
-            code: 'PROSPECT_ALREADY_EXISTS_IN_SEGMENT',
-            message: isSameUser
-              ? 'Vous suivez déjà ce prospect dans votre portefeuille.'
-              : isFromClients || conflictStatus === 'conclue'
-                ? 'Cette entreprise est déjà cliente de votre organisation (statut conclu).'
-                : 'Ce prospect est déjà pris en charge dans votre équipe ou votre segment.',
-            conflict: {
-              companyName: cData.companyName || cData.name || companyName,
-              status: conflictStatus,
-              teamManagerName: resolvedTmName,
-              teamManagerUid: cTmUid,
-              assignedMemberName: resolvedMemberName,
-              assignedMemberUid: cAssignedTo,
-              segment: cData.segment || conflictingItemSegment || callerSegment || null,
-              isSameTeam: Boolean(cTmUid && managerUid && cTmUid.toLowerCase() === managerUid.toLowerCase()),
-              isSameUser,
-              isFromManagerProspects: colName === 'manager_prospects',
-              isConcluded: isFromClients || conflictStatus === 'conclue',
-              updatedAt:
-                cData.concludedAt ||
-                cData.updatedAt?.toDate?.()?.toISOString() ||
-                cData.createdAt?.toDate?.()?.toISOString() ||
-                null
+          return {
+            statusCode: 409,
+            body: {
+              error: 'prospect_already_assigned',
+              code: 'PROSPECT_ALREADY_EXISTS_IN_SEGMENT',
+              message: isSameUser
+                ? 'Vous suivez déjà ce prospect dans votre portefeuille.'
+                : isFromClients || conflictStatus === 'conclue'
+                  ? 'Cette entreprise est déjà cliente de votre organisation (statut conclu).'
+                  : 'Ce prospect est déjà pris en charge dans votre équipe ou votre segment.',
+              conflict: {
+                companyName: cData.companyName || cData.name || companyName,
+                status: conflictStatus,
+                teamManagerName: resolvedTmName,
+                teamManagerUid: cTmUid,
+                assignedMemberName: resolvedMemberName,
+                assignedMemberUid: cAssignedTo,
+                segment: cData.segment || conflictingItemSegment || callerSegment || null,
+                isSameTeam: Boolean(cTmUid && managerUid && cTmUid.toLowerCase() === managerUid.toLowerCase()),
+                isSameUser,
+                canAddAdditionalOffer: isSameUser,
+                isFromManagerProspects: colName === 'manager_prospects',
+                isConcluded: isFromClients || conflictStatus === 'conclue',
+                updatedAt:
+                  cData.concludedAt ||
+                  cData.updatedAt?.toDate?.()?.toISOString() ||
+                  cData.createdAt?.toDate?.()?.toISOString() ||
+                  null
+              }
             }
           }
         }
@@ -581,7 +590,7 @@ export async function POST(request: NextRequest) {
           if (foundIndDoc) break
         }
 
-        if (foundIndDoc) {
+        if (foundIndDoc && allowAdditionalOffer !== true) {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const dData: Record<string, any> = foundIndDoc.data() ?? {}
           return {
@@ -600,6 +609,7 @@ export async function POST(request: NextRequest) {
                 segment: null,
                 isSameTeam: true,
                 isSameUser: true,
+                canAddAdditionalOffer: true,
                 isFromManagerProspects: false,
                 isConcluded: dData.status === 'conclue',
                 updatedAt: dData.updatedAt?.toDate?.()?.toISOString() || null
@@ -688,6 +698,8 @@ export async function POST(request: NextRequest) {
         managerId: userId,
         orgCode: callerData.orgCode ?? null,
         segment: callerData.segment ?? null,
+        zone: callerData.zone ?? null,
+        displaySegment: callerData.displaySegment ?? (callerData.zone && callerData.segment ? `${callerData.segment} (${callerData.zone})` : callerData.segment ?? null),
         seniorManagerUid:
           callerData.seniorManagerUid ||
           (callerData.orgRole === 'senior_manager' ? userId : null),
@@ -774,6 +786,8 @@ export async function POST(request: NextRequest) {
       managerUid: managerUid ?? null,
       orgCode: callerData.orgCode ?? null,
       segment: callerData.segment ?? null,
+      zone: callerData.zone ?? null,
+      displaySegment: callerData.displaySegment ?? (callerData.zone && callerData.segment ? `${callerData.segment} (${callerData.zone})` : callerData.segment ?? null),
       seniorManagerUid:
         callerData.seniorManagerUid ||
         (callerData.orgRole === 'senior_manager' ? userId : null),

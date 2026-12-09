@@ -267,10 +267,19 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // A. Mettre à jour le document utilisateur du commercial
+    // A. Mettre à jour le document utilisateur du commercial (hérite du segment & sous-segment du TM cible)
+    const targetSegment = targetData.segment ?? null
+    const targetZone = targetData.zone ?? null
+    const targetDisplaySegment =
+      targetData.displaySegment ??
+      (targetZone && targetSegment ? `${targetSegment} (${targetZone})` : targetSegment ?? null)
+
     batch.update(memberDoc.ref, {
       managerUid: targetManagerUid,
       previousManagerUid: sourceManagerUid,
+      segment: targetSegment,
+      zone: targetZone,
+      displaySegment: targetDisplaySegment,
       transferredAt: now,
       transferredByUid: callerUid,
       updatedAt: now
@@ -285,6 +294,9 @@ export async function POST(request: NextRequest) {
         managerName: targetManagerName,
         managerEmail: targetManagerEmail,
         previousManagerUid: sourceManagerUid,
+        segment: targetSegment,
+        zone: targetZone,
+        displaySegment: targetDisplaySegment,
         transferredAt: now,
         updatedAt: now
       })

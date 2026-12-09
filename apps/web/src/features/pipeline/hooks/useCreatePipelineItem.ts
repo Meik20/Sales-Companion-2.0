@@ -32,6 +32,7 @@ type PipelineItemInput = {
     accuracy?: number
     visitedAt?: string
   } | null
+  allowAdditionalOffer?: boolean
   enteredAt?: string | null
   assignedAt?: string | null
   createdAt: null
@@ -71,7 +72,8 @@ export function useCreatePipelineItem() {
               note: input.note || '',
               nextAction: input.nextAction || null,
               nextDate: input.nextDate || null,
-              lastVisitLocation: input.lastVisitLocation || null
+              lastVisitLocation: input.lastVisitLocation || null,
+              allowAdditionalOffer: input.allowAdditionalOffer === true
             })
           })
 
