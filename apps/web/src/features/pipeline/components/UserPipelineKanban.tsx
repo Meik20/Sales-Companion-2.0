@@ -451,6 +451,7 @@ function MobileKanban({
   const countryCode = orgCountryCode || fallbackCountryCode
   const { lang } = useTranslation()
   const colAmount = colItems.reduce((acc, it) => acc + (Number(it.amount) || 0), 0)
+  const colLines = colItems.reduce((acc, it) => acc + getItemLineCount(it as { lineCount?: unknown }), 0)
 
   return (
     <div className="pipeline-kanban-column" style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
@@ -567,23 +568,41 @@ function MobileKanban({
           minHeight: 200
         }}
       >
-        {colAmount > 0 && (
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
-            <span
-              style={{
-                fontSize: 11,
-                fontWeight: 700,
-                color: activeCol.color,
-                background: `${activeCol.accent}15`,
-                border: `1px solid ${activeCol.accent}33`,
-                borderRadius: 6,
-                padding: '2px 7px',
-                whiteSpace: 'nowrap'
-              }}
-              title={`${formatFullAmount(colAmount, lang)} ${currency || ''}`}
-            >
-              {formatCompactAmount(colAmount, lang)} {currency || ''}
-            </span>
+        {(colAmount > 0 || colLines > colItems.length) && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6, marginBottom: 8 }}>
+            {colLines > colItems.length && (
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  color: activeCol.color,
+                  background: `${activeCol.accent}15`,
+                  border: `1px solid ${activeCol.accent}33`,
+                  borderRadius: 6,
+                  padding: '2px 7px',
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                {colLines} {lang === 'en' ? 'lines' : 'lig.'}
+              </span>
+            )}
+            {colAmount > 0 && (
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  color: activeCol.color,
+                  background: `${activeCol.accent}15`,
+                  border: `1px solid ${activeCol.accent}33`,
+                  borderRadius: 6,
+                  padding: '2px 7px',
+                  whiteSpace: 'nowrap'
+                }}
+                title={`${formatFullAmount(colAmount, lang)} ${currency || ''}`}
+              >
+                {formatCompactAmount(colAmount, lang)} {currency || ''}
+              </span>
+            )}
           </div>
         )}
         {paginatedColItems.length === 0 ? (

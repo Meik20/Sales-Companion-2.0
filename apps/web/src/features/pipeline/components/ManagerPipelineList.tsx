@@ -2849,8 +2849,14 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
               >
                 {activeMemberSummary.conclueCount}{' '}
                 {activeMemberSummary.conclueCount > 1
-                  ? (lang === 'en' ? 'closed lines' : 'lignes conclues')
-                  : (lang === 'en' ? 'closed line' : 'ligne conclue')}
+                  ? (lang === 'en' ? 'closed deals' : 'opportunités conclues')
+                  : (lang === 'en' ? 'closed deal' : 'opportunité conclue')}
+                {activeMemberSummary.concludedLines > activeMemberSummary.conclueCount && (
+                  <span>
+                    {' · '}
+                    {activeMemberSummary.concludedLines} {lang === 'en' ? 'lines' : 'lignes'}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -3376,6 +3382,10 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                   (sum, item) => sum + (Number((item as any).amount) || 0),
                   0
                 )
+                const colLines = groupItems.reduce(
+                  (sum, item) => sum + getItemLineCount(item),
+                  0
+                )
 
                 return (
                   <div
@@ -3408,6 +3418,23 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                           <Badge variant={statusVariant[status] ?? 'default'}>
                             {statusLabel[status]} ({groupItems.length})
                           </Badge>
+                          {colLines > groupItems.length && (
+                            <span
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 700,
+                                padding: '2px 7px',
+                                borderRadius: 6,
+                                background: 'var(--secondary)',
+                                border: '1px solid var(--border)',
+                                color: 'var(--foreground)',
+                                whiteSpace: 'nowrap'
+                              }}
+                              className="tabular-nums"
+                            >
+                              {colLines} {lang === 'en' ? 'lines' : 'lig.'}
+                            </span>
+                          )}
                           {(colAmount > 0 || status === 'conclue') && (
                             <span
                               title={`${formatFullAmount(colAmount, lang)} ${currency || ''}`}

@@ -167,6 +167,7 @@ export async function GET(request: NextRequest) {
       (i) => normalizeStatus(i.status) === 'conclue' && isConcludedInPeriod(i)
     )
     const totalConclue = periodConcludedItems.length
+    const totalConcludedLines = periodConcludedItems.reduce((acc, i) => acc + getItemLineCount(i), 0)
     const totalItems = totalProspection + totalNegociation + totalConclue
     const overallConversionRate = totalItems > 0 ? Math.round((totalConclue / totalItems) * 100) : 0
 
@@ -487,7 +488,7 @@ export async function GET(request: NextRequest) {
     ).length
 
     const volumeAttainmentRate =
-      totalTargetVolume > 0 ? Math.round((totalConclue / totalTargetVolume) * 100) : null
+      totalTargetVolume > 0 ? Math.round((totalConcludedLines / totalTargetVolume) * 100) : null
     const valueAttainmentRate =
       totalTargetValue > 0 ? Math.round((totalRevenue / totalTargetValue) * 100) : null
 
@@ -501,6 +502,7 @@ export async function GET(request: NextRequest) {
       totalProspection,
       totalNegociation,
       totalConclue,
+      totalConcludedLines,
       overallConversionRate,
       totalRevenue,
       pipelineValue,
@@ -509,7 +511,7 @@ export async function GET(request: NextRequest) {
       targets: {
         targetVolume: totalTargetVolume > 0 ? totalTargetVolume : null,
         targetValue: totalTargetValue > 0 ? totalTargetValue : null,
-        volumeRealized: totalConclue,
+        volumeRealized: totalConcludedLines,
         valueRealized: totalRevenue,
         volumeAttainmentRate,
         valueAttainmentRate

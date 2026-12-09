@@ -15,6 +15,9 @@ export interface OrgReportManager {
     conclue: number
     perdue?: number
     total: number
+    prospectionLines?: number
+    negociationLines?: number
+    concludedLines?: number
     concludedAmount?: number
   }
   targetVolume?: number | null
@@ -46,6 +49,13 @@ export interface OrgReportResult {
   currency?: string | null
   managers: OrgReportManager[]
   globalCounts: {
+    prospection: number
+    negociation: number
+    conclue: number
+    perdue?: number
+    total: number
+  }
+  globalLineCounts?: {
     prospection: number
     negociation: number
     conclue: number

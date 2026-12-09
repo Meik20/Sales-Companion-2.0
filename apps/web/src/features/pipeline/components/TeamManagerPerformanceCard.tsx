@@ -136,6 +136,8 @@ export function TeamManagerPerformanceCard({
     let prospectionCount = 0
     let negociationCount = 0
     let conclueCount = 0
+    let activeLinesCount = 0
+    let concludedLines = 0
     let concludedAmount = 0
     let activePipelineAmount = 0
     let unassignedCount = 0
@@ -159,12 +161,15 @@ export function TeamManagerPerformanceCard({
       }
 
       const amt = Number(item.amount) || 0
+      const lines = getItemLineCount(item)
 
       if (['prospection', 'prospect', 'to_contact', 'contact', 'nouveau', 'lead'].includes(st)) {
         prospectionCount++
+        activeLinesCount += lines
         activePipelineAmount += amt
       } else if (['negociation', 'negotiation', 'in_progress', 'en_cours'].includes(st)) {
         negociationCount++
+        activeLinesCount += lines
         activePipelineAmount += amt
       } else if (['conclue', 'conclusion', 'won', 'closed', 'gagne', 'signe'].includes(st)) {
         const concludedDate = safeParseDate((item as Record<string, unknown>).concludedAt ?? item.updatedAt)
@@ -174,6 +179,7 @@ export function TeamManagerPerformanceCard({
           concludedDate! <= periodBounds.end
         if (inPeriod) {
           conclueCount++
+          concludedLines += lines
           concludedAmount += amt
         }
       }
@@ -188,9 +194,11 @@ export function TeamManagerPerformanceCard({
     return {
       totalCount: items.length,
       activeCount: prospectionCount + negociationCount,
+      activeLinesCount,
       prospectionCount,
       negociationCount,
       conclueCount,
+      concludedLines,
       concludedAmount,
       activePipelineAmount,
       alertCount: alertSummary.alertCount,
@@ -231,11 +239,20 @@ export function TeamManagerPerformanceCard({
       : (tmPeriodReport?.overallConversionRate ?? stats.conversionRate))
     : stats.conversionRate
 
+  const periodConcludedLines: number | null = onSelectPeriod
+    ? (context === 'org'
+      ? (isGlobal
+        ? (orgPeriodReport?.globalLineCounts?.conclue ?? (isHistoricalPeriod ? (orgReportLoading ? null : 0) : stats.concludedLines))
+        : (selectedManagerReport?.stats?.concludedLines ?? (isHistoricalPeriod ? (orgReportLoading ? null : 0) : stats.concludedLines)))
+      : ((tmPeriodReport as any)?.totalConcludedLines ?? (isHistoricalPeriod ? (tmReportLoading ? null : 0) : stats.concludedLines)))
+    : stats.concludedLines
+
   const tgtVol = periodTargets?.targetVolume ?? null
   const tgtVal = periodTargets?.targetValue ?? null
   const displayConclue = periodConclueCount ?? 0
+  const displayConcludedLines = periodConcludedLines ?? displayConclue
   const displayAmount = periodConcludedAmount ?? 0
-  const volPct = calculateAttainmentRate(displayConclue, tgtVol)
+  const volPct = calculateAttainmentRate(displayConcludedLines, tgtVol)
   const valPct = calculateAttainmentRate(displayAmount, tgtVal)
   const hasTargets = tgtVol != null || tgtVal != null
   const roRate = calculateRoRate(volPct, valPct, periodConversionRate)
@@ -272,6 +289,11 @@ export function TeamManagerPerformanceCard({
               {lang === 'en' ? 'Opportunities' : 'Opportunités'}
             </span>
             <span className="font-bold text-foreground tabular-nums shrink-0">{stats.activeCount}</span>
+            {stats.activeLinesCount > stats.activeCount && (
+              <span className="text-[11px] font-semibold text-primary bg-primary/10 border border-primary/20 rounded px-1.5 py-0.5 tabular-nums shrink-0">
+                {stats.activeLinesCount} {lang === 'en' ? 'lines' : 'lignes'}
+              </span>
+            )}
           </div>
 
           <span aria-hidden="true" className="hidden sm:inline-block h-3.5 w-px bg-border" />
@@ -308,6 +330,11 @@ export function TeamManagerPerformanceCard({
             <span className="font-bold text-foreground tabular-nums shrink-0">
               {periodConclueCount === null ? '…' : displayConclue}
             </span>
+            {periodConcludedLines !== null && displayConcludedLines > displayConclue && (
+              <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded px-1.5 py-0.5 tabular-nums shrink-0">
+                {displayConcludedLines} {lang === 'en' ? 'lines' : 'lignes'}
+              </span>
+            )}
           </div>
 
           <span aria-hidden="true" className="hidden sm:inline-block h-3.5 w-px bg-border" />
