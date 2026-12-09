@@ -15,6 +15,7 @@ export interface OrgPipelineQueryParams {
 
 import {
   normalizePipelineStatus,
+  getItemLineCount,
   type CanonicalPipelineStatus
 } from '@/lib/pipeline-metrics'
 import { isPendingMigrationDeal } from '@/lib/monthly-cycle'
@@ -34,6 +35,7 @@ export interface ConsolidatedPipelineResult {
   items: Record<string, unknown>[]
   managers: { uid: string; name: string; orgRole: string; segment?: string | null; email?: string; stats?: any }[]
   counts: PipelineStatusBucket
+  lineCounts: PipelineStatusBucket
   values: PipelineStatusBucket
   hasMore: boolean
   totalFetched: number
@@ -110,6 +112,7 @@ export async function fetchOrgConsolidatedPipeline(
       items: [],
       managers: [],
       counts: { prospection: 0, negociation: 0, conclue: 0, other: 0, total: 0 },
+      lineCounts: { prospection: 0, negociation: 0, conclue: 0, other: 0, total: 0 },
       values: { prospection: 0, negociation: 0, conclue: 0, other: 0, total: 0 },
       hasMore: false,
       totalFetched: 0,
@@ -234,6 +237,7 @@ export async function fetchOrgConsolidatedPipeline(
       items: [],
       managers: [],
       counts: { prospection: 0, negociation: 0, conclue: 0, other: 0, total: 0 },
+      lineCounts: { prospection: 0, negociation: 0, conclue: 0, other: 0, total: 0 },
       values: { prospection: 0, negociation: 0, conclue: 0, other: 0, total: 0 },
       hasMore: false,
       totalFetched: 0,
@@ -313,32 +317,40 @@ export async function fetchOrgConsolidatedPipeline(
   // RÈGLE §7A : total = prospection + négociation + conclues filtrées par période
   // Les conclues hors-période (encore en Firestore pendant J+3) ne comptent pas dans le total
   const counts: PipelineStatusBucket = { prospection: 0, negociation: 0, conclue: 0, perdue: 0, other: 0, total: 0 }
+  const lineCounts: PipelineStatusBucket = { prospection: 0, negociation: 0, conclue: 0, perdue: 0, other: 0, total: 0 }
   const values: PipelineStatusBucket = { prospection: 0, negociation: 0, conclue: 0, perdue: 0, other: 0, total: 0 }
   allItems.forEach((it) => {
     const st = (it.status as CanonicalPipelineStatus) || 'other'
     const amt = typeof it.amount === 'number' ? it.amount : Number(it.amount) || 0
+    const lines = getItemLineCount(it as { lineCount?: unknown })
     if (st === 'prospection') {
       counts.prospection++
+      lineCounts.prospection += lines
       values.prospection += amt
     } else if (st === 'negociation') {
       counts.negociation++
+      lineCounts.negociation += lines
       values.negociation += amt
     } else if (st === 'conclue') {
       if (isConcludedInPeriod(it.concludedAt ?? it.updatedAt)) {
         counts.conclue++
+        lineCounts.conclue += lines
         values.conclue += amt
       }
       // Les conclues hors-période sont exclues du total (elles sont en attente de migration J+3)
     } else if (st === 'perdue') {
       counts.perdue = (counts.perdue || 0) + 1
+      lineCounts.perdue = (lineCounts.perdue || 0) + lines
       values.perdue = (values.perdue || 0) + amt
     } else {
       counts.other++
+      lineCounts.other += lines
       values.other += amt
     }
   })
   // Recalcul du total : somme des statuts actifs + conclues filtrées par période (+ other)
   counts.total = counts.prospection + counts.negociation + counts.conclue + counts.other
+  lineCounts.total = lineCounts.prospection + lineCounts.negociation + lineCounts.conclue + lineCounts.other
   values.total = values.prospection + values.negociation + values.conclue + values.other
 
   // Tri plus récent en premier
@@ -470,6 +482,15 @@ export async function fetchOrgConsolidatedPipeline(
           (i) => i.status === 'conclue' && isConcludedInPeriod(i.concludedAt ?? i.updatedAt)
         ).length,
         other: managerItems.filter((i) => i.status === 'other').length,
+        prospectionLines: managerItems
+          .filter((i) => i.status === 'prospection')
+          .reduce((sum, i) => sum + getItemLineCount(i as { lineCount?: unknown }), 0),
+        negociationLines: managerItems
+          .filter((i) => i.status === 'negociation')
+          .reduce((sum, i) => sum + getItemLineCount(i as { lineCount?: unknown }), 0),
+        concludedLines: managerItems
+          .filter((i) => i.status === 'conclue' && isConcludedInPeriod(i.concludedAt ?? i.updatedAt))
+          .reduce((sum, i) => sum + getItemLineCount(i as { lineCount?: unknown }), 0),
         get total() {
           return (
             managerItems.filter((i) => i.status === 'prospection').length +
@@ -509,6 +530,7 @@ export async function fetchOrgConsolidatedPipeline(
     items: allItems,
     managers: managersWithStats,
     counts,
+    lineCounts,
     values,
     hasMore,
     totalFetched: allItems.length,

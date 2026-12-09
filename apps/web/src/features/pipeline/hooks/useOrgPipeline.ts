@@ -38,6 +38,9 @@ export interface OrgManagerStats {
     negociation: number
     conclue: number
     total: number
+    prospectionLines?: number
+    negociationLines?: number
+    concludedLines?: number
     salespeopleCount?: number
     supervisorsCount?: number
   }
@@ -47,6 +50,12 @@ export interface OrgPipelineResult {
   items: OrgPipelineItem[]
   managers: OrgManagerStats[]
   counts: {
+    prospection: number
+    negociation: number
+    conclue: number
+    total: number
+  }
+  lineCounts?: {
     prospection: number
     negociation: number
     conclue: number
