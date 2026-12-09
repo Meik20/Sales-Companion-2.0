@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentCycleContext, getMonthPeriodInfo, getOrgMonthPeriod } from '@/lib/monthly-cycle'
-import { normalizePipelineStatus as normalizeStatus, calculateAttainmentRate } from '@/lib/pipeline-metrics'
+import { normalizePipelineStatus as normalizeStatus, calculateAttainmentRate, getItemLineCount } from '@/lib/pipeline-metrics'
 import { resolveCallerSegmentAccess, matchesOrgSegment } from '@/lib/org-scope'
 import { COUNTRY_CURRENCIES, type CountryCode } from '@sales-companion/shared'
 
@@ -279,19 +279,20 @@ export async function GET(request: NextRequest) {
     for (const item of allItems) {
       const ns = normalizeStatus(item.status ?? '')
       const amt = typeof item.amount === 'number' ? item.amount : Number(item.amount) || 0
+      const lines = getItemLineCount(item)
       if (ns === 'conclue') {
         if (isConcludedInPeriod(item)) {
-          globalCounts.conclue++
+          globalCounts.conclue += lines
           totalConcludedAmount += amt
         }
       } else if (ns === 'prospection') {
-        globalCounts.prospection++
+        globalCounts.prospection += lines
         totalPipelineValue += amt
       } else if (ns === 'negociation') {
-        globalCounts.negociation++
+        globalCounts.negociation += lines
         totalPipelineValue += amt
       } else if (ns === 'perdue') {
-        globalCounts.perdue++
+        globalCounts.perdue += lines
         totalLostAmount += amt
         const r = (item.lossReason as string) || 'other'
         lossReasonsSummary[r] = (lossReasonsSummary[r] || 0) + 1
@@ -314,14 +315,15 @@ export async function GET(request: NextRequest) {
       const uid = item.managerUid
       if (uid && statsByManager[uid]) {
         const ns = normalizeStatus(item.status ?? '')
+        const lines = getItemLineCount(item)
         if (ns === 'conclue') {
           if (isConcludedInPeriod(item)) {
-            statsByManager[uid].conclue++
+            statsByManager[uid].conclue += lines
             const amt = typeof item.amount === 'number' ? item.amount : Number(item.amount) || 0
             statsByManager[uid].concludedAmount += amt
           }
         } else if (ns === 'prospection' || ns === 'negociation' || ns === 'perdue') {
-          statsByManager[uid][ns]++
+          statsByManager[uid][ns] += lines
         }
       }
     }

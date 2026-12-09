@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { adminDb, adminAuth } from '@/lib/firebase-admin'
 import { verifyAndSyncManagerAccess } from '@/lib/manager-access'
 import { getCurrentCycleContext, getMonthPeriodInfo, getOrgMonthPeriod } from '@/lib/monthly-cycle'
-import { normalizePipelineStatus as normalizeStatus } from '@/lib/pipeline-metrics'
+import { normalizePipelineStatus as normalizeStatus, getItemLineCount } from '@/lib/pipeline-metrics'
 
 function getMonthKey(date: Date): string {
   return date.toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' })
@@ -158,15 +158,19 @@ export async function GET(request: NextRequest) {
       }
     })
 
-    // Global stats: prospection and negociation represent ongoing active pipeline
-    const totalProspection = items.filter((i) => normalizeStatus(i.status) === 'prospection').length
-    const totalNegociation = items.filter((i) => normalizeStatus(i.status) === 'negociation').length
+    // Global stats: prospection and negociation represent ongoing active pipeline (weighted by lineCount)
+    const totalProspection = items
+      .filter((i) => normalizeStatus(i.status) === 'prospection')
+      .reduce((acc, i) => acc + getItemLineCount(i), 0)
+    const totalNegociation = items
+      .filter((i) => normalizeStatus(i.status) === 'negociation')
+      .reduce((acc, i) => acc + getItemLineCount(i), 0)
 
     // Concluded deals are strictly filtered by the selected period
     const periodConcludedItems = items.filter(
       (i) => normalizeStatus(i.status) === 'conclue' && isConcludedInPeriod(i)
     )
-    const totalConclue = periodConcludedItems.length
+    const totalConclue = periodConcludedItems.reduce((acc, i) => acc + getItemLineCount(i), 0)
     const totalItems = totalProspection + totalNegociation + totalConclue
     const overallConversionRate = totalItems > 0 ? Math.round((totalConclue / totalItems) * 100) : 0
 
@@ -223,12 +227,16 @@ export async function GET(request: NextRequest) {
     const memberStats = canonicalMembers
       .map((m) => {
         const memberItems = memberGroups[m.uid] ?? []
-        const p = memberItems.filter((i) => normalizeStatus(i.status) === 'prospection').length
-        const n = memberItems.filter((i) => normalizeStatus(i.status) === 'negociation').length
+        const p = memberItems
+          .filter((i) => normalizeStatus(i.status) === 'prospection')
+          .reduce((acc, i) => acc + getItemLineCount(i), 0)
+        const n = memberItems
+          .filter((i) => normalizeStatus(i.status) === 'negociation')
+          .reduce((acc, i) => acc + getItemLineCount(i), 0)
         const memberConcluded = memberItems.filter(
           (i) => normalizeStatus(i.status) === 'conclue' && isConcludedInPeriod(i)
         )
-        const c = memberConcluded.length
+        const c = memberConcluded.reduce((acc, i) => acc + getItemLineCount(i), 0)
         const total = p + n + c
 
         const memberRevenue = memberConcluded.reduce(

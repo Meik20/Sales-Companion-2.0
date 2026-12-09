@@ -77,6 +77,7 @@ export async function POST(request: NextRequest) {
       .object({
         companyName: z.string().trim().min(1, 'companyName requis'),
         amount: z.union([z.number(), z.string(), z.null()]).optional(),
+        lineCount: z.union([z.number(), z.string(), z.null()]).optional(),
         lastVisitLocation: z
           .object({
             latitude: z.number(),
@@ -107,6 +108,7 @@ export async function POST(request: NextRequest) {
       googlePlaceId,
       status,
       amount,
+      lineCount,
       currency,
       note,
       nextAction,
@@ -126,6 +128,7 @@ export async function POST(request: NextRequest) {
       googlePlaceId?: string | null
       status?: string
       amount?: number | string | null
+      lineCount?: number | string | null
       currency?: string | null
       note?: string | null
       nextAction?: string | null
@@ -700,6 +703,7 @@ export async function POST(request: NextRequest) {
         region: companyRegion ?? null,
         quarter: companyQuarter ?? null,
         country: targetCountry,
+        lineCount: lineCount != null && lineCount !== '' && Number.isFinite(Number(lineCount)) ? Math.max(1, Math.round(Number(lineCount))) : 1,
         notes: note || '',
         lastVisitLocation: sanitizedVisitLocation,
         status: 'new',
@@ -795,6 +799,7 @@ export async function POST(request: NextRequest) {
       companyWebsite: finalWebsite ?? null,
       status: status && ['prospection', 'negociation', 'conclue'].includes(status) ? status : 'prospection',
       amount: typeof amount === 'number' ? amount : (amount ? parseFloat(String(amount)) : null),
+      lineCount: lineCount != null && lineCount !== '' && Number.isFinite(Number(lineCount)) ? Math.max(1, Math.round(Number(lineCount))) : 1,
       currency: currency || 'FCFA',
       nextAction: nextAction || null,
       nextDate: nextDate || null,

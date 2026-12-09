@@ -1,4 +1,5 @@
 import { getOrgMonthPeriod } from '@/lib/monthly-cycle'
+import { getItemLineCount } from '@/lib/pipeline-metrics'
 
 export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
@@ -140,20 +141,21 @@ export async function GET(request: NextRequest) {
       const data = doc.data()
       const st = String(data.status || '').toLowerCase().trim()
       const amt = typeof data.amount === 'number' ? data.amount : Number(data.amount) || 0
+      const lines = getItemLineCount(data)
 
       if (['prospection', 'prospect', 'to_contact', 'contact', 'nouveau', 'lead'].includes(st)) {
-        prospectionCount++
+        prospectionCount += lines
         prospectionAmount += amt
       } else if (['negociation', 'negotiation', 'in_progress', 'en_cours'].includes(st)) {
-        negociationCount++
+        negociationCount += lines
         negociationAmount += amt
       } else if (['conclue', 'conclusion', 'won', 'closed', 'gagne', 'signe'].includes(st)) {
         if (isConcludedInPeriod(data)) {
-          conclueCount++
+          conclueCount += lines
           concludedAmount += amt
         }
       } else if (st === 'lost' || st === 'perdu' || st === 'perdue') {
-        lostCount++
+        lostCount += lines
       }
     }
 

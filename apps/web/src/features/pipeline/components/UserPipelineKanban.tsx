@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { getDealSeverityScore } from '@/lib/pipelineAging'
+import { getItemLineCount } from '@/lib/pipeline-metrics'
 import { PipelineCardBadges } from './PipelineCardBadges'
 import { formatCompactAmount, formatFullAmount } from '@/lib/formatters'
 import { useProspectingCountryDetails } from '@/hooks/useProspectingCountry'
@@ -286,6 +287,24 @@ function KanbanCard({
               currency={currency}
               countryCode={countryCode}
             />
+            {getItemLineCount(item as { lineCount?: unknown }) > 1 && (
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: 'var(--primary, #2F5BEA)',
+                  background: 'rgba(47, 91, 234, 0.1)',
+                  border: '1px solid rgba(47, 91, 234, 0.25)',
+                  borderRadius: 6,
+                  padding: '2px 8px'
+                }}
+              >
+                {getItemLineCount(item as { lineCount?: unknown })} {lang === 'en' ? 'lines' : 'lignes'}
+              </span>
+            )}
           </div>
 
           {/* Mobile: quick move pills compacts et sémantiques */}

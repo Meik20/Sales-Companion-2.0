@@ -5,7 +5,7 @@ import { collection, query, where } from 'firebase/firestore'
 import { firestore } from '@/services/firebase/client'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { getDocsWithOfflineFallback } from '@/lib/firestore-offline'
-import { calculatePipelineStats } from '@/lib/pipeline-metrics'
+import { calculatePipelineStats, getItemLineCount } from '@/lib/pipeline-metrics'
 import { getOrgMonthPeriod } from '@/lib/monthly-cycle'
 import { usePipelineRealtimeSync } from './usePipelineRealtimeSync'
 
@@ -105,7 +105,7 @@ export function usePipelineStats() {
       // ── Autres rôles / Fallback : requêtes Firestore directes ────────────────
       const isManager = user.role === 'manager'
       const seen = new Set<string>()
-      const docs: { status: string; amount: number; concludedAt?: any; updatedAt?: any; createdAt?: any }[] = []
+      const docs: { status: string; amount: number; lineCount?: unknown; concludedAt?: any; updatedAt?: any; createdAt?: any }[] = []
 
       if (isManager) {
         const q = query(collection(firestore, 'pipeline'), where('managerUid', '==', user.uid))
@@ -117,6 +117,7 @@ export function usePipelineStats() {
           docs.push({
             status: (data.status || '') as string,
             amount: typeof data.amount === 'number' ? data.amount : Number(data.amount) || 0,
+            lineCount: data.lineCount,
             concludedAt: data.concludedAt,
             updatedAt: data.updatedAt,
             createdAt: data.createdAt
@@ -132,6 +133,7 @@ export function usePipelineStats() {
           docs.push({
             status: (data.status || '') as string,
             amount: typeof data.amount === 'number' ? data.amount : Number(data.amount) || 0,
+            lineCount: data.lineCount,
             concludedAt: data.concludedAt,
             updatedAt: data.updatedAt,
             createdAt: data.createdAt
@@ -152,6 +154,7 @@ export function usePipelineStats() {
               docs.push({
                 status: (data.status || '') as string,
                 amount: typeof data.amount === 'number' ? data.amount : Number(data.amount) || 0,
+                lineCount: data.lineCount,
                 concludedAt: data.concludedAt,
                 updatedAt: data.updatedAt,
                 createdAt: data.createdAt
@@ -196,19 +199,20 @@ export function usePipelineStats() {
       for (const d of docs) {
         const st = (d.status || '').toLowerCase().trim()
         const amt = d.amount
+        const lines = getItemLineCount(d)
         if (['prospection', 'prospect', 'to_contact', 'contact', 'nouveau', 'lead'].includes(st)) {
-          prospectionCount++
+          prospectionCount += lines
           prospectionAmount += amt
         } else if (['negociation', 'negotiation', 'in_progress', 'en_cours'].includes(st)) {
-          negociationCount++
+          negociationCount += lines
           negociationAmount += amt
         } else if (['conclue', 'conclusion', 'won', 'closed', 'gagne', 'signe'].includes(st)) {
           if (isConcludedInPeriod(d)) {
-            conclueCount++
+            conclueCount += lines
             concludedAmount += amt
           }
         } else if (st === 'lost' || st === 'perdu' || st === 'perdue') {
-          lostCount++
+          lostCount += lines
         }
       }
 

@@ -21,6 +21,7 @@ type PipelineItemInput = {
   country?: string
   status: string
   amount?: number
+  lineCount?: number
   currency?: string
   note?: string
   nextAction?: string
@@ -65,6 +66,7 @@ export function useCreatePipelineItem() {
               companyCountry: input.country || 'CM',
               status: input.status || 'prospection',
               amount: input.amount,
+              lineCount: input.lineCount,
               currency: input.currency || 'FCFA',
               note: input.note || '',
               nextAction: input.nextAction || null,

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   normalizePipelineStatus,
   isPipelineActive,
+  getItemLineCount,
   calculatePipelineStats,
   calculateAttainmentRate,
   calculateRoRate,
@@ -86,6 +87,31 @@ describe('pipeline-metrics canonical calculation rules', () => {
       expect(stats.activeCount).toBe(0)
       expect(stats.activePipelineAmount).toBe(0)
       expect(stats.conversionRate).toBe(0)
+    })
+
+    it('sums lineCount across all stages and keeps conversionRate bounded <= 100%', () => {
+      const multiLineItems = [
+        { id: '1', status: 'prospection', amount: 50000, lineCount: 5 },
+        { id: '2', status: 'negociation', amount: 30000, lineCount: 3 },
+        { id: '3', status: 'conclue', amount: 120000, lineCount: 10 },
+        { id: '4', status: 'perdue', amount: 20000, lineCount: 2 }
+      ]
+
+      expect(getItemLineCount(undefined)).toBe(1)
+      expect(getItemLineCount({ lineCount: 0 })).toBe(1)
+      expect(getItemLineCount({ lineCount: '4' })).toBe(4)
+
+      const stats = calculatePipelineStats(multiLineItems)
+      expect(stats.prospectionCount).toBe(5)
+      expect(stats.negociationCount).toBe(3)
+      expect(stats.activeCount).toBe(8)
+      expect(stats.conclueCount).toBe(10)
+      expect(stats.perdueCount).toBe(2)
+      expect(stats.totalCount).toBe(20)
+      expect(stats.conversionRate).toBe(50) // 10 / 20 = 50%
+      expect(stats.lossRate).toBe(10) // 2 / 20 = 10%
+      expect(stats.activePipelineAmount).toBe(80000)
+      expect(stats.concludedAmount).toBe(120000)
     })
 
     it('aggregates active opportunities across three field sales reps', () => {

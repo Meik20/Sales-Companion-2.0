@@ -54,6 +54,7 @@ import {
 } from 'lucide-react'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { getPipelineAging, getDealSeverityScore } from '@/lib/pipelineAging'
+import { getItemLineCount } from '@/lib/pipeline-metrics'
 import { PipelineCardBadges } from './PipelineCardBadges'
 import { formatCompactAmount, formatFullAmount } from '@/lib/formatters'
 import { computeTargetAllocations, type TargetAllocationMode } from '../utils/target-allocation'
@@ -653,6 +654,7 @@ function ProspectModal({
             companyName={item.companyName}
             readOnly={true}
             amount={item.amount}
+            lineCount={(item as any).lineCount}
             currency={displayCurrency}
             agingWarning={aging.warningMessage}
             nextFollowUp={item.nextFollowUp}
@@ -1263,11 +1265,11 @@ function TargetsButton({ members }: { members?: Member[] }) {
                 <div style={{ fontWeight: 700, marginBottom: 4, color: 'var(--primary)' }}>
                   {allocationMode === 'global'
                     ? (lang === 'en'
-                        ? `Automatic split across ${selectedMemberIds.length} rep(s):`
-                        : `Répartition automatique sur ${selectedMemberIds.length} commercial(aux) :`)
+                      ? `Automatic split across ${selectedMemberIds.length} rep(s):`
+                      : `Répartition automatique sur ${selectedMemberIds.length} commercial(aux) :`)
                     : (lang === 'en'
-                        ? `Individual target × ${selectedMemberIds.length} rep(s) → Total: ${computedPreview.totalVolume} lines · ${formatCompactAmount(computedPreview.totalValue, lang)} ${currency || ''}`
-                        : `Objectif individuel × ${selectedMemberIds.length} commercial(aux) → Total ajouté : ${computedPreview.totalVolume} lignes · ${formatCompactAmount(computedPreview.totalValue, lang)} ${currency || ''}`)}
+                      ? `Individual target × ${selectedMemberIds.length} rep(s) → Total: ${computedPreview.totalVolume} lines · ${formatCompactAmount(computedPreview.totalValue, lang)} ${currency || ''}`
+                      : `Objectif individuel × ${selectedMemberIds.length} commercial(aux) → Total ajouté : ${computedPreview.totalVolume} lignes · ${formatCompactAmount(computedPreview.totalValue, lang)} ${currency || ''}`)}
                 </div>
                 {allocationMode === 'global' && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -2101,13 +2103,14 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
           map.set(tmUid, summary)
         }
         const amt = Number(item.amount) || 0
+        const lines = getItemLineCount(item)
         if (st === 'prospection') {
-          summary.totalCount++
-          summary.prospectionCount++
+          summary.totalCount += lines
+          summary.prospectionCount += lines
           summary.activePipelineAmount += amt
         } else if (st === 'negociation') {
-          summary.totalCount++
-          summary.negociationCount++
+          summary.totalCount += lines
+          summary.negociationCount += lines
           summary.activePipelineAmount += amt
         } else if (st === 'conclue') {
           const rawDate = (item as any).concludedAt ?? item.updatedAt
@@ -2118,8 +2121,8 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
             concludedDate! >= periodBounds.start &&
             concludedDate! <= periodBounds.end
           if (inPeriod) {
-            summary.totalCount++
-            summary.conclueCount++
+            summary.totalCount += lines
+            summary.conclueCount += lines
             summary.concludedAmount += amt
           }
         }
@@ -2187,13 +2190,14 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
       }
 
       const amt = Number(item.amount) || 0
+      const lines = getItemLineCount(item)
       if (st === 'prospection') {
-        summary.totalCount++
-        summary.prospectionCount++
+        summary.totalCount += lines
+        summary.prospectionCount += lines
         summary.activePipelineAmount += amt
       } else if (st === 'negociation') {
-        summary.totalCount++
-        summary.negociationCount++
+        summary.totalCount += lines
+        summary.negociationCount += lines
         summary.activePipelineAmount += amt
       } else if (st === 'conclue') {
         const rawDate = (item as any).concludedAt ?? item.updatedAt
@@ -2204,8 +2208,8 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
           concludedDate! >= periodBounds.start &&
           concludedDate! <= periodBounds.end
         if (inPeriod) {
-          summary.totalCount++
-          summary.conclueCount++
+          summary.totalCount += lines
+          summary.conclueCount += lines
           summary.concludedAmount += amt
         }
       }
@@ -2369,13 +2373,13 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
             isMounted && !isDesktop
               ? { marginBottom: 8 }
               : {
-                  marginBottom: 16,
-                  background: 'var(--card)',
-                  border: '1px solid var(--border, rgba(255,255,255,0.08))',
-                  borderRadius: 12,
-                  padding: '12px 16px',
-                  boxShadow: '0 4px 20px rgba(0,0,0,0.1)'
-                }
+                marginBottom: 16,
+                background: 'var(--card)',
+                border: '1px solid var(--border, rgba(255,255,255,0.08))',
+                borderRadius: 12,
+                padding: '12px 16px',
+                boxShadow: '0 4px 20px rgba(0,0,0,0.1)'
+              }
           }
         >
           {(!isMounted || isDesktop) && (
@@ -3016,10 +3020,10 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                                 ? 'rgba(217,119,6,0.12)'
                                 : 'rgba(239,68,68,0.12)',
                           border: `1px solid ${roValue >= 100
-                              ? 'rgba(16,185,129,0.35)'
-                              : roValue >= 75
-                                ? 'rgba(217,119,6,0.35)'
-                                : 'rgba(239,68,68,0.35)'
+                            ? 'rgba(16,185,129,0.35)'
+                            : roValue >= 75
+                              ? 'rgba(217,119,6,0.35)'
+                              : 'rgba(239,68,68,0.35)'
                             }`,
                           color: getScoreColor(roValue)
                         }}
@@ -3359,9 +3363,9 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                 const currentMobilePage = Math.min(mobilePageByStage[status] || 1, totalMobilePages)
                 const renderedItems = isMobileView
                   ? groupItems.slice(
-                      (currentMobilePage - 1) * MOBILE_PAGE_SIZE,
-                      currentMobilePage * MOBILE_PAGE_SIZE
-                    )
+                    (currentMobilePage - 1) * MOBILE_PAGE_SIZE,
+                    currentMobilePage * MOBILE_PAGE_SIZE
+                  )
                   : groupItems
                 const colAmount = groupItems.reduce(
                   (sum, item) => sum + (Number((item as any).amount) || 0),
@@ -3526,330 +3530,348 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
                         </div>
                       ) : null}
                       {renderedItems.map((item) => (
-                  <div
-                    key={item.id}
-                    onClick={() => setSelectedItem(item)}
-                    style={{
-                      padding: '12px 14px',
-                      background: 'var(--secondary)',
-                      border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
-                      borderRadius: 10,
-                      cursor: 'pointer',
-                      transition: 'all 200ms ease'
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.borderColor = 'rgba(99,102,241,0.4)'
-                      e.currentTarget.style.background = 'var(--card)'
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.borderColor = 'var(--border, rgba(255,255,255,0.1))'
-                      e.currentTarget.style.background = 'var(--secondary)'
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'flex-start',
-                        gap: 8
-                      }}
-                    >
-                      <div style={{ flex: 1, minWidth: 0 }}>
                         <div
+                          key={item.id}
+                          onClick={() => setSelectedItem(item)}
                           style={{
-                            fontWeight: 600,
-                            fontSize: 13,
-                            color: 'var(--foreground, #f1f5f9)',
-                            marginBottom: 4
+                            padding: '12px 14px',
+                            background: 'var(--secondary)',
+                            border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
+                            borderRadius: 10,
+                            cursor: 'pointer',
+                            transition: 'all 200ms ease'
                           }}
-                        >
-                          {item.companyName}
-                        </div>
-                        <div
-                          style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 4 }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.borderColor = 'rgba(99,102,241,0.4)'
+                            e.currentTarget.style.background = 'var(--card)'
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.borderColor = 'var(--border, rgba(255,255,255,0.1))'
+                            e.currentTarget.style.background = 'var(--secondary)'
+                          }}
                         >
                           <div
                             style={{
-                              fontSize: 11,
-                              color: 'var(--muted-foreground, #94a3b8)',
                               display: 'flex',
-                              flexWrap: 'wrap',
-                              gap: '4px 10px'
+                              justifyContent: 'space-between',
+                              alignItems: 'flex-start',
+                              gap: 8
                             }}
                           >
-                            {item.companySector && (
-                              <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                                <Building2 size={10} style={{ opacity: 0.7 }} />
-                                {item.companySector}
-                              </span>
-                            )}
-                            {item.companyCity && (
-                              <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                                <MapPin size={10} style={{ opacity: 0.7 }} />
-                                {[item.companyQuarter || item.quarter, item.companyCity].filter(Boolean).join(', ') || item.companyCity}
-                              </span>
-                            )}
-                            {item.lastVisitLocation && (
-                              <a
-                                href={`https://www.google.com/maps?q=${item.lastVisitLocation.latitude},${item.lastVisitLocation.longitude}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={(e) => e.stopPropagation()}
-                                title={lang === 'en' ? 'Verified GPS visit on site' : 'Visite terrain vérifiée par GPS'}
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div
                                 style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: 3.5,
-                                  fontWeight: 700,
-                                  color: '#10b981',
-                                  background: 'rgba(16, 185, 129, 0.1)',
-                                  border: '1px solid rgba(16, 185, 129, 0.3)',
-                                  borderRadius: 4,
-                                  padding: '1px 6px',
+                                  fontWeight: 600,
                                   fontSize: 13,
-                                  textDecoration: 'none'
+                                  color: 'var(--foreground, #f1f5f9)',
+                                  marginBottom: 4
                                 }}
                               >
-                                <Navigation size={10} style={{ color: '#10b981' }} />
-                                <span>{lang === 'en' ? 'GPS Checked' : 'Visité (GPS)'}</span>
-                              </a>
-                            )}
-                            <PipelineCardBadges
-                              item={{
-                                ...item,
-                                pendingMigration:
-                                  (item as any).pendingMigration === true || isPendingMigrationDeal(item)
-                              }}
-                              lang={lang}
-                              currency={(item as any).currency || currency}
-                              countryCode={countryCode}
-                            />
-                            <DeadlineBadge
-                              deadline={item.assignmentDeadline}
-                              status={item.status}
-                              firstActionAt={item.firstActionAt}
-                            />
-                            {(() => {
-                              const filtered = (item.previousAssignees || []).filter(
-                                (pa) =>
-                                  !(managerUid && pa.userId === managerUid) &&
-                                  !(item.assignedByName && pa.memberName === item.assignedByName)
-                              )
-                              return filtered.length > 0 ? (
-                                <span
+                                {item.companyName}
+                              </div>
+                              <div
+                                style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 4 }}
+                              >
+                                <div
                                   style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: 4,
-                                    fontWeight: 600,
-                                    color: '#f87171',
-                                    background: 'rgba(239,68,68,0.08)',
-                                    border: '1px solid rgba(239,68,68,0.2)',
-                                    borderRadius: 4,
-                                    padding: '1px 6px',
-                                    fontSize: 13
+                                    fontSize: 11,
+                                    color: 'var(--muted-foreground, #94a3b8)',
+                                    display: 'flex',
+                                    flexWrap: 'wrap',
+                                    gap: '4px 10px'
                                   }}
                                 >
-                                  <AlertTriangle size={10} />
-                                  {lang === 'en' ? 'Already visited' : 'Déjà visité'}
-                                </span>
-                              ) : null
-                            })()}
-                          </div>
-                          {(item.notes ?? item.note) && (
-                            <div
-                              style={{
-                                fontSize: 13,
-                                color: '#fbbf24',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 4
-                              }}
-                            >
-                              <MessageSquare size={10} />
-                              {t('pipeline.hasNotes')}
-                            </div>
-                          )}
-                        </div>
-                        {isOrgView ? (
-                          (() => {
-                            const isSeniorLead =
-                              (item as any).managerOrgRole === 'senior_manager' ||
-                              Boolean(managerUid && (item as any).managerUid === managerUid)
-                            if (isSeniorLead) {
-                              return null
-                            }
-                            const supervisorName =
-                              (item as any).managerName || (lang === 'en' ? 'Supervisor' : 'Superviseur')
-                            const hasAssignedRep = Boolean(
-                              item.assignedTo && item.assignedTo !== (item as any).managerUid
-                            )
-                            const repName = hasAssignedRep
-                              ? (resolveMemberLabel(item, members) ??
-                                  (lang === 'en' ? 'Sales Rep' : 'Commercial'))
-                              : null
-                            const showSupervisor =
-                              selectedMemberId === 'all' || selectedMemberId === 'unassigned'
-
-                            if (!showSupervisor && !repName) {
-                              return null
-                            }
-
-                            const fullAssignmentTitle = repName
-                              ? `${lang === 'en' ? 'Supervisor' : 'Superviseur'} : ${supervisorName} · ${lang === 'en' ? 'Sales Rep' : 'Commercial'} : ${repName}`
-                              : `${lang === 'en' ? 'Supervisor' : 'Superviseur'} : ${supervisorName}`
-
-                            return (
-                              <div
-                                title={fullAssignmentTitle}
-                                style={{
-                                  fontSize: 11,
-                                  lineHeight: 1.3,
-                                  color: 'rgba(99,102,241,0.9)',
-                                  marginTop: 6,
-                                  paddingTop: 5,
-                                  borderTop: '1px solid var(--border, rgba(255,255,255,0.06))',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: 4,
-                                  minWidth: 0,
-                                  fontWeight: 500
-                                }}
-                              >
-                                {showSupervisor ? (
-                                  <>
-                                    <Users size={11} className="shrink-0" />
-                                    <span
+                                  {item.companySector && (
+                                    <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                                      <Building2 size={10} style={{ opacity: 0.7 }} />
+                                      {item.companySector}
+                                    </span>
+                                  )}
+                                  {item.companyCity && (
+                                    <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                                      <MapPin size={10} style={{ opacity: 0.7 }} />
+                                      {[item.companyQuarter || item.quarter, item.companyCity].filter(Boolean).join(', ') || item.companyCity}
+                                    </span>
+                                  )}
+                                  {item.lastVisitLocation && (
+                                    <a
+                                      href={`https://www.google.com/maps?q=${item.lastVisitLocation.latitude},${item.lastVisitLocation.longitude}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={(e) => e.stopPropagation()}
+                                      title={lang === 'en' ? 'Verified GPS visit on site' : 'Visite terrain vérifiée par GPS'}
                                       style={{
-                                        overflow: 'hidden',
-                                        textOverflow: 'ellipsis',
-                                        whiteSpace: 'nowrap',
-                                        minWidth: 0,
-                                        flex: repName ? '0 1 auto' : '1 1 0%'
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: 3.5,
+                                        fontWeight: 700,
+                                        color: '#10b981',
+                                        background: 'rgba(16, 185, 129, 0.1)',
+                                        border: '1px solid rgba(16, 185, 129, 0.3)',
+                                        borderRadius: 4,
+                                        padding: '1px 6px',
+                                        fontSize: 13,
+                                        textDecoration: 'none'
                                       }}
                                     >
-                                      {supervisorName}
-                                    </span>
-                                    {repName && (
-                                      <>
-                                        <ChevronRight
-                                          size={10}
-                                          className="shrink-0"
-                                          style={{ opacity: 0.65 }}
-                                        />
-                                        <span
-                                          style={{
-                                            overflow: 'hidden',
-                                            textOverflow: 'ellipsis',
-                                            whiteSpace: 'nowrap',
-                                            minWidth: 0,
-                                            flex: '1 1 0%',
-                                            opacity: 0.85
-                                          }}
-                                        >
-                                          {repName}
-                                        </span>
-                                      </>
-                                    )}
-                                  </>
-                                ) : (
-                                  <>
-                                    <User size={10} className="shrink-0" />
+                                      <Navigation size={10} style={{ color: '#10b981' }} />
+                                      <span>{lang === 'en' ? 'GPS Checked' : 'Visité (GPS)'}</span>
+                                    </a>
+                                  )}
+                                  <PipelineCardBadges
+                                    item={{
+                                      ...item,
+                                      pendingMigration:
+                                        (item as any).pendingMigration === true || isPendingMigrationDeal(item)
+                                    }}
+                                    lang={lang}
+                                    currency={(item as any).currency || currency}
+                                    countryCode={countryCode}
+                                  />
+                                  {getItemLineCount(item) > 1 && (
                                     <span
                                       style={{
-                                        overflow: 'hidden',
-                                        textOverflow: 'ellipsis',
-                                        whiteSpace: 'nowrap',
-                                        minWidth: 0
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: 4,
+                                        fontSize: 12,
+                                        fontWeight: 600,
+                                        color: 'var(--primary, #2F5BEA)',
+                                        background: 'rgba(47, 91, 234, 0.1)',
+                                        border: '1px solid rgba(47, 91, 234, 0.25)',
+                                        borderRadius: 6,
+                                        padding: '2px 8px'
                                       }}
                                     >
-                                      {repName}
+                                      {getItemLineCount(item)} {lang === 'en' ? 'lines' : 'lignes'}
                                     </span>
-                                  </>
+                                  )}
+                                  <DeadlineBadge
+                                    deadline={item.assignmentDeadline}
+                                    status={item.status}
+                                    firstActionAt={item.firstActionAt}
+                                  />
+                                  {(() => {
+                                    const filtered = (item.previousAssignees || []).filter(
+                                      (pa) =>
+                                        !(managerUid && pa.userId === managerUid) &&
+                                        !(item.assignedByName && pa.memberName === item.assignedByName)
+                                    )
+                                    return filtered.length > 0 ? (
+                                      <span
+                                        style={{
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          gap: 4,
+                                          fontWeight: 600,
+                                          color: '#f87171',
+                                          background: 'rgba(239,68,68,0.08)',
+                                          border: '1px solid rgba(239,68,68,0.2)',
+                                          borderRadius: 4,
+                                          padding: '1px 6px',
+                                          fontSize: 13
+                                        }}
+                                      >
+                                        <AlertTriangle size={10} />
+                                        {lang === 'en' ? 'Already visited' : 'Déjà visité'}
+                                      </span>
+                                    ) : null
+                                  })()}
+                                </div>
+                                {(item.notes ?? item.note) && (
+                                  <div
+                                    style={{
+                                      fontSize: 13,
+                                      color: '#fbbf24',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      gap: 4
+                                    }}
+                                  >
+                                    <MessageSquare size={10} />
+                                    {t('pipeline.hasNotes')}
+                                  </div>
                                 )}
                               </div>
-                            )
-                          })()
-                        ) : (
-                          item.assignedTo && item.assignedTo !== managerUid && (() => {
-                            const repName = resolveMemberLabel(item, members) ?? t('sidebar.member')
-                            return (
-                              <div
-                                title={repName}
-                                style={{
-                                  fontSize: 11,
-                                  lineHeight: 1.3,
-                                  color: 'rgba(99,102,241,0.8)',
-                                  marginTop: 6,
-                                  paddingTop: 5,
-                                  borderTop: '1px solid var(--border, rgba(255,255,255,0.06))',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: 4,
-                                  minWidth: 0,
-                                  fontWeight: 500
-                                }}
-                              >
-                                <User size={10} className="shrink-0" />
-                                <span
+                              {isOrgView ? (
+                                (() => {
+                                  const isSeniorLead =
+                                    (item as any).managerOrgRole === 'senior_manager' ||
+                                    Boolean(managerUid && (item as any).managerUid === managerUid)
+                                  if (isSeniorLead) {
+                                    return null
+                                  }
+                                  const supervisorName =
+                                    (item as any).managerName || (lang === 'en' ? 'Supervisor' : 'Superviseur')
+                                  const hasAssignedRep = Boolean(
+                                    item.assignedTo && item.assignedTo !== (item as any).managerUid
+                                  )
+                                  const repName = hasAssignedRep
+                                    ? (resolveMemberLabel(item, members) ??
+                                      (lang === 'en' ? 'Sales Rep' : 'Commercial'))
+                                    : null
+                                  const showSupervisor =
+                                    selectedMemberId === 'all' || selectedMemberId === 'unassigned'
+
+                                  if (!showSupervisor && !repName) {
+                                    return null
+                                  }
+
+                                  const fullAssignmentTitle = repName
+                                    ? `${lang === 'en' ? 'Supervisor' : 'Superviseur'} : ${supervisorName} · ${lang === 'en' ? 'Sales Rep' : 'Commercial'} : ${repName}`
+                                    : `${lang === 'en' ? 'Supervisor' : 'Superviseur'} : ${supervisorName}`
+
+                                  return (
+                                    <div
+                                      title={fullAssignmentTitle}
+                                      style={{
+                                        fontSize: 11,
+                                        lineHeight: 1.3,
+                                        color: 'rgba(99,102,241,0.9)',
+                                        marginTop: 6,
+                                        paddingTop: 5,
+                                        borderTop: '1px solid var(--border, rgba(255,255,255,0.06))',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: 4,
+                                        minWidth: 0,
+                                        fontWeight: 500
+                                      }}
+                                    >
+                                      {showSupervisor ? (
+                                        <>
+                                          <Users size={11} className="shrink-0" />
+                                          <span
+                                            style={{
+                                              overflow: 'hidden',
+                                              textOverflow: 'ellipsis',
+                                              whiteSpace: 'nowrap',
+                                              minWidth: 0,
+                                              flex: repName ? '0 1 auto' : '1 1 0%'
+                                            }}
+                                          >
+                                            {supervisorName}
+                                          </span>
+                                          {repName && (
+                                            <>
+                                              <ChevronRight
+                                                size={10}
+                                                className="shrink-0"
+                                                style={{ opacity: 0.65 }}
+                                              />
+                                              <span
+                                                style={{
+                                                  overflow: 'hidden',
+                                                  textOverflow: 'ellipsis',
+                                                  whiteSpace: 'nowrap',
+                                                  minWidth: 0,
+                                                  flex: '1 1 0%',
+                                                  opacity: 0.85
+                                                }}
+                                              >
+                                                {repName}
+                                              </span>
+                                            </>
+                                          )}
+                                        </>
+                                      ) : (
+                                        <>
+                                          <User size={10} className="shrink-0" />
+                                          <span
+                                            style={{
+                                              overflow: 'hidden',
+                                              textOverflow: 'ellipsis',
+                                              whiteSpace: 'nowrap',
+                                              minWidth: 0
+                                            }}
+                                          >
+                                            {repName}
+                                          </span>
+                                        </>
+                                      )}
+                                    </div>
+                                  )
+                                })()
+                              ) : (
+                                item.assignedTo && item.assignedTo !== managerUid && (() => {
+                                  const repName = resolveMemberLabel(item, members) ?? t('sidebar.member')
+                                  return (
+                                    <div
+                                      title={repName}
+                                      style={{
+                                        fontSize: 11,
+                                        lineHeight: 1.3,
+                                        color: 'rgba(99,102,241,0.8)',
+                                        marginTop: 6,
+                                        paddingTop: 5,
+                                        borderTop: '1px solid var(--border, rgba(255,255,255,0.06))',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: 4,
+                                        minWidth: 0,
+                                        fontWeight: 500
+                                      }}
+                                    >
+                                      <User size={10} className="shrink-0" />
+                                      <span
+                                        style={{
+                                          overflow: 'hidden',
+                                          textOverflow: 'ellipsis',
+                                          whiteSpace: 'nowrap',
+                                          minWidth: 0
+                                        }}
+                                      >
+                                        {repName}
+                                      </span>
+                                    </div>
+                                  )
+                                })()
+                              )}
+                            </div>
+                            <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                              {/* Bouton archivage (TM uniquement, leads non conclus) */}
+                              {enableArchive && normalize(item.status) !== 'conclue' && (
+                                <button
+                                  type="button"
+                                  title={selectedForArchive.has(item.id) ? 'Désélectionner' : 'Sélectionner pour archiver'}
+                                  onClick={(e) => { e.stopPropagation(); toggleArchiveSelect(item.id) }}
                                   style={{
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                    whiteSpace: 'nowrap',
-                                    minWidth: 0
+                                    flexShrink: 0,
+                                    padding: '0 8px',
+                                    minHeight: 28,
+                                    borderRadius: 6,
+                                    border: selectedForArchive.has(item.id)
+                                      ? '1px solid #f59e0b'
+                                      : '1px solid var(--border, rgba(255,255,255,0.1))',
+                                    background: selectedForArchive.has(item.id)
+                                      ? 'rgba(251,191,36,0.15)'
+                                      : 'transparent',
+                                    color: selectedForArchive.has(item.id) ? '#fbbf24' : 'var(--muted-foreground, #94a3b8)',
+                                    cursor: 'pointer',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    transition: 'all 120ms ease'
                                   }}
                                 >
-                                  {repName}
-                                </span>
-                              </div>
-                            )
-                          })()
-                        )}
-                      </div>
-                      <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
-                        {/* Bouton archivage (TM uniquement, leads non conclus) */}
-                        {enableArchive && normalize(item.status) !== 'conclue' && (
-                          <button
-                            type="button"
-                            title={selectedForArchive.has(item.id) ? 'Désélectionner' : 'Sélectionner pour archiver'}
-                            onClick={(e) => { e.stopPropagation(); toggleArchiveSelect(item.id) }}
-                            style={{
-                              flexShrink: 0,
-                              padding: '0 8px',
-                              minHeight: 28,
-                              borderRadius: 6,
-                              border: selectedForArchive.has(item.id)
-                                ? '1px solid #f59e0b'
-                                : '1px solid var(--border, rgba(255,255,255,0.1))',
-                              background: selectedForArchive.has(item.id)
-                                ? 'rgba(251,191,36,0.15)'
-                                : 'transparent',
-                              color: selectedForArchive.has(item.id) ? '#fbbf24' : 'var(--muted-foreground, #94a3b8)',
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              transition: 'all 120ms ease'
-                            }}
-                          >
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <polyline points="21 8 21 21 3 21 3 8" />
-                              <rect x="1" y="3" width="22" height="5" />
-                              <line x1="10" y1="12" x2="14" y2="12" />
-                            </svg>
-                          </button>
-                        )}
-                        <CardActionsMenu
-                          onDelete={() => setItemToDelete({ id: item.id, name: item.companyName })}
-                          itemName={item.companyName}
-                          isDeleting={deletingId === item.id}
-                          skipBuiltInConfirm
-                          lang={lang}
-                          deleteLabel={lang === 'en' ? 'Delete' : 'Supprimer'}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ))}
+                                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <polyline points="21 8 21 21 3 21 3 8" />
+                                    <rect x="1" y="3" width="22" height="5" />
+                                    <line x1="10" y1="12" x2="14" y2="12" />
+                                  </svg>
+                                </button>
+                              )}
+                              <CardActionsMenu
+                                onDelete={() => setItemToDelete({ id: item.id, name: item.companyName })}
+                                itemName={item.companyName}
+                                isDeleting={deletingId === item.id}
+                                skipBuiltInConfirm
+                                lang={lang}
+                                deleteLabel={lang === 'en' ? 'Delete' : 'Supprimer'}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      ))}
 
                       {isMobileView && totalMobilePages > 1 && (
                         <div

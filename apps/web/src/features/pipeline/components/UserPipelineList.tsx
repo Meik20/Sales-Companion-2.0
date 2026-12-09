@@ -39,6 +39,7 @@ import {
   Navigation
 } from 'lucide-react'
 import { getPipelineAging } from '@/lib/pipelineAging'
+import { getItemLineCount } from '@/lib/pipeline-metrics'
 import { getOrgDateKey, isPendingMigrationDeal } from '@/lib/monthly-cycle'
 import { PipelineCardBadges } from './PipelineCardBadges'
 import { useProspectingCountryDetails } from '@/hooks/useProspectingCountry'
@@ -68,6 +69,7 @@ type PipelineItem = {
   nextDate?: string | null
   nextFollowUp?: string | null
   amount?: number | null
+  lineCount?: number | null
   currency?: string | null
   assignedByName?: string | null
   managerUid?: string | null
@@ -680,6 +682,7 @@ function ProspectModal({
             companyName={item.companyName}
             readOnly={false}
             amount={item.amount}
+            lineCount={item.lineCount}
             currency={currency}
             agingWarning={aging.warningMessage}
             nextFollowUp={item.nextFollowUp ?? item.nextDate}
@@ -696,6 +699,19 @@ function ProspectModal({
               pushToast({
                 type: 'success',
                 title: lang === 'en' ? 'Offer value updated' : "Valeur de l'offre mise à jour"
+              })
+            }}
+            onUpdateLineCount={async (newLineCount) => {
+              await updateMutation.mutateAsync({
+                id: item.id,
+                data: { lineCount: newLineCount }
+              })
+              const updated: PipelineItem = { ...item, lineCount: newLineCount }
+              setItem(updated)
+              onItemUpdate?.(updated)
+              pushToast({
+                type: 'success',
+                title: lang === 'en' ? 'Number of lines updated' : 'Nombre de lignes mis à jour'
               })
             }}
           />
@@ -1066,6 +1082,24 @@ export function UserPipelineList({
                       currency={(item as any).currency || currency}
                       countryCode={countryCode}
                     />
+                    {getItemLineCount(item) > 1 && (
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                          fontSize: 12,
+                          fontWeight: 600,
+                          color: 'var(--primary, #2F5BEA)',
+                          background: 'rgba(47, 91, 234, 0.1)',
+                          border: '1px solid rgba(47, 91, 234, 0.25)',
+                          borderRadius: 6,
+                          padding: '2px 8px'
+                        }}
+                      >
+                        {getItemLineCount(item)} {lang === 'en' ? 'lines' : 'lignes'}
+                      </span>
+                    )}
                     {item.companySector && (
                       <span
                         style={{

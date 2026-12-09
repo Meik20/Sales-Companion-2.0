@@ -39,7 +39,9 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
   const [companyQuarter, setCompanyQuarter] = useState('')
   const [companySector, setCompanySector] = useState('')
   const [amount, setAmount] = useState('')
+  const [lineCount, setLineCount] = useState('1')
   const [note, setNote] = useState('')
+  const noteTextareaRef = useRef<HTMLTextAreaElement | null>(null)
   const [nextAction, setNextAction] = useState('')
   const [status, setStatus] = useState<'prospection' | 'negociation' | 'conclue'>('prospection')
   const [error, setError] = useState<string | null>(null)
@@ -226,6 +228,7 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
     setError(null)
     try {
       const parsedAmount = amount.trim() ? parseFloat(amount.replace(/\s+/g, '')) : undefined
+      const parsedLineCount = Math.max(1, Math.round(Number(lineCount) || 1))
       const isManager = user.role === 'manager' || (!user.role && !user.managerUid)
 
       await mutation.mutateAsync({
@@ -246,6 +249,7 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
         country: countryCode,
         status,
         amount: parsedAmount && !isNaN(parsedAmount) ? parsedAmount : undefined,
+        lineCount: parsedLineCount,
         currency: currency || 'FCFA',
         note: note.trim() || undefined,
         nextAction: nextAction.trim() || undefined,
@@ -269,7 +273,11 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
       setCompanyQuarter('')
       setCompanySector('')
       setAmount('')
+      setLineCount('1')
       setNote('')
+      if (noteTextareaRef.current) {
+        noteTextareaRef.current.style.height = 'auto'
+      }
       setNextAction('')
       setStatus('prospection')
       setLocation(null)
@@ -382,8 +390,8 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
         style={{
           background: location
             ? 'rgba(16, 185, 129, 0.06)'
-            : 'rgba(59, 130, 246, 0.04)',
-          border: `1px ${location ? 'solid' : 'dashed'} ${location ? 'rgba(16, 185, 129, 0.35)' : 'rgba(59, 130, 246, 0.25)'}`,
+            : 'var(--secondary)',
+          border: `1px solid ${location ? 'rgba(16, 185, 129, 0.35)' : 'var(--border)'}`,
           borderRadius: 12,
           padding: '12px 16px',
           display: 'flex',
@@ -397,7 +405,7 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
           <Navigation
             size={15}
             style={{
-              color: location ? '#10b981' : '#60a5fa',
+              color: location ? '#10b981' : 'var(--muted-foreground)',
               flexShrink: 0
             }}
           />
@@ -408,7 +416,7 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
                 fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: '.06em',
-                color: location ? '#10b981' : '#60a5fa',
+                color: location ? '#10b981' : 'var(--foreground)',
                 marginBottom: 2
               }}
             >
@@ -510,7 +518,7 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
               border: 'none',
               background: location
                 ? 'rgba(16, 185, 129, 0.15)'
-                : isLocating ? 'rgba(59,130,246,0.3)' : '#3b82f6',
+                : isLocating ? 'rgba(47, 91, 234, 0.5)' : 'var(--primary, #2F5BEA)',
               color: location ? '#10b981' : '#ffffff',
               fontSize: 11.5,
               fontWeight: 600,
@@ -556,9 +564,9 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
                   flex: 1,
                   padding: '8px 10px',
                   borderRadius: 8,
-                  border: `1px solid ${status === opt.value ? 'rgba(37,99,235,0.5)' : 'var(--border, rgba(255,255,255,0.1))'}`,
-                  background: status === opt.value ? 'rgba(37,99,235,0.15)' : 'transparent',
-                  color: status === opt.value ? '#2563eb' : 'var(--muted-foreground, #94a3b8)',
+                  border: `1px solid ${status === opt.value ? 'rgba(47, 91, 234, 0.5)' : 'var(--border)'}`,
+                  background: status === opt.value ? 'rgba(47, 91, 234, 0.1)' : 'transparent',
+                  color: status === opt.value ? 'var(--primary, #2F5BEA)' : 'var(--muted-foreground)',
                   fontSize: 12,
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -580,6 +588,17 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
           />
         </FormField>
 
+        <FormField label={isEn ? 'Number of lines' : 'Nombre de lignes'}>
+          <Input
+            type="number"
+            min={1}
+            step={1}
+            placeholder="1"
+            value={lineCount}
+            onChange={(e) => setLineCount(e.target.value)}
+          />
+        </FormField>
+
         <FormField label={t('pipeline.estimatedValue') || `Montant estimé (${currency || 'FCFA'})`}>
           <Input
             type="number"
@@ -590,13 +609,13 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
         </FormField>
       </div>
 
-      {/* ── 4. NOTES COMMERCIALES – champ dédié, pleine largeur ── */}
+      {/* ── 4. NOTES COMMERCIALES – champ dédié, compact et extensible ── */}
       <div
         style={{
-          background: 'rgba(251,191,36,0.05)',
-          border: '1px solid rgba(251,191,36,0.25)',
+          background: 'var(--card)',
+          border: '1px solid var(--border)',
           borderRadius: 12,
-          padding: '14px 16px'
+          padding: '12px 14px'
         }}
       >
         <label
@@ -608,7 +627,7 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
             fontWeight: 700,
             textTransform: 'uppercase',
             letterSpacing: '.07em',
-            color: '#fbbf24',
+            color: 'var(--muted-foreground)',
             marginBottom: 8
           }}
         >
@@ -617,7 +636,8 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
           <span
             style={{
               fontWeight: 400,
-              color: 'rgba(251,191,36,0.6)',
+              color: 'var(--muted-foreground)',
+              opacity: 0.75,
               textTransform: 'none',
               letterSpacing: 0
             }}
@@ -626,31 +646,39 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
           </span>
         </label>
         <textarea
+          ref={noteTextareaRef}
           placeholder={t('pipeline.placeholderNotes')}
           value={note}
-          onChange={(e) => setNote(e.target.value)}
-          rows={4}
+          onChange={(e) => {
+            setNote(e.target.value)
+            const el = e.currentTarget
+            el.style.height = 'auto'
+            el.style.height = `${Math.min(el.scrollHeight, 180)}px`
+          }}
+          rows={1}
           style={{
             width: '100%',
             boxSizing: 'border-box',
-            background: 'transparent',
-            border: '1px solid rgba(251,191,36,0.2)',
+            background: 'var(--secondary)',
+            border: '1px solid var(--border)',
             borderRadius: 8,
-            padding: '10px 12px',
+            padding: '9px 12px',
             fontSize: 13,
-            color: 'var(--foreground, #f1f5f9)',
-            resize: 'vertical',
+            color: 'var(--foreground)',
+            resize: 'none',
+            overflowY: 'auto',
             outline: 'none',
             fontFamily: 'inherit',
-            lineHeight: 1.6,
+            lineHeight: 1.5,
             transition: 'border-color 200ms ease',
-            minHeight: 90
+            minHeight: 42,
+            maxHeight: 180
           }}
           onFocus={(e) => {
-            e.currentTarget.style.borderColor = 'rgba(251,191,36,0.5)'
+            e.currentTarget.style.borderColor = 'var(--primary, #2F5BEA)'
           }}
           onBlur={(e) => {
-            e.currentTarget.style.borderColor = 'rgba(251,191,36,0.2)'
+            e.currentTarget.style.borderColor = 'var(--border)'
           }}
         />
       </div>

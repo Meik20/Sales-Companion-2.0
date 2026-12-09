@@ -115,6 +115,7 @@ const pipelineUpdateSchema = z
     nextDate: z.string().nullable().optional(),
     estimatedDeal: z.number().nullable().optional(),
     amount: z.number().nullable().optional(),
+    lineCount: z.number().int().min(1).max(100000).optional(),
     currency: z.string().optional(),
     probability: z.number().min(0).max(100).nullable().optional(),
     priority: z.enum(['low', 'medium', 'high']).optional(),

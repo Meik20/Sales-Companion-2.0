@@ -81,7 +81,22 @@ export function isPipelineActive(rawStatus: unknown): boolean {
 export interface PipelineItemLike {
   status?: unknown
   amount?: unknown
+  lineCount?: unknown
   [key: string]: unknown
+}
+
+/**
+ * Retourne le nombre de lignes d'une opportunité (entier >= 1, défaut 1).
+ */
+export function getItemLineCount(item: PipelineItemLike | null | undefined): number {
+  if (!item || item.lineCount === undefined || item.lineCount === null || item.lineCount === '') {
+    return 1
+  }
+  const parsed = typeof item.lineCount === 'number' ? item.lineCount : Number(item.lineCount)
+  if (!Number.isFinite(parsed) || parsed < 1) {
+    return 1
+  }
+  return Math.round(parsed)
 }
 
 export interface PipelineStatsSummary {
@@ -123,27 +138,30 @@ export function calculatePipelineStats(items: PipelineItemLike[]): PipelineStats
   let concludedAmount = 0
   let perdueCount = 0
   let lostAmount = 0
+  let totalLineCount = 0
 
   for (const item of items) {
     const status = normalizePipelineStatus(item.status)
     const amount = typeof item.amount === 'number' ? item.amount : Number(item.amount) || 0
+    const lineCount = getItemLineCount(item)
+    totalLineCount += lineCount
 
     if (status === 'prospection') {
-      prospectionCount++
+      prospectionCount += lineCount
       prospectionAmount += amount
     } else if (status === 'negociation') {
-      negociationCount++
+      negociationCount += lineCount
       negociationAmount += amount
     } else if (status === 'conclue') {
-      conclueCount++
+      conclueCount += lineCount
       concludedAmount += amount
     } else if (status === 'perdue') {
-      perdueCount++
+      perdueCount += lineCount
       lostAmount += amount
     }
   }
 
-  const totalCount = items.length
+  const totalCount = totalLineCount
   const activeCount = prospectionCount + negociationCount
   const activePipelineAmount = prospectionAmount + negociationAmount
   const conversionRate = totalCount > 0 ? Math.round((conclueCount / totalCount) * 100) : 0

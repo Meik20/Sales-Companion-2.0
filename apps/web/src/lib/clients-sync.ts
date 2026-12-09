@@ -41,6 +41,7 @@ export function buildClientPayload(
     region: pipelineData.companyRegion || pipelineData.region || '',
     country: pipelineData.country || 'Cameroun',
     amount: dealAmount,
+    lineCount: Math.max(1, Math.round(Number(pipelineData.lineCount) || 1)),
     currency: pipelineData.currency || 'XAF',
     notes: pipelineData.notes || pipelineData.note || '',
     status: 'active',

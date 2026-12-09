@@ -34,17 +34,20 @@ import {
 import { useTranslation } from '@/providers/I18nProvider'
 import { useToast } from '@/hooks/useToast'
 import { formatCompactAmount } from '@/lib/formatters'
+import { getItemLineCount } from '@/lib/pipeline-metrics'
 
 interface PipelineActivityTimelineProps {
   pipelineItemId: string
   companyName: string
   readOnly?: boolean
   amount?: number | null
+  lineCount?: number | null
   currency?: string | null
   agingWarning?: string | null
   nextFollowUp?: string | null
   notes?: string | null
   onUpdateAmount?: (amount: number | null) => Promise<void>
+  onUpdateLineCount?: (lineCount: number) => Promise<void>
 }
 
 const ACTIVITY_TYPES: {
@@ -110,11 +113,13 @@ export function PipelineActivityTimeline({
   companyName,
   readOnly = false,
   amount,
+  lineCount,
   currency,
   agingWarning,
   nextFollowUp,
   notes,
-  onUpdateAmount
+  onUpdateAmount,
+  onUpdateLineCount
 }: PipelineActivityTimelineProps) {
   const { lang, t } = useTranslation()
   const { pushToast } = useToast()
@@ -141,6 +146,18 @@ export function PipelineActivityTimeline({
     setCurrentAmount(amount)
     setTempAmount(amount != null ? String(amount) : '')
   }, [amount])
+
+  const normalizedLineCount = getItemLineCount({ lineCount })
+  const [currentLineCount, setCurrentLineCount] = useState<number>(normalizedLineCount)
+  const [isEditingLineCount, setIsEditingLineCount] = useState(false)
+  const [tempLineCount, setTempLineCount] = useState(String(normalizedLineCount))
+  const [savingLineCount, setSavingLineCount] = useState(false)
+
+  useEffect(() => {
+    const next = getItemLineCount({ lineCount })
+    setCurrentLineCount(next)
+    setTempLineCount(String(next))
+  }, [lineCount])
 
   // Précision et seuils de qualité GPS
   const [liveAccuracyTimeline, setLiveAccuracyTimeline] = useState<number | null>(null)
@@ -497,6 +514,123 @@ export function PipelineActivityTimeline({
                   <button
                     type="button"
                     onClick={() => setIsEditingAmount(false)}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      color: '#94a3b8',
+                      padding: '2px 4px',
+                      fontSize: 10,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}
+                  >
+                    <X size={11} />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Nombre de lignes */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginLeft: 10, paddingLeft: 10, borderLeft: '1px solid rgba(16, 185, 129, 0.2)' }}>
+              <span
+                style={{
+                  fontSize: 9.5,
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  color: '#6ee7b7',
+                  letterSpacing: '0.04em'
+                }}
+              >
+                {isEn ? 'Lines' : 'Lignes'}
+              </span>
+              {!isEditingLineCount ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                  <span style={{ fontSize: 11.5, fontWeight: 800, color: '#10b981' }}>
+                    {currentLineCount}
+                  </span>
+                  {!readOnly && onUpdateLineCount && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTempLineCount(String(currentLineCount))
+                        setIsEditingLineCount(true)
+                      }}
+                      title={isEn ? 'Edit number of lines' : 'Modifier le nombre de lignes'}
+                      style={{
+                        background: 'transparent',
+                        border: 'none',
+                        color: '#6ee7b7',
+                        cursor: 'pointer',
+                        padding: 2,
+                        display: 'inline-flex',
+                        alignItems: 'center'
+                      }}
+                    >
+                      <Edit3 size={11} />
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={tempLineCount}
+                    onChange={(e) => setTempLineCount(e.target.value)}
+                    style={{
+                      width: 56,
+                      background: 'var(--secondary)',
+                      border: '1px solid rgba(16, 185, 129, 0.5)',
+                      borderRadius: 4,
+                      padding: '2px 6px',
+                      fontSize: 11,
+                      color: '#10b981',
+                      fontWeight: 700,
+                      outline: 'none'
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={savingLineCount}
+                    onClick={async () => {
+                      setSavingLineCount(true)
+                      try {
+                        const val = Math.max(1, Math.round(Number(tempLineCount) || 1))
+                        await onUpdateLineCount?.(val)
+                        setCurrentLineCount(val)
+                        setIsEditingLineCount(false)
+                      } catch (saveErr) {
+                        pushToast({
+                          type: 'error',
+                          title: isEn ? 'Save error' : "Erreur d'enregistrement",
+                          description: saveErr instanceof Error ? saveErr.message : 'Erreur inconnue'
+                        })
+                      } finally {
+                        setSavingLineCount(false)
+                      }
+                    }}
+                    style={{
+                      background: '#10b981',
+                      border: 'none',
+                      borderRadius: 4,
+                      color: '#fff',
+                      padding: '2px 6px',
+                      fontSize: 10,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}
+                  >
+                    <Check size={11} strokeWidth={3} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingLineCount(false)}
                     style={{
                       background: 'transparent',
                       border: 'none',
