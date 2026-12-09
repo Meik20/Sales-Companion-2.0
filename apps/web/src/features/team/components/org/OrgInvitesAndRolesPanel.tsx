@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { InfoTooltip } from '@/components/ui/InfoTooltip'
+import { CardActionsMenu } from '@/components/ui/index'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useToast } from '@/hooks/useToast'
 import { useTranslation } from '@/providers/I18nProvider'
@@ -52,6 +53,7 @@ export function OrgInvitesAndRolesPanel({
   const [editingExecAll, setEditingExecAll] = useState(true)
   const [editingExecSegments, setEditingExecSegments] = useState<string[]>([])
   const [savingExecSegments, setSavingExecSegments] = useState(false)
+  const [revokingExecUid, setRevokingExecUid] = useState<string | null>(null)
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -358,6 +360,49 @@ export function OrgInvitesAndRolesPanel({
       })
     } finally {
       setSavingExecSegments(false)
+    }
+  }
+
+  const revokeExecutive = async (exec: OrgExecutiveItem) => {
+    if (!user) return
+    setRevokingExecUid(exec.uid)
+    try {
+      const token = await user.getIdToken()
+      const res = await fetch('/api/team/executives/revoke', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ executiveUid: exec.uid })
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        throw new Error(
+          data.message || data.error || (isEn ? 'Error revoking executive' : 'Erreur lors de la révocation')
+        )
+      }
+      onOrgChange((prev) =>
+        prev
+          ? { ...prev, executives: (prev.executives || []).filter((ex) => ex.uid !== exec.uid) }
+          : prev
+      )
+      await onRefreshOrg()
+      pushToast({
+        type: 'success',
+        title: isEn ? 'Executive revoked' : 'Responsable Exécutif révoqué',
+        description: isEn
+          ? `${exec.name} has been detached from the organization and returned to the FREE plan.`
+          : `${exec.name} a perdu ses droits d'organisation et est repassé au forfait FREE.`
+      })
+    } catch (err: any) {
+      pushToast({
+        type: 'error',
+        title: isEn ? 'Revocation failed' : 'Échec de la révocation',
+        description: err?.message || 'Erreur inconnue'
+      })
+    } finally {
+      setRevokingExecUid(null)
     }
   }
 
@@ -776,14 +821,33 @@ export function OrgInvitesAndRolesPanel({
                       </div>
                     </div>
                     {!isEditing && (
-                      <button
-                        type="button"
-                        data-compact-btn="true"
-                        onClick={() => startEditingExecSegments(exec)}
-                        className="rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] font-semibold text-primary hover:bg-secondary cursor-pointer shrink-0"
-                      >
-                        {isEn ? 'Edit segments' : 'Modifier les segments'}
-                      </button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          data-compact-btn="true"
+                          onClick={() => startEditingExecSegments(exec)}
+                          className="rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] font-semibold text-primary hover:bg-secondary cursor-pointer shrink-0"
+                        >
+                          {isEn ? 'Edit segments' : 'Modifier les segments'}
+                        </button>
+                        {isPrimarySeniorManager && (
+                          <CardActionsMenu
+                            lang={lang}
+                            itemName={exec.name}
+                            isDeleting={revokingExecUid === exec.uid}
+                            deleteLabel={isEn ? 'Revoke from org' : "Révoquer de l'organisation"}
+                            confirmTitle={
+                              isEn ? `Revoke ${exec.name}?` : `Révoquer ${exec.name} ?`
+                            }
+                            confirmDescription={
+                              isEn
+                                ? 'This executive will lose all organization rights immediately and return to a personal FREE account.'
+                                : 'Ce responsable perdra immédiatement tous ses droits sur l’organisation et repassera en compte personnel FREE.'
+                            }
+                            onDelete={() => void revokeExecutive(exec)}
+                          />
+                        )}
+                      </div>
                     )}
                   </div>
 

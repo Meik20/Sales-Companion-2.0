@@ -90,6 +90,7 @@ const mocks = vi.hoisted(() => {
         ref: { id },
         get: vi.fn().mockResolvedValue({
           exists: Boolean(data),
+          ref: { id },
           data: () => data
         }),
         update: vi.fn().mockResolvedValue(undefined)
@@ -168,7 +169,10 @@ vi.mock('@/lib/firebase-admin', () => ({
       if (token === 'valid-sm-token') return { uid: 'sm-uid' }
       if (token === 'tm-token') return { uid: 'tm-1' }
       throw new Error('Invalid token')
-    })
+    }),
+    updateUser: vi.fn().mockResolvedValue(undefined),
+    setCustomUserClaims: vi.fn().mockResolvedValue(undefined),
+    revokeRefreshTokens: vi.fn().mockResolvedValue(undefined)
   }
 }))
 
@@ -248,5 +252,16 @@ describe('POST /api/team/managers/revoke', () => {
     expect(json.revokedManager.uid).toBe('tm-1')
     expect(json.successorManager.uid).toBe('tm-2')
     expect(mocks.mockBatchCommit).toHaveBeenCalled()
+    expect(mocks.mockBatchUpdate).toHaveBeenCalledWith(
+      { id: 'tm-1' },
+      expect.objectContaining({
+        role: 'independent',
+        orgRole: null,
+        orgCode: null,
+        plan: 'free',
+        dailyLimit: 10,
+        subscriptionExpiresAt: null
+      })
+    )
   })
 })

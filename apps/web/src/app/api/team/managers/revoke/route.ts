@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { hasActivePaidManagerAccess } from '@/lib/manager-access'
+import {
+  buildRevokedOrgUserUpdate,
+  syncRevokedUserAuthState
+} from '@/server/services/org-revocation.service'
 
 export const dynamic = 'force-dynamic'
 
@@ -214,16 +218,16 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // A. Détacher le Team Manager de l'organisation
-    batch.update(targetDoc.ref, {
-      orgCode: null,
-      orgRole: null,
-      seniorManagerUid: null,
-      revokedFromOrgCode: orgCode,
-      revokedAt: now,
-      revokedByUid: callerUid,
-      updatedAt: now
-    })
+    // A. Détacher le Team Manager de l'organisation et rétrograder immédiatement au forfait FREE personnel
+    batch.update(
+      targetDoc.ref,
+      buildRevokedOrgUserUpdate({
+        revokedFromOrgCode: orgCode,
+        revokedByUid: callerUid,
+        previousRole: targetData.orgRole || targetData.role || 'team_manager',
+        now
+      })
+    )
     opCount++
     await commitBatchIfFull()
 
@@ -299,6 +303,9 @@ export async function POST(request: NextRequest) {
     if (opCount > 0) {
       await batch.commit()
     }
+
+    // Synchroniser Firebase Auth (claims independent + révocation immédiate des tokens d'organisation)
+    await syncRevokedUserAuthState(adminAuth, targetManagerUid)
 
     // ── 7. Réassigner les prospects privés Supabase private_prospects ─────
     try {

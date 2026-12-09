@@ -799,6 +799,52 @@ try {
   errors.push('Erreur lors du contrôle Design System : ' + e.message)
 }
 
+// 20. Garde-fou de révocation d'organisation (tous profils : perte des droits org + retour au plan FREE + sync claims)
+try {
+  const projectRoot = path.resolve(__dirname, '..')
+  const revocationServicePath = path.resolve(
+    projectRoot,
+    'apps/web/src/server/services/org-revocation.service.ts'
+  )
+  if (!fs.existsSync(revocationServicePath)) {
+    errors.push('❌ SERVICE MANQUANT : org-revocation.service.ts doit exister pour garantir le déclassement FREE lors de toute révocation.')
+  } else {
+    const revServiceCode = fs.readFileSync(revocationServicePath, 'utf8')
+    if (
+      !revServiceCode.includes("role: 'independent'") ||
+      !revServiceCode.includes("plan: 'free'") ||
+      !revServiceCode.includes('setCustomUserClaims')
+    ) {
+      errors.push('❌ RÉVOCATION ORG INCOMPLÈTE : org-revocation.service.ts doit réinitialiser role=independent, plan=free et synchroniser les Custom Claims.')
+    }
+  }
+
+  const revocationRoutes = [
+    'apps/web/src/app/api/team/managers/revoke/route.ts',
+    'apps/web/src/app/api/team/accesses/revoke/route.ts',
+    'apps/web/src/app/api/team/members/[accessId]/route.ts',
+    'apps/web/src/app/api/team/support-links/[id]/route.ts',
+    'apps/web/src/app/api/team/executives/revoke/route.ts'
+  ]
+  for (const rel of revocationRoutes) {
+    const abs = path.resolve(projectRoot, rel)
+    if (!fs.existsSync(abs)) {
+      errors.push(`❌ ROUTE RÉVOCATION MANQUANTE : ${rel}`)
+      continue
+    }
+    const content = fs.readFileSync(abs, 'utf8')
+    if (!content.includes('buildRevokedOrgUserUpdate') || !content.includes('syncRevokedUserAuthState')) {
+      errors.push(`❌ RÉVOCATION ORG NON CONFORME : ${rel} doit utiliser buildRevokedOrgUserUpdate et syncRevokedUserAuthState pour repasser l'utilisateur en independent FREE.`)
+    }
+  }
+
+  if (!errors.some((e) => e.includes('RÉVOCATION ORG') || e.includes('org-revocation.service'))) {
+    console.log('✅ Révocation d\'organisation conforme sur tous les profils (TM, Commerciaux, Support, Exécutifs -> independent + FREE + sync Auth)')
+  }
+} catch (e) {
+  errors.push('Erreur lors du contrôle de révocation org : ' + e.message)
+}
+
 // Affichage du bilan
 if (warnings.length > 0) {
   console.warn("\n⚠️ AVERTISSEMENTS D'INTÉGRITÉ :")

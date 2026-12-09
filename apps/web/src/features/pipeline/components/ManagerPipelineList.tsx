@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo, useEffect, useCallback } from 'react'
-import { Badge, ConfirmDialog, DeadlineBadge, CardActionsMenu } from '@/components/ui/index'
+import { Badge, ConfirmDialog, DeadlineBadge, CardActionsMenu, SegmentedControl } from '@/components/ui/index'
 import { Button } from '@/components/ui/Button'
 import { ProfileFilterDropdown } from '@/components/ui/ProfileFilterDropdown'
 import { useDeletePipelineItem } from '@/features/pipeline/hooks/useDeletePipelineItem'
@@ -56,6 +56,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { getPipelineAging, getDealSeverityScore } from '@/lib/pipelineAging'
 import { PipelineCardBadges } from './PipelineCardBadges'
 import { formatCompactAmount, formatFullAmount } from '@/lib/formatters'
+import { computeTargetAllocations, type TargetAllocationMode } from '../utils/target-allocation'
 import { useProspectingCountryDetails } from '@/hooks/useProspectingCountry'
 
 type PipelineItem = {
@@ -742,6 +743,9 @@ function TargetsButton({ members }: { members?: Member[] }) {
   const { currency } = useProspectingCountryDetails()
   const [open, setOpen] = useState(false)
 
+  // Mode d'attribution : individuel (par commercial) ou enveloppe globale à répartir
+  const [allocationMode, setAllocationMode] = useState<TargetAllocationMode>('individual')
+
   // Multi-select: tableau d'UIDs sélectionnés
   const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([])
   const [dropdownOpen, setDropdownOpen] = useState(false)
@@ -850,18 +854,46 @@ function TargetsButton({ members }: { members?: Member[] }) {
     )
   }
 
+  const parsedVolInput = useMemo(() => {
+    if (!targetVolume.trim()) return null
+    const n = parseFloat(targetVolume)
+    return Number.isFinite(n) && n >= 0 ? n : null
+  }, [targetVolume])
+
+  const parsedValInput = useMemo(() => {
+    if (!targetValue.trim()) return null
+    const n = parseFloat(targetValue.replace(/\s+/g, ''))
+    return Number.isFinite(n) && n >= 0 ? n : null
+  }, [targetValue])
+
+  const selectedMembersForAllocation = useMemo(
+    () =>
+      selectedMemberIds.map((uid) => {
+        const m = members?.find((mb) => mb.uid === uid)
+        return { uid, name: m?.name ?? m?.email ?? 'Commercial' }
+      }),
+    [selectedMemberIds, members]
+  )
+
+  const computedPreview = useMemo(
+    () =>
+      computeTargetAllocations({
+        members: selectedMembersForAllocation,
+        mode: allocationMode,
+        volumeInput: parsedVolInput,
+        valueInput: parsedValInput
+      }),
+    [selectedMembersForAllocation, allocationMode, parsedVolInput, parsedValInput]
+  )
+
   function handleSave() {
-    if (selectedMemberIds.length === 0) return
-    const volNum = targetVolume ? parseFloat(targetVolume) : null
-    const valNum = targetValue ? parseFloat(targetValue.replace(/\s+/g, '')) : null
-    // Batch save: une mutation par membre sélectionné
-    selectedMemberIds.forEach((uid) => {
-      const member = members?.find((m) => m.uid === uid)
+    if (computedPreview.allocations.length === 0) return
+    computedPreview.allocations.forEach((alloc) => {
       saveMutation.mutate({
-        memberId: uid,
-        memberName: member?.name ?? member?.email ?? 'Commercial',
-        targetVolume: volNum,
-        targetValue: valNum,
+        memberId: alloc.memberId,
+        memberName: alloc.memberName,
+        targetVolume: alloc.targetVolume,
+        targetValue: alloc.targetValue,
         period: period.trim() || currentMonth
       })
     })
@@ -1053,6 +1085,27 @@ function TargetsButton({ members }: { members?: Member[] }) {
               </span>
             </div>
 
+            {/* Mode d'attribution : Par commercial (individuel) vs Global à répartir */}
+            <div>
+              <label style={labelStyle}>
+                {lang === 'en' ? 'Allocation mode' : "Mode d'attribution"}
+              </label>
+              <SegmentedControl
+                value={allocationMode}
+                onChange={(val) => setAllocationMode(val)}
+                options={[
+                  {
+                    id: 'individual',
+                    label: lang === 'en' ? 'Per sales rep' : 'Par commercial'
+                  },
+                  {
+                    id: 'global',
+                    label: lang === 'en' ? 'Global to split' : 'Global à répartir'
+                  }
+                ]}
+              />
+            </div>
+
             {/* ── Multi-select membres ── */}
             <div>
               <label style={labelStyle}>{t('pipeline.teamMembers')}</label>
@@ -1157,28 +1210,33 @@ function TargetsButton({ members }: { members?: Member[] }) {
                 type="month"
                 value={period}
                 onChange={(e) => setPeriod(e.target.value)}
-                style={{
-                  ...inputStyle,
-                  colorScheme: 'dark'
-                }}
+                style={inputStyle}
               />
             </div>
 
             {/* Volume + Valeur */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div>
-                <label style={labelStyle}>{t('pipeline.targetVolumeLabel')}</label>
+                <label style={labelStyle}>
+                  {allocationMode === 'global'
+                    ? (lang === 'en' ? 'Global volume to split' : 'Volume global à répartir')
+                    : (lang === 'en' ? 'Volume per rep (lines)' : 'Volume par commercial (lignes)')}
+                </label>
                 <input
                   type="number"
                   min={0}
-                  placeholder={lang === 'en' ? 'e.g. 50' : 'ex : 50'}
+                  placeholder={lang === 'en' ? (allocationMode === 'global' ? 'e.g. 120' : 'e.g. 50') : (allocationMode === 'global' ? 'ex : 120' : 'ex : 50')}
                   value={targetVolume}
                   onChange={(e) => setTargetVolume(e.target.value)}
                   style={inputStyle}
                 />
               </div>
               <div>
-                <label style={labelStyle}>{t('pipeline.targetValueLabel')}</label>
+                <label style={labelStyle}>
+                  {allocationMode === 'global'
+                    ? `${lang === 'en' ? 'Global revenue to split' : 'CA global à répartir'} (${currency || 'XAF'})`
+                    : `${lang === 'en' ? 'Revenue per rep' : 'CA par commercial'} (${currency || 'XAF'})`}
+                </label>
                 <input
                   type="number"
                   min={0}
@@ -1189,6 +1247,47 @@ function TargetsButton({ members }: { members?: Member[] }) {
                 />
               </div>
             </div>
+
+            {/* Aperçu temps réel de la ventilation avant validation */}
+            {selectedMemberIds.length > 0 && (parsedVolInput !== null || parsedValInput !== null) && (
+              <div
+                style={{
+                  background: 'rgba(47, 91, 234, 0.08)',
+                  border: '1px solid rgba(47, 91, 234, 0.25)',
+                  borderRadius: 10,
+                  padding: '10px 12px',
+                  fontSize: 12,
+                  color: 'var(--foreground)'
+                }}
+              >
+                <div style={{ fontWeight: 700, marginBottom: 4, color: 'var(--primary)' }}>
+                  {allocationMode === 'global'
+                    ? (lang === 'en'
+                        ? `Automatic split across ${selectedMemberIds.length} rep(s):`
+                        : `Répartition automatique sur ${selectedMemberIds.length} commercial(aux) :`)
+                    : (lang === 'en'
+                        ? `Individual target × ${selectedMemberIds.length} rep(s) → Total: ${computedPreview.totalVolume} lines · ${formatCompactAmount(computedPreview.totalValue, lang)} ${currency || ''}`
+                        : `Objectif individuel × ${selectedMemberIds.length} commercial(aux) → Total ajouté : ${computedPreview.totalVolume} lignes · ${formatCompactAmount(computedPreview.totalValue, lang)} ${currency || ''}`)}
+                </div>
+                {allocationMode === 'global' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                    {computedPreview.allocations.map((a) => (
+                      <div
+                        key={a.memberId}
+                        style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 11.5 }}
+                      >
+                        <span className="truncate font-medium">{a.memberName}</span>
+                        <span className="tabular-nums font-bold shrink-0">
+                          {a.targetVolume != null ? `${a.targetVolume} ${lang === 'en' ? 'lines' : 'lignes'}` : '—'}
+                          {' · '}
+                          {a.targetValue != null ? `${formatCompactAmount(a.targetValue, lang)} ${currency || ''}` : '—'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Objectifs définis pour le mois sélectionné */}
             <div

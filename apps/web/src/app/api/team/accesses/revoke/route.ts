@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { hasActivePaidManagerAccess } from '@/lib/manager-access'
+import {
+  buildRevokedOrgUserUpdate,
+  syncRevokedUserAuthState,
+  detachMemberPipelineAndAssignments
+} from '@/server/services/org-revocation.service'
 
 async function getAdmin() {
   const { adminDb, adminAuth } = await import('@/lib/firebase-admin')
@@ -18,11 +23,13 @@ export async function POST(request: NextRequest) {
     }
 
     let managerUid: string
+    let managerData: Record<string, any> | undefined
     try {
       const decoded = await adminAuth.verifyIdToken(token)
       managerUid = decoded.uid
       const managerDoc = await adminDb.collection('users').doc(managerUid).get()
-      if (!hasActivePaidManagerAccess(managerDoc.data()) || decoded.email_verified !== true) {
+      managerData = managerDoc.data()
+      if (!hasActivePaidManagerAccess(managerData) || decoded.email_verified !== true) {
         return NextResponse.json(
           { error: 'Un abonnement Manager actif et vérifié est requis.' },
           { status: 403 }
@@ -64,46 +71,44 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Non autorisé' }, { status: 403 })
     }
 
+    const now = new Date()
+    const orgCode = accessData.orgCode || managerData?.orgCode || null
+
     // 4. Révocation de l'accès (Mise à jour du statut)
     await accessRef.update({
       status: 'revoked',
       revokedAt: FieldValue.serverTimestamp()
     })
 
-    // 5. Si le membre est actif, le détacher de l'équipe et sécuriser ses opportunités actives
-    const memberFirebaseUid = accessData.firebaseUid
+    // 5. Détacher le membre de l'organisation, rétrograder en independent FREE et sécuriser le patrimoine pipeline
+    const memberFirebaseUid = accessData.firebaseUid as string | null | undefined
     if (memberFirebaseUid) {
       try {
-        await adminDb.collection('users').doc(memberFirebaseUid).update({
-          managerUid: null,
-          role: 'independent'
-        })
-        // Désactiver son compte Auth également pour forcer la reconnexion/blocage
-        await adminAuth.updateUser(memberFirebaseUid, { disabled: true })
-
-        // Sécurisation patrimoniale : les opportunités actives restent chez le TM et sont désassignées
-        const activeSnap = await adminDb
-          .collection('pipeline')
-          .where('managerUid', '==', managerUid)
-          .where('assignedTo', '==', memberFirebaseUid)
-          .get()
-
-        for (const doc of activeSnap.docs) {
-          const st = String(doc.data().status || '').toLowerCase().trim()
-          if (!['conclue', 'conclusion', 'closed', 'won'].includes(st)) {
-            await doc.ref.update({
-              assignedTo: null,
-              assignedName: null,
-              previousAssignedTo: memberFirebaseUid,
-              unassignedReason: 'member_revoked',
-              unassignedAt: new Date()
-            })
-          }
-        }
+        const memberSnap = await adminDb.collection('users').doc(memberFirebaseUid).get().catch(() => null)
+        const previousRole = (memberSnap?.data()?.role as string | undefined) || (accessData.role as string | undefined) || 'member'
+        await adminDb.collection('users').doc(memberFirebaseUid).update(
+          buildRevokedOrgUserUpdate({
+            revokedFromOrgCode: orgCode,
+            revokedByUid: managerUid,
+            previousRole,
+            now
+          })
+        )
+        await syncRevokedUserAuthState(adminAuth, memberFirebaseUid)
       } catch (err) {
         console.error('[revoke API] erreur lors du détachement utilisateur:', err)
       }
     }
+
+    await detachMemberPipelineAndAssignments({
+      adminDb,
+      managerUid,
+      memberUid: memberFirebaseUid ?? null,
+      accessId: accessDoc.id,
+      now
+    }).catch((err) => {
+      console.error('[revoke API] erreur lors du nettoyage pipeline/assignations:', err)
+    })
 
     return NextResponse.json({ success: true, message: 'Accès révoqué avec succès' })
   } catch (error: any) {
