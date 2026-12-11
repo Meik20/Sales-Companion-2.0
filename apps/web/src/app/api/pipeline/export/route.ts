@@ -8,6 +8,7 @@ import {
   resolveScopedOrgManagers,
   type OrgManagerScopeRecord
 } from '@/lib/org-scope'
+import { COUNTRY_CURRENCIES, type CountryCode } from '@sales-companion/shared'
 
 async function getAdmin() {
   const { adminDb, adminAuth } = await import('@/lib/firebase-admin')
@@ -1173,47 +1174,49 @@ export async function GET(request: NextRequest) {
       pageSetup: { fitToPage: true, orientation: 'landscape' }
     })
 
-    // ── Palette ───────────────────────────────────────────────────────────────
-    const COLOR_HEADER_BG = '1A3A5C' // bleu marine
+    // ── Palette Executive Corporate ──────────────────────────────────────────
+    const exportCurrency =
+      COUNTRY_CURRENCIES[((callerData?.country as string) || 'CM').toUpperCase() as CountryCode] || 'XAF'
+    const COLOR_HEADER_BG = '0F172A' // slate-900
     const COLOR_HEADER_FG = 'FFFFFF'
-    const COLOR_SUBHEADER = '2E6DA4'
-    const COLOR_GLOBAL_BG = '0D2137' // bleu très sombre pour la ligne globale
-    const COLOR_GLOBAL_FG = 'FFD700' // or pour ressortir
-    const COLOR_ALT_ROW = 'EBF5FB' // bleu clair alternance
-    const COLOR_GREEN = '27AE60'
-    const COLOR_ORANGE = 'E67E22'
-    const COLOR_RED = 'E74C3C'
+    const COLOR_SUBHEADER = '2F5BEA' // Sales Companion primary
+    const COLOR_GLOBAL_BG = '1E293B' // slate-800
+    const COLOR_GLOBAL_FG = 'FFFFFF'
+    const COLOR_ALT_ROW = 'F8FAFC' // slate-50
+    const COLOR_GREEN = '16A34A'
+    const COLOR_ORANGE = 'D97706'
+    const COLOR_RED = 'DC2626'
 
-    const headerFont = { name: 'Calibri', bold: true, size: 11, color: { argb: COLOR_HEADER_FG } }
-    const cellFont = { name: 'Calibri', size: 10 }
-    const globalFont = { name: 'Calibri', bold: true, size: 11, color: { argb: COLOR_GLOBAL_FG } }
+    const headerFont = { name: 'Calibri', bold: true, size: 10.5, color: { argb: COLOR_HEADER_FG } }
+    const cellFont = { name: 'Calibri', size: 10, color: { argb: '0F172A' } }
+    const globalFont = { name: 'Calibri', bold: true, size: 10.5, color: { argb: COLOR_GLOBAL_FG } }
 
-    // Titre du rapport (13 colonnes : A1:M1)
-    summarySheet.mergeCells('A1:M1')
+    // Titre du rapport (14 colonnes : A1:N1)
+    summarySheet.mergeCells('A1:N1')
     const titleCell = summarySheet.getCell('A1')
     titleCell.value = isOrgView
-      ? `📊 RAPPORT DE PERFORMANCE – ${exportScopeLabel}`
-      : `📊 RAPPORT DE PERFORMANCE – PIPELINE ${exportScopeLabel}`
+      ? `RAPPORT DE PERFORMANCE — ${exportScopeLabel}`
+      : `RAPPORT DE PERFORMANCE — PIPELINE ${exportScopeLabel}`
     titleCell.font = { name: 'Calibri', bold: true, size: 14, color: { argb: COLOR_HEADER_FG } }
     titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLOR_HEADER_BG } }
     titleCell.alignment = { horizontal: 'center', vertical: 'middle' }
-    summarySheet.getRow(1).height = 32
+    summarySheet.getRow(1).height = 34
 
-    // Sous-titre avec date (A2:M2)
-    summarySheet.mergeCells('A2:M2')
+    // Sous-titre avec date et devise (A2:N2)
+    summarySheet.mergeCells('A2:N2')
     const subTitleCell = summarySheet.getCell('A2')
     const today = new Date()
     const periodSubtitle = formatPeriod(referencePeriod, fromDate, toDate)
-    subTitleCell.value = `Exporté le ${today.toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} | Période : ${periodSubtitle}`
-    subTitleCell.font = { name: 'Calibri', italic: true, size: 10, color: { argb: 'AAAAAA' } }
-    subTitleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '0D1B2A' } }
-    subTitleCell.alignment = { horizontal: 'center' }
-    summarySheet.getRow(2).height = 20
+    subTitleCell.value = `Édité le ${today.toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}  |  Période : ${periodSubtitle}  |  Devise : ${exportCurrency}`
+    subTitleCell.font = { name: 'Calibri', italic: true, size: 10, color: { argb: 'CBD5E1' } }
+    subTitleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '1E293B' } }
+    subTitleCell.alignment = { horizontal: 'center', vertical: 'middle' }
+    summarySheet.getRow(2).height = 22
 
     // Ligne vide
     summarySheet.getRow(3).height = 8
 
-    // Colonnes header (ligne 4) — SANS "Access ID"
+    // Colonnes header (ligne 4) — séparation stricte Opportunités vs Lignes
     const summaryHeaders = [
       exportLevel === 'coordinators'
         ? 'Coordinateur'
@@ -1221,17 +1224,18 @@ export async function GET(request: NextRequest) {
           ? 'Superviseur'
           : 'Commercial',
       'Période',
-      'Total Leads',
+      'Total Opp.',
       'Prospection',
       'Négociation',
-      'Conclue (Vol.)',
-      'Taux Conversion',
-      'CA Réalisé (XAF)',
-      'Obj. Volume',
-      '% Réal. Volume',
-      'Obj. Valeur (XAF)',
+      'Opp. Conclues',
+      'Lignes Conclues',
+      'Taux Conv.',
+      `CA Réalisé (${exportCurrency})`,
+      'Obj. Lignes',
+      '% Réal. Lignes',
+      `Obj. Valeur (${exportCurrency})`,
       '% Réal. Valeur',
-      'R/O'
+      'Taux R/O'
     ]
 
     const headerRow = summarySheet.getRow(4)
@@ -1279,6 +1283,7 @@ export async function GET(request: NextRequest) {
         stat.prospection,
         stat.negociation,
         stat.conclue,
+        stat.concludedLines,
         stat.conversionRate / 100, // formatté en % par Excel
         stat.revenue,
         stat.targetVolume,
@@ -1293,24 +1298,28 @@ export async function GET(request: NextRequest) {
         cell.value = val as number | string | null
         cell.font = cellFont
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgColor } }
-        cell.alignment = { vertical: 'middle', horizontal: colIdx === 0 ? 'left' : 'center' }
+        cell.alignment = {
+          vertical: 'middle',
+          horizontal: colIdx === 0 ? 'left' : colIdx === 8 || colIdx === 11 ? 'right' : 'center'
+        }
+        cell.border = { bottom: { style: 'thin', color: { argb: 'E2E8F0' } } }
 
         // Formatage numérique
-        if (colIdx === 6) cell.numFmt = '0%' // Taux conversion
-        if (colIdx === 7) cell.numFmt = '#,##0' // CA Réalisé
-        if (colIdx === 8 && typeof val === 'number') cell.numFmt = '#,##0' // Obj. Volume
-        if (colIdx === 9) cell.numFmt = '0%' // % Volume
-        if (colIdx === 10 && typeof val === 'number') cell.numFmt = '#,##0' // Obj. Valeur
-        if (colIdx === 11) cell.numFmt = '0%' // % Valeur
-        if (colIdx === 12) cell.numFmt = '0%' // R/O
+        if (colIdx === 7) cell.numFmt = '0%' // Taux conversion
+        if (colIdx === 8) cell.numFmt = '#,##0' // CA Réalisé
+        if (colIdx === 9 && typeof val === 'number') cell.numFmt = '#,##0' // Obj. Lignes
+        if (colIdx === 10) cell.numFmt = '0%' // % Lignes
+        if (colIdx === 11 && typeof val === 'number') cell.numFmt = '#,##0' // Obj. Valeur
+        if (colIdx === 12) cell.numFmt = '0%' // % Valeur
+        if (colIdx === 13) cell.numFmt = '0%' // R/O
 
-        // Colorisation conditionnelle : cols 9, 11 et 12 (% Volume, % Valeur, R/O)
-        if ((colIdx === 9 || colIdx === 11 || colIdx === 12) && val != null) {
+        // Colorisation conditionnelle : cols 10, 12 et 13 (% Lignes, % Valeur, R/O)
+        if ((colIdx === 10 || colIdx === 12 || colIdx === 13) && val != null) {
           const pct = (val as number) * 100
           cell.font = {
             ...cellFont,
-            bold: colIdx === 12, // R/O en gras pour le mettre en avant
-            size: colIdx === 12 ? 11 : 10,
+            bold: colIdx === 13,
+            size: colIdx === 13 ? 11 : 10,
             color: {
               argb: pct >= 100 ? COLOR_GREEN : pct >= 75 ? COLOR_ORANGE : COLOR_RED
             }
@@ -1318,15 +1327,15 @@ export async function GET(request: NextRequest) {
         }
 
         // Col R/O — fond légèrement différencié
-        if (colIdx === 12) {
+        if (colIdx === 13) {
           if (val == null) {
             cell.value = 'N/D'
-            cell.font = { name: 'Calibri', italic: true, size: 10, color: { argb: '999999' } }
+            cell.font = { name: 'Calibri', italic: true, size: 10, color: { argb: '94A3B8' } }
           }
           cell.fill = {
             type: 'pattern',
             pattern: 'solid',
-            fgColor: { argb: isAlt ? 'DFF0EA' : 'EAF7F2' }
+            fgColor: { argb: isAlt ? 'EFF6FF' : 'F8FAFC' }
           }
         }
       })
@@ -1369,6 +1378,7 @@ export async function GET(request: NextRequest) {
       statsArray.reduce((a, s) => a + s.prospection, 0),
       statsArray.reduce((a, s) => a + s.negociation, 0),
       totalConclue,
+      totalRealizedVolume,
       totalProspects > 0 ? totalConclue / totalProspects : null,
       totalRevenue,
       globalTargetVolume,
@@ -1383,47 +1393,49 @@ export async function GET(request: NextRequest) {
       cell.value = val as number | string | null
       cell.font = globalFont
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLOR_GLOBAL_BG } }
-      cell.alignment = { vertical: 'middle', horizontal: colIdx === 0 ? 'left' : 'center' }
-      if (colIdx === 6) cell.numFmt = '0%'
-      if (colIdx === 7) cell.numFmt = '#,##0'
-      if (colIdx === 8 && typeof val === 'number') cell.numFmt = '#,##0'
-      if (colIdx === 9) cell.numFmt = '0%'
-      if (colIdx === 10 && typeof val === 'number') cell.numFmt = '#,##0'
-      if (colIdx === 11) cell.numFmt = '0%'
-      if (colIdx === 12) {
+      cell.alignment = { vertical: 'middle', horizontal: colIdx === 0 ? 'left' : colIdx === 8 || colIdx === 11 ? 'right' : 'center' }
+      if (colIdx === 7) cell.numFmt = '0%'
+      if (colIdx === 8) cell.numFmt = '#,##0'
+      if (colIdx === 9 && typeof val === 'number') cell.numFmt = '#,##0'
+      if (colIdx === 10) cell.numFmt = '0%'
+      if (colIdx === 11 && typeof val === 'number') cell.numFmt = '#,##0'
+      if (colIdx === 12) cell.numFmt = '0%'
+      if (colIdx === 13) {
         cell.numFmt = '0%'
         if (val == null) {
           cell.value = 'N/D'
-          cell.font = { name: 'Calibri', italic: true, size: 11, color: { argb: '999999' } }
+          cell.font = { name: 'Calibri', italic: true, size: 10.5, color: { argb: '94A3B8' } }
         }
       }
     })
     totalRow.height = 26
 
-    // ── Largeurs colonnes (13 colonnes) ──────────────────────────────────────
+    // ── Largeurs colonnes (14 colonnes) ──────────────────────────────────────
     summarySheet.columns = [
       { width: 24 }, // Membre
       { width: 16 }, // Période
-      { width: 14 }, // Total leads
+      { width: 12 }, // Total opp
       { width: 13 }, // Prospection
       { width: 13 }, // Négociation
-      { width: 13 }, // Conclue Vol.
-      { width: 15 }, // Taux conversion
-      { width: 18 }, // CA Réalisé
-      { width: 14 }, // Obj. Volume
-      { width: 15 }, // % Réal. Vol
-      { width: 18 }, // Obj. Valeur
+      { width: 14 }, // Opp. conclues
+      { width: 15 }, // Lignes conclues
+      { width: 13 }, // Taux conversion
+      { width: 19 }, // CA Réalisé
+      { width: 13 }, // Obj. Lignes
+      { width: 15 }, // % Réal. Lignes
+      { width: 19 }, // Obj. Valeur
       { width: 15 }, // % Réal. Val
-      { width: 26 } // Obj. Global (R/O)
+      { width: 14 } // Taux R/O
     ]
+    summarySheet.autoFilter = 'A4:N4'
 
     // Freeze headers
     summarySheet.views = [{ state: 'frozen', ySplit: 4, xSplit: 1 }]
 
     // ╔══════════════════════════════════════════════════════════════════════╗
-    // ║  ONGLET 2 — DÉTAIL DES PROSPECTS                                     ║
+    // ║  ONGLET 2 — DÉTAIL DES OPPORTUNITÉS                                  ║
     // ╚══════════════════════════════════════════════════════════════════════╝
-    const detailSheet = workbook.addWorksheet('Détail des prospects', {
+    const detailSheet = workbook.addWorksheet('Détail des opportunités', {
       pageSetup: { fitToPage: true, orientation: 'landscape' }
     })
 
@@ -1431,7 +1443,8 @@ export async function GET(request: NextRequest) {
       ? [
           'Entreprise',
           'Statut',
-          'Montant (XAF)',
+          `Montant (${exportCurrency})`,
+          'Nb Lignes',
           'Superviseur',
           'Commercial',
           'Ville',
@@ -1445,7 +1458,8 @@ export async function GET(request: NextRequest) {
       : [
           'Entreprise',
           'Statut',
-          'Montant (XAF)',
+          `Montant (${exportCurrency})`,
+          'Nb Lignes',
           'Commercial',
           'Ville',
           'Secteur',
@@ -1457,9 +1471,9 @@ export async function GET(request: NextRequest) {
         ]
 
     // Titre
-    detailSheet.mergeCells(isOrgView ? 'A1:L1' : 'A1:K1')
+    detailSheet.mergeCells(isOrgView ? 'A1:M1' : 'A1:L1')
     const detailTitleCell = detailSheet.getCell('A1')
-    detailTitleCell.value = '📋 DÉTAIL DES PROSPECTS'
+    detailTitleCell.value = 'DÉTAIL DES OPPORTUNITÉS'
     detailTitleCell.font = {
       name: 'Calibri',
       bold: true,
@@ -1468,7 +1482,7 @@ export async function GET(request: NextRequest) {
     }
     detailTitleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLOR_HEADER_BG } }
     detailTitleCell.alignment = { horizontal: 'center', vertical: 'middle' }
-    detailSheet.getRow(1).height = 28
+    detailSheet.getRow(1).height = 30
 
     // Headers ligne 2
     const detailHeaderRow = detailSheet.getRow(2)
@@ -1479,10 +1493,10 @@ export async function GET(request: NextRequest) {
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLOR_SUBHEADER } }
       cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }
       cell.border = {
-        bottom: { style: 'medium', color: { argb: '1A3A5C' } }
+        bottom: { style: 'medium', color: { argb: COLOR_HEADER_BG } }
       }
     })
-    detailHeaderRow.height = 30
+    detailHeaderRow.height = 28
 
     // Rows
     filtered.forEach((item, rowIdx) => {
@@ -1501,17 +1515,20 @@ export async function GET(request: NextRequest) {
 
       const row = detailSheet.getRow(3 + rowIdx)
       const isAlt = rowIdx % 2 === 1
-      const bgColor = isAlt ? 'EBF5FB' : 'FFFFFF'
+      const bgColor = isAlt ? COLOR_ALT_ROW : 'FFFFFF'
 
       const statusNorm = normalizeStatus(item.status)
       const statusColor =
-        statusNorm === 'Conclue' ? 'D5F5E3' : statusNorm === 'Négociation' ? 'FEF9E7' : 'EBF5FB'
+        statusNorm === 'Conclue' ? 'DCFCE7' : statusNorm === 'Négociation' ? 'FEF3C7' : 'EFF6FF'
+
+      const itemLineCount = getItemLineCount(item)
 
       const rowData = isOrgView
         ? [
             item.companyName ?? '',
             statusNorm,
             item.amount ?? '',
+            itemLineCount,
             tmName,
             name,
             item.companyCity ?? '',
@@ -1526,6 +1543,7 @@ export async function GET(request: NextRequest) {
             item.companyName ?? '',
             statusNorm,
             item.amount ?? '',
+            itemLineCount,
             name ?? '',
             item.companyCity ?? '',
             item.companySector ?? '',
@@ -1547,10 +1565,11 @@ export async function GET(request: NextRequest) {
         }
         cell.alignment = {
           vertical: 'middle',
-          horizontal: colIdx === 2 ? 'right' : 'left',
-          wrapText: colIdx === (isOrgView ? 9 : 8) // notes
+          horizontal: colIdx === 2 ? 'right' : colIdx === 3 ? 'center' : 'left',
+          wrapText: colIdx === (isOrgView ? 10 : 9) // notes
         }
         if (colIdx === 2 && typeof val === 'number') cell.numFmt = '#,##0'
+        if (colIdx === 3 && typeof val === 'number') cell.numFmt = '#,##0'
       })
 
       row.height = 20
@@ -1560,8 +1579,9 @@ export async function GET(request: NextRequest) {
       ? [
           { width: 24 }, // Entreprise
           { width: 14 }, // Statut
-          { width: 16 }, // Montant (XAF)
-          { width: 22 }, // Team Manager
+          { width: 16 }, // Montant
+          { width: 11 }, // Nb Lignes
+          { width: 22 }, // Superviseur
           { width: 22 }, // Commercial
           { width: 16 }, // Ville
           { width: 18 }, // Secteur
@@ -1574,7 +1594,8 @@ export async function GET(request: NextRequest) {
       : [
           { width: 24 }, // Entreprise
           { width: 14 }, // Statut
-          { width: 16 }, // Montant (XAF)
+          { width: 16 }, // Montant
+          { width: 11 }, // Nb Lignes
           { width: 22 }, // Commercial
           { width: 16 }, // Ville
           { width: 18 }, // Secteur
@@ -1585,6 +1606,7 @@ export async function GET(request: NextRequest) {
           { width: 14 } // Date ajout
         ]
 
+    detailSheet.autoFilter = isOrgView ? 'A2:M2' : 'A2:L2'
     detailSheet.views = [{ state: 'frozen', ySplit: 2, xSplit: 1 }]
 
     // ── Sérialiser en Buffer ───────────────────────────────────────────────

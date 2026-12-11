@@ -250,9 +250,9 @@ export function exportTeamDashboardPdf({
 
   <div class="grid-2">
     <div class="card">
-      <div class="card-label">${isEn ? 'Volume Target (Closed deals)' : 'Objectif Volume (Affaires conclues)'}</div>
+      <div class="card-label">${isEn ? 'Volume Target (Closed Lines)' : 'Objectif Volume (Lignes conclues)'}</div>
       <div style="display: flex; justify-content: space-between; align-items: baseline;">
-        <span class="card-value">${realVol} <span style="font-size: 13px; font-weight: 600; color: #64748b;">/ ${targetVol != null ? targetVol : 'N/D'}</span></span>
+        <span class="card-value">${realVol} <span style="font-size: 13px; font-weight: 600; color: #64748b;">/ ${targetVol != null ? targetVol : 'N/D'} ${isEn ? 'lines' : 'lignes'}</span></span>
         <span class="badge ${volRate != null ? (volRate >= 100 ? 'badge-success' : volRate >= 70 ? 'badge-warning' : 'badge-danger') : 'badge-neutral'}">
           ${volRate != null ? `${volRate}% ${isEn ? 'achieved' : 'atteint'}` : (isEn ? 'Not defined' : 'Non défini')}
         </span>
@@ -294,9 +294,9 @@ export function exportTeamDashboardPdf({
     </div>
 
     <div class="card">
-      <div class="card-label">${isEn ? 'Closed Deals' : 'Affaires Conclues'}</div>
+      <div class="card-label">${isEn ? 'Closed Deals' : 'Opportunités Conclues'}</div>
       <div class="card-value" style="color: #2F5BEA;">${data.totalConclue || 0}</div>
-      <div class="card-sub">${isEn ? 'For selected month' : 'Sur le mois sélectionné'}</div>
+      <div class="card-sub">${realVol} ${isEn ? 'closed lines' : 'lignes conclues'}</div>
     </div>
 
     <div class="card">
@@ -316,30 +316,41 @@ export function exportTeamDashboardPdf({
         <th>${isEn ? 'Sales Rep' : 'Commercial'}</th>
         <th style="text-align: center;">${isEn ? 'Prospecting' : 'Prospection'}</th>
         <th style="text-align: center;">${isEn ? 'Negotiation' : 'Négociation'}</th>
-        <th style="text-align: center;">${isEn ? 'Closed' : 'Conclue'}</th>
+        <th style="text-align: center;">${isEn ? 'Closed Opp.' : 'Opp. Conclues'}</th>
+        <th style="text-align: center;">${isEn ? 'Closed Lines' : 'Lignes Conclues'}</th>
         <th style="text-align: center;">${isEn ? 'Conv. Rate' : 'Taux Conv.'}</th>
         <th style="text-align: right;">${isEn ? 'Revenue' : 'CA Réalisé'}</th>
-        <th style="text-align: right;">${isEn ? 'Target Vol' : 'Obj. Vol'}</th>
+        <th style="text-align: right;">${isEn ? 'Target Lines' : 'Obj. Lignes'}</th>
         <th style="text-align: right;">${isEn ? 'Target Val' : 'Obj. Val'}</th>
+        <th style="text-align: center;">R/O</th>
       </tr>
     </thead>
     <tbody>
       ${
         !data.memberStats?.length
-          ? `<tr><td colspan="8" style="text-align: center; color: #64748b; padding: 12px;">${isEn ? 'No commercial registered' : 'Aucun commercial rattaché'}</td></tr>`
+          ? `<tr><td colspan="10" style="text-align: center; color: #64748b; padding: 12px;">${isEn ? 'No commercial registered' : 'Aucun commercial rattaché'}</td></tr>`
           : data.memberStats
               .map(
-                (m) => `
+                (m) => {
+                  const mLines = m.concludedLines ?? m.conclue
+                  const mRo =
+                    m.volumeAttainmentRate != null && m.valueAttainmentRate != null
+                      ? Math.round((m.volumeAttainmentRate + m.valueAttainmentRate) / 2)
+                      : (m.volumeAttainmentRate ?? m.valueAttainmentRate ?? null)
+                  return `
         <tr>
           <td><strong>${m.name}</strong></td>
           <td style="text-align: center;">${m.prospection}</td>
           <td style="text-align: center;">${m.negociation}</td>
-          <td style="text-align: center; font-weight: 700; color: #10b981;">${m.conclue}</td>
+          <td style="text-align: center; font-weight: 600;">${m.conclue}</td>
+          <td style="text-align: center; font-weight: 700; color: #10b981;">${mLines}</td>
           <td style="text-align: center;">${m.conversionRate}%</td>
           <td style="text-align: right; font-weight: 700;">${formatCompactAmount(m.revenue || 0, currency)}</td>
           <td style="text-align: right;">${m.targetVolume != null ? `${m.targetVolume} (${m.volumeAttainmentRate ?? 0}%)` : 'N/D'}</td>
           <td style="text-align: right;">${m.targetValue != null ? `${formatCompactAmount(m.targetValue, currency)} (${m.valueAttainmentRate ?? 0}%)` : 'N/D'}</td>
+          <td style="text-align: center; font-weight: 700;">${mRo != null ? `${mRo}%` : 'N/D'}</td>
         </tr>`
+                }
               )
               .join('')
       }
@@ -347,11 +358,21 @@ export function exportTeamDashboardPdf({
         <td>TOTAL ÉQUIPE</td>
         <td style="text-align: center;">${data.totalProspection || 0}</td>
         <td style="text-align: center;">${data.totalNegociation || 0}</td>
-        <td style="text-align: center; color: #10b981;">${data.totalConclue || 0}</td>
+        <td style="text-align: center;">${data.totalConclue || 0}</td>
+        <td style="text-align: center; color: #10b981;">${realVol}</td>
         <td style="text-align: center;">${data.overallConversionRate || 0}%</td>
         <td style="text-align: right;">${formatCompactAmount(data.totalRevenue || 0, currency)}</td>
         <td style="text-align: right;">${targetVol != null ? `${targetVol} (${volRate ?? 0}%)` : 'N/D'}</td>
         <td style="text-align: right;">${targetVal != null ? `${formatCompactAmount(targetVal, currency)} (${valRate ?? 0}%)` : 'N/D'}</td>
+        <td style="text-align: center;">${
+          volRate != null && valRate != null
+            ? `${Math.round((volRate + valRate) / 2)}%`
+            : volRate != null
+              ? `${volRate}%`
+              : valRate != null
+                ? `${valRate}%`
+                : 'N/D'
+        }</td>
       </tr>
     </tbody>
   </table>

@@ -44,9 +44,11 @@ export function exportDashboardPdf({
   const valRate = data.targets?.valueAttainmentRate ?? (targetVal && targetVal > 0 ? Math.round((realVal / targetVal) * 100) : null)
 
   const activeCount = (data.globalCounts?.prospection || 0) + (data.globalCounts?.negociation || 0)
+  const activeLines = (data.globalLineCounts?.prospection || 0) + (data.globalLineCounts?.negociation || 0)
+  const concludedDeals = data.globalCounts?.conclue || 0
   const lostCount = data.globalCounts?.perdue || 0
-  const totalConcludedOrLost = realVol + lostCount
-  const winRate = totalConcludedOrLost > 0 ? Math.round((realVol / totalConcludedOrLost) * 100) : null
+  const totalConcludedOrLost = concludedDeals + lostCount
+  const winRate = totalConcludedOrLost > 0 ? Math.round((concludedDeals / totalConcludedOrLost) * 100) : null
 
   // Résolution des libellés de motifs d'échec
   const lossReasonsEntries = Object.entries(data.lossReasonsSummary || {})
@@ -237,20 +239,21 @@ export function exportDashboardPdf({
   </div>
 
   <!-- Objectifs et Réalisations du Segment -->
-  <div class="section-title">
-    🎯 ${isEn ? 'Segment Targets & Realizations' : 'Objectifs & Réalisations du Segment'}
+  <div class="section-title" style="border-left: 3px solid #2F5BEA; padding-left: 8px;">
+    ${isEn ? 'Segment Targets & Realizations' : 'Objectifs & Réalisations du Segment'}
   </div>
   <div class="grid-2">
     <div class="card" style="border-left: 4px solid #10b981;">
       <div style="display: flex; justify-content: space-between; align-items: baseline;">
-        <span class="card-label">${isEn ? 'Volume Target (Closed Deals)' : 'Objectif Volume (Opportunités conclues)'}</span>
+        <span class="card-label">${isEn ? 'Volume Target (Closed Lines)' : 'Objectif Volume (Lignes conclues)'}</span>
         <span class="badge ${volRate != null ? (volRate >= 100 ? 'badge-success' : volRate >= 70 ? 'badge-warning' : 'badge-danger') : 'badge-neutral'}">
           ${volRate != null ? `${volRate}% ${isEn ? 'Attained' : 'atteint'}` : (isEn ? 'Not defined' : 'Non défini')}
         </span>
       </div>
       <div class="card-value" style="color: #10b981; margin-top: 4px;">
-        ${realVol} <span style="font-size: 13px; font-weight: 600; color: #64748b;">/ ${targetVol != null ? targetVol : 'N/D'} ${isEn ? 'closed' : 'conclues'}</span>
+        ${realVol} <span style="font-size: 13px; font-weight: 600; color: #64748b;">/ ${targetVol != null ? targetVol : 'N/D'} ${isEn ? 'lines' : 'lignes'}</span>
       </div>
+      <div class="card-sub">${concludedDeals} ${isEn ? 'closed opportunities' : 'opportunités conclues'}</div>
     </div>
 
     <div class="card" style="border-left: 4px solid #3b82f6;">
@@ -267,8 +270,8 @@ export function exportDashboardPdf({
   </div>
 
   <!-- Métriques Globales du Segment -->
-  <div class="section-title">
-    📊 ${isEn ? 'Key Segment Metrics' : 'Indicateurs Clés du Segment'}
+  <div class="section-title" style="border-left: 3px solid #2F5BEA; padding-left: 8px;">
+    ${isEn ? 'Key Segment Metrics' : 'Indicateurs Clés du Segment'}
   </div>
   <div class="grid-4">
     <div class="card">
@@ -279,12 +282,12 @@ export function exportDashboardPdf({
     <div class="card">
       <div class="card-label">${isEn ? 'Active Portfolio' : 'Portefeuille Actif'}</div>
       <div class="card-value">${activeCount}</div>
-      <div class="card-sub">${data.globalCounts?.prospection || 0} prosp. · ${data.globalCounts?.negociation || 0} négo.</div>
+      <div class="card-sub">${activeLines > 0 ? `${activeLines} ${isEn ? 'lines' : 'lignes'} · ` : ''}${data.globalCounts?.prospection || 0} prosp. · ${data.globalCounts?.negociation || 0} négo.</div>
     </div>
     <div class="card">
-      <div class="card-label">${isEn ? 'Closed Deals' : 'Ventes Conclues'}</div>
-      <div class="card-value" style="color: #10b981;">${realVol}</div>
-      <div class="card-sub">${isEn ? 'signed contracts' : 'contrats signés'}</div>
+      <div class="card-label">${isEn ? 'Closed Deals' : 'Opportunités Conclues'}</div>
+      <div class="card-value" style="color: #10b981;">${concludedDeals}</div>
+      <div class="card-sub">${realVol} ${isEn ? 'closed lines' : 'lignes conclues'}</div>
     </div>
     <div class="card">
       <div class="card-label">${isEn ? 'Conversion Rate' : 'Taux de Conversion'}</div>
@@ -294,8 +297,8 @@ export function exportDashboardPdf({
   </div>
 
   <!-- Performance des Superviseurs -->
-  <div class="section-title">
-    👥 ${isEn ? 'Performance by Supervisor' : 'Performance par Superviseur'}
+  <div class="section-title" style="border-left: 3px solid #2F5BEA; padding-left: 8px;">
+    ${isEn ? 'Performance by Supervisor' : 'Performance par Superviseur'}
   </div>
   <table>
     <thead>
@@ -303,32 +306,47 @@ export function exportDashboardPdf({
         <th style="width: 35px; text-align: center;">#</th>
         <th>${isEn ? 'Supervisor' : 'Superviseur'}</th>
         <th>Email</th>
-        <th style="text-align: center;">${isEn ? 'Active' : 'Actif'}</th>
-        <th style="text-align: center;">${isEn ? 'Closed' : 'Conclus'}</th>
-        <th style="text-align: center;">${isEn ? 'Target (Vol)' : 'Objectif'}</th>
-        <th style="text-align: center;">${isEn ? 'Attainment' : 'Atteinte'}</th>
+        <th style="text-align: center;">${isEn ? 'Active Opp.' : 'Actif (Opp.)'}</th>
+        <th style="text-align: center;">${isEn ? 'Closed Opp.' : 'Opp. Conclues'}</th>
+        <th style="text-align: center;">${isEn ? 'Closed Lines' : 'Lignes Conclues'}</th>
+        <th style="text-align: center;">${isEn ? 'Target (Lines)' : 'Obj. Lignes'}</th>
+        <th style="text-align: center;">${isEn ? 'Vol. R/O' : 'R/O Vol.'}</th>
+        <th style="text-align: center;">${isEn ? 'Global R/O' : 'R/O Global'}</th>
       </tr>
     </thead>
     <tbody>
       ${
         !data.managers?.length
-          ? `<tr><td colspan="7" style="text-align: center; color: #64748b; padding: 12px;">${isEn ? 'No Supervisors found' : 'Aucun Superviseur rattaché'}</td></tr>`
+          ? `<tr><td colspan="9" style="text-align: center; color: #64748b; padding: 12px;">${isEn ? 'No Supervisors found' : 'Aucun Superviseur rattaché'}</td></tr>`
           : data.managers
               .map(
-                (mgr, idx) => `
+                (mgr, idx) => {
+                  const mgrLines = mgr.stats.concludedLines ?? mgr.stats.conclue
+                  const mgrRo =
+                    mgr.volumeAttainmentRate != null && mgr.valueAttainmentRate != null
+                      ? Math.round((mgr.volumeAttainmentRate + mgr.valueAttainmentRate) / 2)
+                      : (mgr.volumeAttainmentRate ?? mgr.valueAttainmentRate ?? null)
+                  return `
         <tr>
           <td style="text-align: center; font-weight: 700;">${idx + 1}</td>
           <td><strong>${mgr.name || 'N/D'}</strong> ${mgr.isSenior ? '<span style="font-size: 9px; color: #2F5BEA;">(Coord.)</span>' : ''}</td>
           <td style="color: #64748b;">${mgr.email || 'N/D'}</td>
           <td style="text-align: center; color: #3b82f6; font-weight: 600;">${(mgr.stats.prospection || 0) + (mgr.stats.negociation || 0)}</td>
-          <td style="text-align: center; color: #10b981; font-weight: 700;">${mgr.stats.conclue}</td>
+          <td style="text-align: center; font-weight: 600;">${mgr.stats.conclue}</td>
+          <td style="text-align: center; color: #10b981; font-weight: 700;">${mgrLines}</td>
           <td style="text-align: center;">${mgr.targetVolume != null ? mgr.targetVolume : 'N/D'}</td>
           <td style="text-align: center;">
             <span class="badge ${mgr.volumeAttainmentRate != null ? (mgr.volumeAttainmentRate >= 100 ? 'badge-success' : mgr.volumeAttainmentRate >= 70 ? 'badge-warning' : 'badge-danger') : 'badge-neutral'}">
               ${mgr.volumeAttainmentRate != null ? `${mgr.volumeAttainmentRate}%` : 'N/D'}
             </span>
           </td>
+          <td style="text-align: center;">
+            <span class="badge ${mgrRo != null ? (mgrRo >= 100 ? 'badge-success' : mgrRo >= 70 ? 'badge-warning' : 'badge-danger') : 'badge-neutral'}">
+              ${mgrRo != null ? `${mgrRo}%` : 'N/D'}
+            </span>
+          </td>
         </tr>`
+                }
               )
               .join('')
       }
@@ -336,8 +354,8 @@ export function exportDashboardPdf({
   </table>
 
   <!-- Win / Loss & Analyse d'échec (P2) -->
-  <div class="section-title">
-    📉 ${isEn ? 'Win / Loss & Deal Failure Analysis' : 'Analyse Win/Loss & Causes d’Échec (Gouvernance)'}
+  <div class="section-title" style="border-left: 3px solid #dc2626; padding-left: 8px;">
+    ${isEn ? 'Win / Loss & Deal Failure Analysis' : 'Analyse Win/Loss & Causes d’Échec (Gouvernance)'}
   </div>
   <div class="grid-2" style="margin-bottom: 8px;">
     <div class="card" style="border-left: 4px solid #ef4444;">
@@ -352,7 +370,7 @@ export function exportDashboardPdf({
       <div class="card-value" style="color: #2F5BEA;">
         ${winRate != null ? `${winRate}%` : 'N/D'}
       </div>
-      <div class="card-sub">${realVol} ${isEn ? 'won vs' : 'gagnées contre'} ${lostCount} ${isEn ? 'lost' : 'perdues'}</div>
+      <div class="card-sub">${concludedDeals} ${isEn ? 'won vs' : 'gagnées contre'} ${lostCount} ${isEn ? 'lost' : 'perdues'}</div>
     </div>
   </div>
 
