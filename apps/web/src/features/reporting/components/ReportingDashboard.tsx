@@ -1266,7 +1266,7 @@ function MemberPerformanceModal({ member, onClose }: { member: MemberStat; onClo
 
 // ── Leaderboard & Individual Performance Section ──────────────────────────────
 function Leaderboard({ members }: { members: MemberStat[] }) {
-  const { t } = useTranslation()
+  const { t, lang } = useTranslation()
   const [selectedMember, setSelectedMember] = useState<MemberStat | null>(null)
 
   return (
@@ -1446,7 +1446,7 @@ function Leaderboard({ members }: { members: MemberStat[] }) {
               {member.targetVolume != null && (
                 <div style={{ textAlign: 'center', flexShrink: 0, minWidth: 65, borderLeft: '1px solid var(--border, rgba(255,255,255,0.08))', paddingLeft: 8 }}>
                   <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--foreground, #f1f5f9)' }}>
-                    {member.conclue} / {member.targetVolume}
+                    {member.concludedLines ?? member.conclue} / {member.targetVolume} {lang === 'en' ? 'lines' : 'lig.'}
                   </div>
                   <span
                     style={{
@@ -2267,7 +2267,7 @@ export function ReportingDashboard({
   }
 
   const targetVol = data.targets?.targetVolume ?? null
-  const realVol = data.targets?.volumeRealized ?? data.totalConclue ?? 0
+  const realVol = data.targets?.volumeRealized ?? data.totalConcludedLines ?? data.totalConclue ?? 0
   const volRate = data.targets?.volumeAttainmentRate ?? (targetVol && targetVol > 0 ? Math.round((realVol / targetVol) * 100) : null)
 
   const targetVal = data.targets?.targetValue ?? null

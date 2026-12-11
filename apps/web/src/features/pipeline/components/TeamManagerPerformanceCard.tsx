@@ -384,8 +384,8 @@ export function TeamManagerPerformanceCard({
             </span>
             <span
               className={`font-bold tabular-nums shrink-0 ${alertCount > 0
-                  ? 'text-red-600 dark:text-red-400'
-                  : 'text-emerald-600 dark:text-emerald-400'
+                ? 'text-red-600 dark:text-red-400'
+                : 'text-emerald-600 dark:text-emerald-400'
                 }`}
             >
               {alertCount}
@@ -399,8 +399,8 @@ export function TeamManagerPerformanceCard({
             className="inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] min-w-0 cursor-help"
             title={
               lang === 'en'
-                ? `R/O Rate: ${roRate}% (${displayConclue}${tgtVol ? `/${tgtVol}` : ''} deals · ${formatCompactAmount(displayAmount, lang)}${tgtVal ? `/${formatCompactAmount(tgtVal, lang)}` : ''} ${currency || ''})`
-                : `Taux R/O : ${roRate}% (${displayConclue}${tgtVol ? `/${tgtVol}` : ''} conclues · ${formatCompactAmount(displayAmount, lang)}${tgtVal ? `/${formatCompactAmount(tgtVal, lang)}` : ''} ${currency || ''})`
+                ? `R/O Rate: ${roRate}% (${displayConcludedLines}${tgtVol ? `/${tgtVol}` : ''} lines · ${formatCompactAmount(displayAmount, lang)}${tgtVal ? `/${formatCompactAmount(tgtVal, lang)}` : ''} ${currency || ''})`
+                : `Taux R/O : ${roRate}% (${displayConcludedLines}${tgtVol ? `/${tgtVol}` : ''} lignes · ${formatCompactAmount(displayAmount, lang)}${tgtVal ? `/${formatCompactAmount(tgtVal, lang)}` : ''} ${currency || ''})`
             }
           >
             <Trophy size={13} style={{ color: roColor }} className="shrink-0" />

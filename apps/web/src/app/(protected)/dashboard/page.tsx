@@ -408,7 +408,7 @@ export default function DashboardPage() {
   if (!user || !hasOrgDashboardAccess) return null
 
   const targetVol = data?.targets?.targetVolume ?? null
-  const realVol = data?.targets?.volumeRealized ?? data?.globalCounts.conclue ?? 0
+  const realVol = data?.targets?.volumeRealized ?? data?.globalLineCounts?.conclue ?? data?.globalCounts.conclue ?? 0
   const volRate = data?.targets?.volumeAttainmentRate ?? (targetVol && targetVol > 0 ? Math.round((realVol / targetVol) * 100) : null)
 
   const targetVal = data?.targets?.targetValue ?? null

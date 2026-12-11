@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import { hasActivePaidManagerAccess } from '@/lib/manager-access'
 import { getOrgMonthPeriod } from '@/lib/monthly-cycle'
+import { getItemLineCount } from '@/lib/pipeline-metrics'
 import {
   resolveCallerSegmentAccess,
   resolveScopedOrgManagers,
@@ -709,6 +710,7 @@ export async function GET(request: NextRequest) {
       notes?: string
       nextFollowUp?: string
       amount?: number
+      lineCount?: number
       createdAt?: string | null
       updatedAt?: string | null
       concludedAt?: string | null
@@ -736,6 +738,7 @@ export async function GET(request: NextRequest) {
             notes: d.notes,
             nextFollowUp: d.nextFollowUp,
             amount: typeof d.amount === 'number' ? d.amount : undefined,
+            lineCount: getItemLineCount(d),
             createdAt: d.createdAt?.toDate?.()?.toISOString() ?? null,
             updatedAt: d.updatedAt?.toDate?.()?.toISOString() ?? null,
             concludedAt:
@@ -773,6 +776,7 @@ export async function GET(request: NextRequest) {
             note: d.notes || d.note,
             notes: d.notes,
             amount: typeof d.amount === 'number' ? d.amount : Number(d.amount) || undefined,
+            lineCount: getItemLineCount(d),
             createdAt: d.createdAt?.toDate?.()?.toISOString() ?? null,
             updatedAt: d.updatedAt?.toDate?.()?.toISOString() ?? null,
             concludedAt:
@@ -810,6 +814,7 @@ export async function GET(request: NextRequest) {
             note: d.notes || d.note,
             notes: d.notes,
             amount: typeof d.amount === 'number' ? d.amount : Number(d.amount) || undefined,
+            lineCount: getItemLineCount(d),
             createdAt: d.createdAt?.toDate?.()?.toISOString() ?? null,
             updatedAt: d.updatedAt?.toDate?.()?.toISOString() ?? null,
             concludedAt:
@@ -891,6 +896,7 @@ export async function GET(request: NextRequest) {
       prospection: number
       negociation: number
       conclue: number
+      concludedLines: number
       conversionRate: number
       revenue: number
       targetVolume: number | null
@@ -945,6 +951,7 @@ export async function GET(request: NextRequest) {
             prospection: 0,
             negociation: 0,
             conclue: 0,
+            concludedLines: 0,
             conversionRate: 0,
             revenue: 0,
             targetVolume: null,
@@ -981,6 +988,7 @@ export async function GET(request: NextRequest) {
           else if (ns === 'Négociation') stat.negociation++
           else if (ns === 'Conclue') {
             stat.conclue++
+            stat.concludedLines += getItemLineCount(item)
             stat.revenue += itemAmount
           }
         }
@@ -996,6 +1004,7 @@ export async function GET(request: NextRequest) {
             prospection: 0,
             negociation: 0,
             conclue: 0,
+            concludedLines: 0,
             conversionRate: 0,
             revenue: 0,
             targetVolume: tgt?.targetVolume && tgt.targetVolume > 0 ? tgt.targetVolume : null,
@@ -1018,6 +1027,7 @@ export async function GET(request: NextRequest) {
           else if (ns === 'Négociation') stat.negociation++
           else if (ns === 'Conclue') {
             stat.conclue++
+            stat.concludedLines += getItemLineCount(item)
             stat.revenue += itemAmount
           }
         }
@@ -1040,6 +1050,7 @@ export async function GET(request: NextRequest) {
             prospection: 0,
             negociation: 0,
             conclue: 0,
+            concludedLines: 0,
             conversionRate: 0,
             revenue: 0,
             targetVolume: tgt?.targetVolume ?? null,
@@ -1058,6 +1069,7 @@ export async function GET(request: NextRequest) {
             prospection: 0,
             negociation: 0,
             conclue: 0,
+            concludedLines: 0,
             conversionRate: 0,
             revenue: 0,
             targetVolume: tgt?.targetVolume ?? null,
@@ -1090,6 +1102,7 @@ export async function GET(request: NextRequest) {
             prospection: 0,
             negociation: 0,
             conclue: 0,
+            concludedLines: 0,
             conversionRate: 0,
             revenue: 0,
             targetVolume: tgt?.targetVolume ?? null,
@@ -1107,6 +1120,7 @@ export async function GET(request: NextRequest) {
         else if (ns === 'Négociation') stat.negociation++
         else if (ns === 'Conclue') {
           stat.conclue++
+          stat.concludedLines += getItemLineCount(item)
           stat.revenue += itemAmount
         }
       }
@@ -1141,7 +1155,7 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    const totalRealizedVolume = Object.values(byMember).reduce((acc, s) => acc + s.conclue, 0)
+    const totalRealizedVolume = Object.values(byMember).reduce((acc, s) => acc + s.concludedLines, 0)
     const totalRealizedValue = Object.values(byMember).reduce((acc, s) => acc + s.revenue, 0)
 
     // ── Excel generation ──────────────────────────────────────────────────────
@@ -1242,7 +1256,7 @@ export async function GET(request: NextRequest) {
 
       const pctVolume =
         stat.targetVolume != null && stat.targetVolume > 0
-          ? Math.round((stat.conclue / stat.targetVolume) * 100)
+          ? Math.round((stat.concludedLines / stat.targetVolume) * 100)
           : null
 
       const pctValue =

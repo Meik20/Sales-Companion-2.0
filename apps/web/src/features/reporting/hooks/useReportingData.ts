@@ -22,6 +22,9 @@ export type MemberStat = {
   prospection: number
   negociation: number
   conclue: number
+  prospectionLines?: number
+  negociationLines?: number
+  concludedLines?: number
   total: number
   conversionRate: number // % items "conclue"
   revenue: number // Chiffre d'affaires conclu en FCFA
@@ -58,6 +61,7 @@ export type ReportingData = {
   totalItems: number
   totalProspection: number
   totalNegociation: number
+  totalConcludedLines?: number
   totalConclue: number
   overallConversionRate: number
   totalRevenue: number

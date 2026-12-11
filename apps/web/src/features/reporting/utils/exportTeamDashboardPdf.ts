@@ -35,7 +35,7 @@ export function exportTeamDashboardPdf({
   })
 
   const targetVol = data.targets?.targetVolume ?? null
-  const realVol = data.targets?.volumeRealized ?? data.totalConclue ?? 0
+  const realVol = data.targets?.volumeRealized ?? data.totalConcludedLines ?? data.totalConclue ?? 0
   const volRate =
     data.targets?.volumeAttainmentRate ??
     (targetVol && targetVol > 0 ? Math.round((realVol / targetVol) * 100) : null)

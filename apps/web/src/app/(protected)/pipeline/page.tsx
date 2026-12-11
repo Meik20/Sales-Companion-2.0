@@ -442,9 +442,8 @@ export default function PipelinePage() {
               type="button"
               data-compact-btn="true"
               onClick={() => handleStageClick('conclue')}
-              className={`inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] min-w-0 cursor-pointer bg-transparent border-0 p-0 text-left transition-opacity hover:opacity-80 ${
-                activeStage === 'conclue' ? 'underline underline-offset-4' : ''
-              }`}
+              className={`inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] min-w-0 cursor-pointer bg-transparent border-0 p-0 text-left transition-opacity hover:opacity-80 ${activeStage === 'conclue' ? 'underline underline-offset-4' : ''
+                }`}
               title={
                 lang === 'en'
                   ? `Filter closed deals (${userStats.conclueCount})`
@@ -498,11 +497,10 @@ export default function PipelinePage() {
                 {lang === 'en' ? 'Alerts' : 'Alertes'}
               </span>
               <span
-                className={`font-bold tabular-nums shrink-0 ${
-                  userStats.alertCount > 0
+                className={`font-bold tabular-nums shrink-0 ${userStats.alertCount > 0
                     ? 'text-red-600 dark:text-red-400'
                     : 'text-emerald-600 dark:text-emerald-400'
-                }`}
+                  }`}
               >
                 {userStats.alertCount}
               </span>
@@ -660,12 +658,12 @@ export default function PipelinePage() {
                           const mgrInterims =
                             isExecutive && Array.isArray(mgr.interimSegments)
                               ? mgr.interimSegments
-                                  .map((it) => it.displaySegment || (it.zone && it.segment ? `${it.segment} (${it.zone})` : it.segment))
-                                  .filter((disp) => {
-                                    if (!disp) return false
-                                    if (restrictedExecSegments.length === 0) return true
-                                    return restrictedExecSegments.some((allowed) => matchesOrgSegment(disp, allowed))
-                                  })
+                                .map((it) => it.displaySegment || (it.zone && it.segment ? `${it.segment} (${it.zone})` : it.segment))
+                                .filter((disp) => {
+                                  if (!disp) return false
+                                  if (restrictedExecSegments.length === 0) return true
+                                  return restrictedExecSegments.some((allowed) => matchesOrgSegment(disp, allowed))
+                                })
                               : []
                           return {
                             id: mgr.uid,
@@ -740,8 +738,8 @@ export default function PipelinePage() {
                 supervisorsCount={
                   selectedManager
                     ? (selectedManager.isSenior
-                        ? (selectedManager.stats?.supervisorsCount ?? 0)
-                        : 0)
+                      ? (selectedManager.stats?.supervisorsCount ?? 0)
+                      : 0)
                     : orgPipelineQuery.data?.totalSupervisorsCount
                 }
                 isExecutive={isExecutive}
