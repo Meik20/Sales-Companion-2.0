@@ -8,6 +8,8 @@ import { useDeletePipelineItem } from '@/features/pipeline/hooks/useDeletePipeli
 import { useToast } from '@/hooks/useToast'
 import { useTranslation } from '@/providers/I18nProvider'
 import { WhatsAppActionMenu } from './WhatsAppActionMenu'
+import { PipelineContactInfoCard } from './PipelineContactInfoCard'
+import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { MarkAsLostModal } from './MarkAsLostModal'
 import { PipelineActivityTimeline } from './PipelineActivityTimeline'
 import { useUpdatePipelineItem } from '@/features/pipeline/hooks/useUpdatePipelineItem'
@@ -161,6 +163,7 @@ const statusVariant: Record<string, 'info' | 'warning' | 'success' | 'danger'> =
 function ProspectModal({
   item,
   onClose,
+  onItemUpdate,
   statusLabel,
   members,
   managerUid,
@@ -170,6 +173,7 @@ function ProspectModal({
 }: {
   item: PipelineItem
   onClose: () => void
+  onItemUpdate?: (updated: PipelineItem) => void
   statusLabel: Record<string, string>
   members?: Member[]
   managerUid?: string
@@ -178,6 +182,8 @@ function ProspectModal({
   currency?: string | null
 }) {
   const { t, lang } = useTranslation()
+  const { user: currentUser } = useCurrentUser()
+  const isExecutive = currentUser?.orgRole === 'executive'
   const { currency: countryCurrency } = useProspectingCountryDetails()
   const displayCurrency = currency || countryCurrency
   const updateMutation = useUpdatePipelineItem()
@@ -379,186 +385,38 @@ function ProspectModal({
           </div>
 
           {/* Contact Info */}
-          <div
-            style={{
-              background: 'var(--secondary)',
-              borderRadius: 10,
-              padding: '10px 14px',
-              marginBottom: 14,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8,
-              border: `1px solid ${'var(--border, rgba(255,255,255,0.1))'}`,
-              boxShadow: 'inset 0 0 20px rgba(0,0,0,0.1)'
-            }}
-          >
-            <div
-              style={{
-                fontSize: 10,
-                fontWeight: 800,
-                textTransform: 'uppercase',
-                letterSpacing: '.1em',
-                color: 'var(--muted-foreground, #94a3b8)',
-                marginBottom: 2,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 5
-              }}
-            >
-              <User size={11} strokeWidth={3} />
-              {t('pipeline.contactInfo')}
-            </div>
-
-            {item.companySector && (
-              <div
-                style={{
-                  fontSize: 12,
-                  color: 'var(--foreground, #f1f5f9)',
-                  fontWeight: 500,
-                  background: 'rgba(96, 165, 250, 0.08)',
-                  padding: '5px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid rgba(96, 165, 250, 0.15)',
-                  lineHeight: 1.4,
-                  display: 'flex',
-                  gap: 8,
-                  alignItems: 'center'
-                }}
-              >
-                <Building2 size={13} style={{ color: '#60a5fa', flexShrink: 0 }} />
-                <span>{item.companySector}</span>
-              </div>
-            )}
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginTop: 2 }}>
-              {(item.companyQuarter || item.quarter) && (
-                <InfoRow
-                  icon={<MapPin size={15} />}
-                  label={t('pipeline.quarter') || 'Quartier'}
-                  value={(item.companyQuarter || item.quarter)!}
-                />
-              )}
-
-              {item.companyCity && (
-                <InfoRow
-                  icon={<MapPin size={15} />}
-                  label={t('pipeline.city')}
-                  value={item.companyCity}
-                />
-              )}
-
-              {(item.companyRegion || item.region) && (
-                <InfoRow
-                  icon={<MapPin size={15} />}
-                  label={t('pipeline.region') || 'Région'}
-                  value={(item.companyRegion || item.region)!}
-                />
-              )}
-
-              <InfoRow
-                icon={<Phone size={15} />}
-                label={t('pipeline.phone')}
-                value={
-                  item.companyPhone ? (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                      <a
-                        href={`tel:${item.companyPhone}`}
-                        style={{ color: '#60a5fa', textDecoration: 'none', fontWeight: 600 }}
-                      >
-                        {item.companyPhone}
-                      </a>
-                      <WhatsAppActionMenu
-                        phone={item.companyPhone ?? undefined}
-                        companyName={item.companyName}
-                        countryCode={item.country ?? item.companyCountry ?? undefined}
-                      />
-                    </div>
-                  ) : (
-                    <span
-                      style={{ color: 'var(--muted-foreground, #64748b)', fontStyle: 'italic' }}
-                    >
-                      {t('pipeline.notSpecified')}
-                    </span>
-                  )
-                }
-              />
-
-              <InfoRow
-                icon={<Mail size={15} />}
-                label={t('pipeline.email')}
-                value={
-                  item.companyEmail ? (
-                    <a
-                      href={`mailto:${item.companyEmail}`}
-                      style={{
-                        color: '#60a5fa',
-                        textDecoration: 'none',
-                        fontWeight: 600,
-                        wordBreak: 'break-all',
-                        lineHeight: 1.4
-                      }}
-                    >
-                      {item.companyEmail}
-                    </a>
-                  ) : (
-                    <span
-                      style={{ color: 'var(--muted-foreground, #64748b)', fontStyle: 'italic' }}
-                    >
-                      {t('pipeline.notSpecified')}
-                    </span>
-                  )
-                }
-              />
-
-              {item.assignedTo &&
-                item.assignedTo !== managerUid &&
-                (() => {
-                  const label = resolveMemberLabel(item, members)
-                  return label ? (
-                    <InfoRow
-                      icon={<User size={15} />}
-                      label={t('pipeline.assignedTo')}
-                      value={<strong>{label}</strong>}
-                    />
-                  ) : null
-                })()}
-
-              {/* Action itinéraire GPS */}
-              <div style={{ marginTop: 4, paddingTop: 8, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-                <a
-                  href={item.lastVisitLocation
-                    ? `https://www.google.com/maps/dir/?api=1&destination=${item.lastVisitLocation.latitude},${item.lastVisitLocation.longitude}`
-                    : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([item.companyName, item.companyQuarter || item.quarter, item.companyCity].filter(Boolean).join(', '))}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    padding: '5px 10px',
-                    borderRadius: 6,
-                    fontSize: 11,
-                    fontWeight: 700,
-                    color: '#10b981',
-                    background: 'rgba(16, 185, 129, 0.1)',
-                    border: '1px solid rgba(16, 185, 129, 0.3)',
-                    textDecoration: 'none',
-                    transition: 'all 150ms ease'
-                  }}
-                >
-                  <Navigation size={12} />
-                  <span>
-                    {item.lastVisitLocation
-                      ? (lang === 'en' ? 'Open GPS Location' : 'Ouvrir position GPS certifiée')
-                      : (lang === 'en' ? 'Navigate (Google Maps)' : 'Itinéraire GPS (Google Maps)')}
-                  </span>
-                  {item.lastVisitLocation?.accuracy && (
-                    <span style={{ fontSize: 9.5, opacity: 0.8 }}>(±{item.lastVisitLocation.accuracy}m)</span>
-                  )}
-                </a>
-              </div>
-            </div>
-          </div>
+          <PipelineContactInfoCard
+            item={item}
+            lang={lang}
+            t={t}
+            readOnly={isExecutive}
+            onSaveContact={
+              isExecutive
+                ? undefined
+                : async (updates) => {
+                    await updateMutation.mutateAsync({ id: item.id, data: updates })
+                    onItemUpdate?.({ ...item, ...updates })
+                    pushToast({
+                      type: 'success',
+                      title: lang === 'en' ? 'Contact information updated' : 'Coordonnées mises à jour'
+                    })
+                  }
+            }
+            extraRows={
+              item.assignedTo &&
+              item.assignedTo !== managerUid &&
+              (() => {
+                const label = resolveMemberLabel(item, members)
+                return label ? (
+                  <InfoRow
+                    icon={<User size={15} />}
+                    label={t('pipeline.assignedTo')}
+                    value={<strong>{label}</strong>}
+                  />
+                ) : null
+              })()
+            }
+          />
 
 
 
@@ -2324,8 +2182,9 @@ export function ManagerPipelineList({ items, members, managerUid, showTargets = 
     <>
       {selectedItem && (
         <ProspectModal
-          item={selectedItem}
+          item={items.find((i) => i.id === selectedItem.id) ?? selectedItem}
           onClose={() => setSelectedItem(null)}
+          onItemUpdate={(updated) => setSelectedItem(updated)}
           statusLabel={statusLabel}
           members={members}
           managerUid={managerUid}

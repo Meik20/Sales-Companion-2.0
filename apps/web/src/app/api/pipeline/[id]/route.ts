@@ -99,16 +99,16 @@ const pipelineUpdateSchema = z
   .object({
     status: z.enum(pipelineStatuses).optional(),
     companyName: z.string().min(1).optional(),
-    companySector: z.string().optional(),
-    companyCity: z.string().optional(),
-    companyRegion: z.string().optional(),
-    companyQuarter: z.string().optional(),
-    companyPhone: z.string().optional(),
-    companyEmail: z.string().optional(),
-    region: z.string().optional(),
-    quarter: z.string().optional(),
-    phone: z.string().optional(),
-    email: z.string().optional(),
+    companySector: z.string().nullable().optional(),
+    companyCity: z.string().nullable().optional(),
+    companyRegion: z.string().nullable().optional(),
+    companyQuarter: z.string().nullable().optional(),
+    companyPhone: z.string().nullable().optional(),
+    companyEmail: z.string().nullable().optional(),
+    region: z.string().nullable().optional(),
+    quarter: z.string().nullable().optional(),
+    phone: z.string().nullable().optional(),
+    email: z.string().nullable().optional(),
     note: z.string().optional(),
     notes: z.string().optional(),
     nextAction: z.string().optional(),
@@ -171,6 +171,61 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
     return executeWithIdempotency(adminDb, request, userId, `pipeline_put_${id}`, async () => {
       const cleanData: Record<string, any> = { ...parsedBody.data }
+
+      // Normalisation & validation des coordonnées de contact
+      const rawPhone =
+        cleanData.companyPhone !== undefined ? cleanData.companyPhone : cleanData.phone
+      if (rawPhone !== undefined) {
+        const trimmedPhone = typeof rawPhone === 'string' ? rawPhone.trim() : ''
+        const normalizedPhone = trimmedPhone || null
+        cleanData.companyPhone = normalizedPhone
+        cleanData.phone = normalizedPhone
+      }
+
+      const rawEmail =
+        cleanData.companyEmail !== undefined ? cleanData.companyEmail : cleanData.email
+      if (rawEmail !== undefined) {
+        const trimmedEmail = typeof rawEmail === 'string' ? rawEmail.trim() : ''
+        if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+          return {
+            statusCode: 400,
+            body: { message: 'Format d’adresse email invalide.' }
+          }
+        }
+        const normalizedEmail = trimmedEmail || null
+        cleanData.companyEmail = normalizedEmail
+        cleanData.email = normalizedEmail
+      }
+
+      if (cleanData.companyCity !== undefined) {
+        const trimmedCity = typeof cleanData.companyCity === 'string' ? cleanData.companyCity.trim() : ''
+        cleanData.companyCity = trimmedCity || null
+      }
+
+      const rawQuarter =
+        cleanData.companyQuarter !== undefined ? cleanData.companyQuarter : cleanData.quarter
+      if (rawQuarter !== undefined) {
+        const trimmedQuarter = typeof rawQuarter === 'string' ? rawQuarter.trim() : ''
+        const normalizedQuarter = trimmedQuarter || null
+        cleanData.companyQuarter = normalizedQuarter
+        cleanData.quarter = normalizedQuarter
+      }
+
+      const rawRegion =
+        cleanData.companyRegion !== undefined ? cleanData.companyRegion : cleanData.region
+      if (rawRegion !== undefined) {
+        const trimmedRegion = typeof rawRegion === 'string' ? rawRegion.trim() : ''
+        const normalizedRegion = trimmedRegion || null
+        cleanData.companyRegion = normalizedRegion
+        cleanData.region = normalizedRegion
+      }
+
+      if (cleanData.companySector !== undefined) {
+        const trimmedSector =
+          typeof cleanData.companySector === 'string' ? cleanData.companySector.trim() : ''
+        cleanData.companySector = trimmedSector || null
+      }
+
       const isConcluded = cleanData.status === 'conclue' || cleanData.status === 'conclusion'
       if (isConcluded && !data.concludedAt) {
         cleanData.concludedAt = new Date()
@@ -181,6 +236,70 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       }
 
       await doc.ref.update({ ...cleanData, updatedAt: new Date() })
+
+      // Traçabilité automatique dans le journal d'activité lors d'un enrichissement de contact
+      const contactChanges: string[] = []
+      const prevPhone = (data.companyPhone || data.phone || '').toString().trim()
+      const prevEmail = (data.companyEmail || data.email || '').toString().trim()
+      const prevCity = (data.companyCity || '').toString().trim()
+      const prevQuarter = (data.companyQuarter || data.quarter || '').toString().trim()
+      const prevSector = (data.companySector || '').toString().trim()
+
+      if (cleanData.companyPhone !== undefined && (cleanData.companyPhone || '') !== prevPhone) {
+        contactChanges.push(
+          cleanData.companyPhone
+            ? `Téléphone ${prevPhone ? 'mis à jour' : 'complété'} : ${cleanData.companyPhone}`
+            : 'Téléphone supprimé'
+        )
+      }
+      if (cleanData.companyEmail !== undefined && (cleanData.companyEmail || '') !== prevEmail) {
+        contactChanges.push(
+          cleanData.companyEmail
+            ? `Email ${prevEmail ? 'mis à jour' : 'complété'} : ${cleanData.companyEmail}`
+            : 'Email supprimé'
+        )
+      }
+      if (cleanData.companyCity !== undefined && (cleanData.companyCity || '') !== prevCity) {
+        contactChanges.push(
+          cleanData.companyCity
+            ? `Ville ${prevCity ? 'mise à jour' : 'complétée'} : ${cleanData.companyCity}`
+            : 'Ville supprimée'
+        )
+      }
+      if (cleanData.companyQuarter !== undefined && (cleanData.companyQuarter || '') !== prevQuarter) {
+        contactChanges.push(
+          cleanData.companyQuarter
+            ? `Quartier ${prevQuarter ? 'mis à jour' : 'complété'} : ${cleanData.companyQuarter}`
+            : 'Quartier supprimé'
+        )
+      }
+      if (cleanData.companySector !== undefined && (cleanData.companySector || '') !== prevSector) {
+        contactChanges.push(
+          cleanData.companySector
+            ? `Secteur ${prevSector ? 'mis à jour' : 'complété'} : ${cleanData.companySector}`
+            : 'Secteur supprimé'
+        )
+      }
+
+      if (contactChanges.length > 0) {
+        const actorName =
+          (userData?.name as string | undefined) ||
+          (userData?.displayName as string | undefined) ||
+          (userData?.email as string | undefined) ||
+          'Commercial'
+        doc.ref
+          .collection('activities')
+          .add({
+            type: 'note',
+            summary: `Coordonnées enrichies (${contactChanges.join(' · ')})`,
+            authorUid: userId,
+            authorName: actorName,
+            createdAt: new Date()
+          })
+          .catch((actErr: unknown) => {
+            console.warn('[pipeline/[id]/PUT] contact activity log failed:', actErr)
+          })
+      }
 
       // Propagation temps réel vers le Senior Manager :
       // on met à jour lastPipelineUpdate sur le document organisation.
