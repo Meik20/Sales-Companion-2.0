@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useRef, useEffect, useMemo } from 'react'
+import { useState, useRef, useEffect, useMemo, useCallback } from 'react'
+import { createPortal } from 'react-dom'
 import { ChevronDown, Check, Search, X } from 'lucide-react'
 
 export interface ProfileFilterOption {
@@ -39,8 +40,42 @@ export function ProfileFilterDropdown({
 }: ProfileFilterDropdownProps) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
+  const [mounted, setMounted] = useState(false)
+  const [menuPos, setMenuPos] = useState<{
+    top?: number
+    bottom?: number
+    left: number
+    width: number
+    listMaxHeight: number
+  } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  const updateMenuPosition = useCallback(() => {
+    if (!containerRef.current || typeof window === 'undefined') return
+    const rect = containerRef.current.getBoundingClientRect()
+    const vw = window.innerWidth
+    const vh = window.innerHeight
+    const menuWidth = Math.min(Math.max(minWidth, 270, rect.width), Math.min(360, vw - 16))
+    const left = Math.max(8, Math.min(rect.left, vw - menuWidth - 8))
+    const spaceBelow = vh - rect.bottom - 12
+    const spaceAbove = rect.top - 12
+    const openAbove = spaceBelow < 180 && spaceAbove > spaceBelow
+    const availableHeight = openAbove ? spaceAbove : spaceBelow
+    const listMaxHeight = Math.max(120, Math.min(260, availableHeight - 54))
+    setMenuPos({
+      top: openAbove ? undefined : rect.bottom + 6,
+      bottom: openAbove ? vh - rect.top + 6 : undefined,
+      left,
+      width: menuWidth,
+      listMaxHeight
+    })
+  }, [minWidth])
 
   const selectedOption = useMemo(
     () => options.find((opt) => opt.id === value) ?? null,
@@ -60,23 +95,30 @@ export function ProfileFilterDropdown({
 
   useEffect(() => {
     if (!open) return
-    const handleOutsideClick = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false)
-      }
+    updateMenuPosition()
+    const handleOutsideClick = (e: PointerEvent) => {
+      const target = e.target as Node | null
+      if (!target) return
+      if (containerRef.current?.contains(target)) return
+      if (menuRef.current?.contains(target)) return
+      setOpen(false)
     }
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setOpen(false)
       }
     }
-    document.addEventListener('mousedown', handleOutsideClick)
+    document.addEventListener('pointerdown', handleOutsideClick)
     document.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('resize', updateMenuPosition)
+    window.addEventListener('scroll', updateMenuPosition, true)
     return () => {
-      document.removeEventListener('mousedown', handleOutsideClick)
+      document.removeEventListener('pointerdown', handleOutsideClick)
       document.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('resize', updateMenuPosition)
+      window.removeEventListener('scroll', updateMenuPosition, true)
     }
-  }, [open])
+  }, [open, updateMenuPosition])
 
   useEffect(() => {
     if (open && options.length > 5) {
@@ -170,20 +212,21 @@ export function ProfileFilterDropdown({
         />
       </button>
 
-      {open && (
+      {mounted && open && menuPos && createPortal(
         <div
+          ref={menuRef}
           role="listbox"
           style={{
-            position: 'absolute',
-            top: 'calc(100% + 6px)',
-            left: 0,
-            minWidth: Math.max(minWidth, 270),
-            maxWidth: 'min(360px, 90vw)',
+            position: 'fixed',
+            top: menuPos.top,
+            bottom: menuPos.bottom,
+            left: menuPos.left,
+            width: menuPos.width,
             backgroundColor: 'var(--card)',
             border: '1px solid var(--border)',
             borderRadius: 12,
             boxShadow: '0 12px 32px rgba(0, 0, 0, 0.22)',
-            zIndex: 60,
+            zIndex: 9990,
             overflow: 'hidden',
             backdropFilter: 'none'
           }}
@@ -237,7 +280,7 @@ export function ProfileFilterDropdown({
 
           <div
             style={{
-              maxHeight: 260,
+              maxHeight: menuPos.listMaxHeight,
               overflowY: 'auto',
               padding: 4,
               backgroundColor: 'var(--card)'
@@ -364,7 +407,8 @@ export function ProfileFilterDropdown({
               })
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )
