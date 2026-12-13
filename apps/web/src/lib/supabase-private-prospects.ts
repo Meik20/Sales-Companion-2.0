@@ -166,6 +166,7 @@ export function supabasePrivateProspectToApp(p: SupabasePrivateProspect) {
     transferredToManagerUid: p.transferred_to_manager_uid,
     transferredToManagerName: (p.raw_data as Record<string, unknown> | undefined)?.transferred_to_manager_name as string | undefined,
     transferredFromSeniorUid: p.transferred_from_senior_uid,
+    pipelineEntryId: p.pipeline_entry_id,
     createdAt: p.created_at,
     updatedAt: p.updated_at
   }

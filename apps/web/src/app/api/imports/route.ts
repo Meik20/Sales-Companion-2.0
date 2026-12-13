@@ -125,11 +125,32 @@ export async function GET(request: NextRequest) {
     })
 
     // Fusion dédoublonnée (Supabase prioritaire + Firestore legacy)
+    // Exclut les opportunités créées directement par les commerciaux dans leur pipeline
+    // afin de ne conserver dans "Mes prospects" que les vrais imports/transferts managériaux.
+    const isAutonomousCommercialEntry = (p: {
+      id?: string
+      pipelineEntryId?: string | null
+      userId?: string | null
+      managerId?: string | null
+      assignedTo?: string | null
+      transferredToManagerUid?: string | null
+      transferredFromSeniorUid?: string | null
+    }) => {
+      if (p.transferredToManagerUid || p.transferredFromSeniorUid) return false
+      if (p.userId && p.assignedTo && p.userId === p.assignedTo && p.managerId && p.userId !== p.managerId) {
+        return true
+      }
+      if (p.pipelineEntryId && p.id && p.pipelineEntryId === p.id && p.userId && p.managerId && p.userId !== p.managerId) {
+        return true
+      }
+      return false
+    }
+
     const seen = new Set<string>()
     const mergedProspects: any[] = []
 
     for (const p of supabaseProspects) {
-      if (!seen.has(p.id)) {
+      if (!seen.has(p.id) && !isAutonomousCommercialEntry(p)) {
         seen.add(p.id)
         mergedProspects.push({
           ...p,
@@ -139,7 +160,7 @@ export async function GET(request: NextRequest) {
     }
 
     for (const p of prospects) {
-      if (!seen.has(p.id)) {
+      if (!seen.has(p.id) && !isAutonomousCommercialEntry(p)) {
         seen.add(p.id)
         mergedProspects.push(p)
       }
