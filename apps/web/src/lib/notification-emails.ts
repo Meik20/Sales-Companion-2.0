@@ -12,6 +12,7 @@ export interface ProspectAssignmentEmailParams {
   to: string
   recipientName: string
   managerName: string
+  senderRoleLabel?: string | null
   companyName: string
   deadline?: string | null
   details?: {
@@ -129,7 +130,7 @@ export async function sendProspectTransferEmail(params: ProspectTransferEmailPar
  * Envoie un email transactionnel au commercial terrain lorsqu'un prospect lui est assigné par son manager.
  */
 export async function sendProspectAssignmentEmail(params: ProspectAssignmentEmailParams) {
-  const { to, recipientName, managerName, companyName, deadline, details } = params
+  const { to, recipientName, managerName, senderRoleLabel, companyName, deadline, details } = params
   if (!to || !to.includes('@')) {
     console.warn('[notification-emails] Aucun email valide pour l\'assignation:', to)
     return { success: false, error: 'Email invalide' }
@@ -155,7 +156,7 @@ export async function sendProspectAssignmentEmail(params: ProspectAssignmentEmai
           Nouveau prospect dans votre Sales Pipeline
         </h2>
         <p style="margin: 0; font-size: 14px; color: #334155;">
-          Votre manager <strong>${managerName}</strong> vous a assigné le prospect <strong>${companyName}</strong>.
+          Votre ${senderRoleLabel?.trim() || 'Superviseur'} <strong>${managerName}</strong> vous a assigné le prospect <strong>${companyName}</strong>.
         </p>
       </div>
 

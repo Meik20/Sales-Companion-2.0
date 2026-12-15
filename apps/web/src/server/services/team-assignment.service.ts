@@ -540,6 +540,14 @@ export const TeamAssignmentService = {
     // 9. Notification automatique In-App et Email pour le commercial assigné
     try {
       const { createUserNotification } = await import('@/lib/user-notifications')
+      const { getRoleDisplayLabel } = await import('@/lib/role-labels')
+      const rawSenderRole = getRoleDisplayLabel({
+        role: (managerData.role as string | undefined) || 'manager',
+        orgRole: (managerData.orgRole as string | undefined) || 'team_manager',
+        customRoleLabel: managerData.customRoleLabel as string | undefined,
+        lang: 'fr'
+      })
+      const senderRoleLabel = rawSenderRole === 'Manager' ? 'Superviseur' : rawSenderRole
       const deadlineText = params.deadline
         ? ` avec une échéance fixée au ${new Date(params.deadline).toLocaleDateString('fr-FR', {
             day: 'numeric',
@@ -551,11 +559,12 @@ export const TeamAssignmentService = {
         userId: resolvedMemberUid,
         type: 'prospect_assignment',
         title: 'Nouveau prospect assigné',
-        message: `Votre Team Manager (${managerName}) vous a assigné "${companyName}"${deadlineText}. Retrouvez-le dans votre Sales Pipeline dans la colonne Prospection.`,
+        message: `Votre ${senderRoleLabel} (${managerName}) vous a assigné "${companyName}"${deadlineText}. Retrouvez-le dans votre Sales Pipeline dans la colonne Prospection.`,
         link: '/pipeline',
         metadata: {
           senderUid: managerUid,
           senderName: managerName,
+          senderRoleLabel,
           deadline: params.deadline || null,
           companyName
         }
@@ -567,6 +576,7 @@ export const TeamAssignmentService = {
           to: memberEmail,
           recipientName: memberName,
           managerName,
+          senderRoleLabel,
           companyName,
           deadline: params.deadline || null,
           details: {

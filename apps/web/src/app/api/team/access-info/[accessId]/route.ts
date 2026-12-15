@@ -68,7 +68,7 @@ export async function GET(
 
     if (accessDoc?.status === 'revoked') {
       return NextResponse.json(
-        { error: 'Cet accès a été révoqué. Contactez votre manager.' },
+        { error: 'Cet accès a été révoqué. Contactez votre Superviseur.' },
         { status: 403 }
       )
     }

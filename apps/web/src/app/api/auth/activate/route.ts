@@ -11,7 +11,7 @@ export async function POST() {
   return NextResponse.json(
     {
       error:
-        "Cette route d'activation est obsolète et désactivée. Veuillez utiliser /api/team/activate ou contacter votre manager."
+        "Cette route d'activation est obsolète et désactivée. Veuillez utiliser /api/team/activate ou contacter votre Superviseur."
     },
     { status: 410 }
   )

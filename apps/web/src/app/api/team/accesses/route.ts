@@ -132,7 +132,13 @@ export async function POST(request: NextRequest) {
           </p>
           
           <p style="margin-bottom: 20px; font-size: 15px; color: #475569;">
-            Votre manager vous a généré un accès membre pour rejoindre l'espace commercial de l'entreprise <strong>${company}</strong>.
+            Votre ${(() => {
+              const role = managerData?.role as string | undefined
+              const orgRole = managerData?.orgRole as string | undefined
+              if (orgRole === 'senior_manager') return 'Coordinateur'
+              if (role === 'manager' && orgRole !== 'executive') return 'Superviseur'
+              return 'Superviseur'
+            })()} vous a généré un accès membre pour rejoindre l'espace commercial de l'entreprise <strong>${company}</strong>.
           </p>
           
           <div style="background-color: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 15px; margin-bottom: 25px; text-align: center;">

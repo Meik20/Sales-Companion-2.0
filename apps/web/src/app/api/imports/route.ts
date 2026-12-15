@@ -1,4 +1,4 @@
-﻿import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { hasActivePaidManagerAccess } from '@/lib/manager-access'
 import { FieldValue } from 'firebase-admin/firestore'
 
@@ -331,7 +331,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json(
           {
             message:
-              'Accès refusé. Vous ne pouvez importer que pour votre propre compte ou votre manager lié.'
+              'Accès refusé. Vous ne pouvez importer que pour votre propre compte ou votre Superviseur lié.'
           },
           { status: 403 }
         )
@@ -572,6 +572,9 @@ export async function PATCH(request: NextRequest) {
     let managerUid: string
     let managerName = ''
     let managerOrgCode: string | undefined
+    let managerRole: string | undefined
+    let managerOrgRole: string | undefined
+    let managerCustomRoleLabel: string | undefined
     try {
       const decoded = await adminAuth.verifyIdToken(token)
       managerUid = decoded.uid
@@ -579,6 +582,9 @@ export async function PATCH(request: NextRequest) {
       const mData = managerDoc.data()
       managerName = mData?.name ?? mData?.email ?? ''
       managerOrgCode = mData?.orgCode
+      managerRole = mData?.role as string | undefined
+      managerOrgRole = mData?.orgRole as string | undefined
+      managerCustomRoleLabel = mData?.customRoleLabel as string | undefined
     } catch {
       return NextResponse.json({ message: 'Token invalide' }, { status: 401 })
     }
@@ -895,6 +901,14 @@ export async function PATCH(request: NextRequest) {
     // Notification In-App et Email automatique pour le commercial assigné
     try {
       const { createUserNotification } = await import('@/lib/user-notifications')
+      const { getRoleDisplayLabel } = await import('@/lib/role-labels')
+      const rawSenderRole = getRoleDisplayLabel({
+        role: managerRole || 'manager',
+        orgRole: managerOrgRole || 'team_manager',
+        customRoleLabel: managerCustomRoleLabel,
+        lang: 'fr'
+      })
+      const senderRoleLabel = rawSenderRole === 'Manager' ? 'Superviseur' : rawSenderRole
       const deadlineText = effectiveDeadline
         ? ` avec une échéance fixée au ${new Date(effectiveDeadline).toLocaleDateString('fr-FR', {
             day: 'numeric',
@@ -906,11 +920,12 @@ export async function PATCH(request: NextRequest) {
         userId: assignedTo,
         type: 'prospect_assignment',
         title: 'Nouveau prospect assigné',
-        message: `Votre manager (${managerName}) vous a assigné "${companyName}"${deadlineText}. Retrouvez-le dans votre Sales Pipeline dans la colonne Prospection.`,
+        message: `Votre ${senderRoleLabel} (${managerName}) vous a assigné "${companyName}"${deadlineText}. Retrouvez-le dans votre Sales Pipeline dans la colonne Prospection.`,
         link: '/pipeline',
         metadata: {
           senderUid: managerUid,
           senderName: managerName,
+          senderRoleLabel,
           deadline: effectiveDeadline,
           companyName
         }
@@ -922,6 +937,7 @@ export async function PATCH(request: NextRequest) {
           to: memberEmail,
           recipientName: memberName,
           managerName,
+          senderRoleLabel,
           companyName,
           deadline: effectiveDeadline,
           details: {

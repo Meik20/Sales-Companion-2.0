@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           message:
-            "Lien d'activation invalide ou expiré. Vérifiez l'identifiant d'accès fourni par votre manager ou demandez un nouveau lien."
+            "Lien d'activation invalide ou expiré. Vérifiez l'identifiant d'accès fourni par votre Superviseur ou demandez un nouveau lien."
         },
         { status: 404 }
       )
@@ -109,7 +109,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json(
           {
             message:
-              "Cette invitation a expiré. Veuillez contacter votre manager pour recevoir un nouveau lien d'activation."
+              "Cette invitation a expiré. Veuillez contacter votre Superviseur pour recevoir un nouveau lien d'activation."
           },
           { status: 410 }
         )
@@ -341,7 +341,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json(
           {
             message:
-              "Cette invitation a expiré. Veuillez contacter votre manager pour recevoir un nouveau lien d'activation."
+              "Cette invitation a expiré. Veuillez contacter votre Superviseur pour recevoir un nouveau lien d'activation."
           },
           { status: 410 }
         )
