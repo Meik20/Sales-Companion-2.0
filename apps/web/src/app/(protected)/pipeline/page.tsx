@@ -311,6 +311,9 @@ export default function PipelinePage() {
 
   async function handleStatusChange(id: string, status: 'prospection' | 'negociation' | 'conclue' | 'perdue') {
     await updateMutation.mutateAsync({ id, data: { status } })
+    if (activeStage && status !== activeStage) {
+      router.replace('/pipeline', { scroll: false })
+    }
   }
 
   function handleStageClick(stageId: 'prospection' | 'negociation' | 'conclue') {
@@ -1152,6 +1155,7 @@ export default function PipelinePage() {
             {filteredItems.length > 0 ? (
               <UserPipelineList
                 items={filteredItems as any[]}
+                allItems={items as any[]}
                 onStatusChange={handleStatusChange}
                 activeStage={activeStage}
                 currency={userCurrency}

@@ -102,6 +102,7 @@ type PipelineItem = {
 
 type Props = {
   items: PipelineItem[]
+  allItems?: PipelineItem[]
   onStatusChange?: (id: string, status: 'prospection' | 'negociation' | 'conclue' | 'perdue') => void
   activeStage?: 'prospection' | 'negociation' | 'conclue' | 'perdue' | null
   currency?: string | null
@@ -596,9 +597,8 @@ function ProspectModal({
                       {lang === 'en' ? 'Move stage' : 'Changer d’étape'}
                     </span>
                     <div
-                      className={`grid gap-2 sm:flex sm:items-center ${
-                        stageActionCount >= 2 ? 'grid-cols-2' : 'grid-cols-1'
-                      }`}
+                      className={`grid gap-2 sm:flex sm:items-center ${stageActionCount >= 2 ? 'grid-cols-2' : 'grid-cols-1'
+                        }`}
                     >
                       {showProspection && (
                         <button
@@ -637,9 +637,8 @@ function ProspectModal({
                             onStatusChange(item.id, 'conclue')
                             onClose()
                           }}
-                          className={`min-h-[42px] sm:min-h-[36px] px-4 rounded-xl font-semibold shadow-sm ${
-                            stageActionCount === 3 ? 'col-span-2 sm:col-span-1' : ''
-                          }`}
+                          className={`min-h-[42px] sm:min-h-[36px] px-4 rounded-xl font-semibold shadow-sm ${stageActionCount === 3 ? 'col-span-2 sm:col-span-1' : ''
+                            }`}
                         >
                           <Check size={14} className="shrink-0" />
                           <span>{t('pipeline.closed')}</span>
@@ -718,6 +717,7 @@ function InfoRow({
 // ── Main List Component ────────────────────────────────────────────────
 export function UserPipelineList({
   items,
+  allItems,
   onStatusChange,
   activeStage,
   currency: orgCurrency,
@@ -772,14 +772,16 @@ export function UserPipelineList({
     }
   }
 
-  if (!items.length) return null
+  const kanbanItems = allItems ?? items
+
+  if (!items.length && !kanbanItems.length) return null
 
   return (
     <>
       {/* Prospect Detail Modal */}
       {selectedItem && (
         <ProspectModal
-          item={items.find((i) => i.id === selectedItem.id) ?? selectedItem}
+          item={kanbanItems.find((i) => i.id === selectedItem.id) ?? selectedItem}
           onClose={() => setSelectedItem(null)}
           onStatusChange={onStatusChange}
           statusLabel={statusLabel}
@@ -799,11 +801,10 @@ export function UserPipelineList({
                 key={mode}
                 type="button"
                 onClick={() => setViewMode(mode)}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all duration-150 ease-standard select-none ${
-                  isActive
-                    ? 'bg-card text-foreground shadow-elevation-1 border border-border/40'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-secondary/50'
-                }`}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all duration-150 ease-standard select-none ${isActive
+                  ? 'bg-card text-foreground shadow-elevation-1 border border-border/40'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-secondary/50'
+                  }`}
               >
                 {mode === 'kanban' ? <LayoutGrid size={13} className={isActive ? 'text-primary' : ''} /> : <List size={13} className={isActive ? 'text-primary' : ''} />}
                 <span>{mode === 'kanban' ? 'Kanban' : (t('pipeline.listView') || 'Liste')}</span>
@@ -815,7 +816,7 @@ export function UserPipelineList({
 
       {viewMode === 'kanban' ? (
         <UserPipelineKanban
-          items={items}
+          items={kanbanItems}
           onStatusChange={onStatusChange!}
           onItemClick={setSelectedItem}
           activeStage={activeStage}

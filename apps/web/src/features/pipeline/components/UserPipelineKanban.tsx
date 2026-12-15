@@ -815,8 +815,8 @@ export function UserPipelineKanban({
       startItems.splice(realDestIndex, 0, movedItem)
       setColumns({ ...columns, [startColId]: startItems })
     } else {
-      movedItem.status = finishColId
-      finishItems.splice(realDestIndex, 0, movedItem)
+      const updatedMovedItem = { ...movedItem, status: finishColId }
+      finishItems.splice(realDestIndex, 0, updatedMovedItem)
       setColumns({ ...columns, [startColId]: startItems, [finishColId]: finishItems })
       onStatusChange(draggableId, finishColId as 'prospection' | 'negociation' | 'conclue' | 'perdue')
     }
@@ -850,6 +850,8 @@ export function UserPipelineKanban({
             currentPage * KANBAN_PAGE_SIZE
           )
 
+          const isStageHighlighted = activeStage === col.id
+
           return (
             <div
               key={col.id}
@@ -857,7 +859,9 @@ export function UserPipelineKanban({
               style={{
                 background: 'var(--secondary, rgba(0,0,0,0.02))',
                 display: 'flex',
-                flexDirection: 'column'
+                flexDirection: 'column',
+                borderColor: isStageHighlighted ? col.accent : undefined,
+                boxShadow: isStageHighlighted ? `0 0 0 1px ${col.accent}55` : undefined
               }}
             >
               {/* Header sticky interne: il reste accroché à sa propre colonne */}
