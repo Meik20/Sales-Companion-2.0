@@ -1,17 +1,72 @@
 'use client'
 
 import { useMemo, useState, useRef } from 'react'
-import { FormField } from '@/components/forms/FormField'
 import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { getErrorMessage } from '@/lib/errors'
 import { useCreatePipelineItem } from '../hooks/useCreatePipelineItem'
 import { ProspectConflictModal, type ProspectConflictInfo } from '@/features/search/components/ProspectConflictModal'
 import { useTranslation } from '@/providers/I18nProvider'
-import { FileText, Navigation, MapPin, Loader2, CheckCircle2, X } from 'lucide-react'
+import {
+  FileText,
+  Navigation,
+  MapPin,
+  Loader2,
+  CheckCircle2,
+  X,
+  Building2,
+  Phone,
+  Mail,
+  Map,
+  Briefcase,
+  Zap,
+  Hash,
+  Banknote,
+  Plus
+} from 'lucide-react'
 import { getGeography } from '@sales-companion/shared'
 import { useProspectingCountryDetails } from '@/hooks/useProspectingCountry'
+import type { InputHTMLAttributes, ReactNode } from 'react'
+
+type CompactFieldProps = {
+  label: string
+  required?: boolean
+  children: ReactNode
+}
+
+function CompactField({ label, required, children }: CompactFieldProps) {
+  return (
+    <div className="flex flex-col gap-1">
+      <label className="text-[11.5px] font-medium text-muted-foreground leading-none flex items-center gap-0.5">
+        <span>{label}</span>
+        {required ? <span className="text-red-500">*</span> : null}
+      </label>
+      {children}
+    </div>
+  )
+}
+
+type CompactInputProps = InputHTMLAttributes<HTMLInputElement> & {
+  icon?: ReactNode
+}
+
+function CompactInput({ icon, className = '', ...props }: CompactInputProps) {
+  return (
+    <div className="relative flex items-center">
+      {icon ? (
+        <span className="pointer-events-none absolute left-2.5 text-muted-foreground/70 flex items-center">
+          {icon}
+        </span>
+      ) : null}
+      <input
+        className={`h-9 w-full rounded-lg border border-border bg-secondary/40 text-[13px] text-foreground placeholder:text-muted-foreground/60 outline-none transition-all duration-150 focus:bg-card focus:border-primary focus:ring-2 focus:ring-primary/15 ${
+          icon ? 'pl-8 pr-2.5' : 'px-2.5'
+        } ${className}`}
+        {...props}
+      />
+    </div>
+  )
+}
 
 type Props = {
   onSuccess?: () => void
@@ -301,54 +356,52 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
   return (
     <form
       onSubmit={(e) => void handleSubmit(e)}
-      style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
+      className="flex flex-col gap-3.5"
     >
       {/* ── 1. ENTREPRISE & COORDONNÉES ── */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: 12
-        }}
-      >
-        <FormField label={t('pipeline.company')} required>
-          <Input
-            placeholder={t('pipeline.placeholderCompanyName')}
-            value={companyName}
-            onChange={(e) => setCompanyName(e.target.value)}
-          />
-        </FormField>
+      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+        <div className="sm:col-span-5">
+          <CompactField label={t('pipeline.company')} required>
+            <CompactInput
+              icon={<Building2 size={13} />}
+              placeholder={t('pipeline.placeholderCompanyName')}
+              value={companyName}
+              onChange={(e) => setCompanyName(e.target.value)}
+            />
+          </CompactField>
+        </div>
 
-        <FormField label={t('pipeline.phone') || 'Téléphone'}>
-          <Input
-            type="tel"
-            placeholder={examplePhone ? `Ex: ${examplePhone}` : (t('pipeline.placeholderPhone') || 'Ex: 699 00 00 00')}
-            value={companyPhone}
-            onChange={(e) => setCompanyPhone(e.target.value)}
-          />
-        </FormField>
+        <div className="sm:col-span-3">
+          <CompactField label={t('pipeline.phone') || 'Téléphone'}>
+            <CompactInput
+              type="tel"
+              icon={<Phone size={13} />}
+              placeholder={examplePhone ? `Ex: ${examplePhone}` : (t('pipeline.placeholderPhone') || 'Ex: 699 00 00 00')}
+              value={companyPhone}
+              onChange={(e) => setCompanyPhone(e.target.value)}
+            />
+          </CompactField>
+        </div>
 
-        <FormField label={t('pipeline.email') || 'Email'}>
-          <Input
-            type="email"
-            placeholder={t('pipeline.placeholderEmail') || 'contact@entreprise.com'}
-            value={companyEmail}
-            onChange={(e) => setCompanyEmail(e.target.value)}
-          />
-        </FormField>
+        <div className="sm:col-span-4">
+          <CompactField label={t('pipeline.email') || 'Email'}>
+            <CompactInput
+              type="email"
+              icon={<Mail size={13} />}
+              placeholder={t('pipeline.placeholderEmail') || 'contact@entreprise.com'}
+              value={companyEmail}
+              onChange={(e) => setCompanyEmail(e.target.value)}
+            />
+          </CompactField>
+        </div>
       </div>
 
       {/* ── 2. LOCALISATION & SECTEUR D'ACTIVITÉ ── */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-          gap: 12
-        }}
-      >
-        <FormField label={t('pipeline.region') || 'Région'}>
-          <Input
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <CompactField label={t('pipeline.region') || 'Région'}>
+          <CompactInput
             list="pipeline-regions-datalist"
+            icon={<Map size={13} />}
             placeholder={regionPlaceholder}
             value={companyRegion}
             onChange={(e) => setCompanyRegion(e.target.value)}
@@ -358,11 +411,12 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
               <option key={reg} value={reg} />
             ))}
           </datalist>
-        </FormField>
+        </CompactField>
 
-        <FormField label={t('pipeline.city') || 'Ville'}>
-          <Input
+        <CompactField label={t('pipeline.city') || 'Ville'}>
+          <CompactInput
             list="pipeline-cities-datalist"
+            icon={<MapPin size={13} />}
             placeholder={cityPlaceholder}
             value={companyCity}
             onChange={(e) => setCompanyCity(e.target.value)}
@@ -372,141 +426,108 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
               <option key={c} value={c} />
             ))}
           </datalist>
-        </FormField>
+        </CompactField>
 
-        <FormField label={t('pipeline.quarter') || 'Quartier'}>
-          <Input
+        <CompactField label={t('pipeline.quarter') || 'Quartier'}>
+          <CompactInput
             placeholder={quarterPlaceholder}
             value={companyQuarter}
             onChange={(e) => setCompanyQuarter(e.target.value)}
           />
-        </FormField>
+        </CompactField>
 
-        <FormField label={t('pipeline.sector') || 'Secteur'}>
-          <Input
+        <CompactField label={t('pipeline.sector') || 'Secteur'}>
+          <CompactInput
+            icon={<Briefcase size={13} />}
             placeholder={t('pipeline.placeholderSector') || 'BTP, Commerce…'}
             value={companySector}
             onChange={(e) => setCompanySector(e.target.value)}
           />
-        </FormField>
+        </CompactField>
       </div>
 
       {/* ── 2b. CHECK-IN GPS TERRAIN (optionnel) ── */}
       <div
-        style={{
-          background: location
-            ? 'rgba(16, 185, 129, 0.06)'
-            : 'var(--secondary)',
-          border: `1px solid ${location ? 'rgba(16, 185, 129, 0.35)' : 'var(--border)'}`,
-          borderRadius: 12,
-          padding: '12px 16px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 12,
-          flexWrap: 'wrap'
-        }}
+        className={`flex items-center justify-between gap-3 flex-wrap rounded-lg border px-3 py-2 transition-colors ${
+          location
+            ? 'border-emerald-500/35 bg-emerald-500/[0.06]'
+            : 'border-border bg-secondary/40'
+        }`}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-          <Navigation
-            size={15}
-            style={{
-              color: location ? '#10b981' : 'var(--muted-foreground)',
-              flexShrink: 0
-            }}
-          />
-          <div style={{ minWidth: 0 }}>
-            <div
-              style={{
-                fontSize: 11,
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                letterSpacing: '.06em',
-                color: location ? '#10b981' : 'var(--foreground)',
-                marginBottom: 2
-              }}
-            >
-              {isEn ? 'On-site GPS check-in' : 'Check-in GPS terrain'}
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border ${
+              location
+                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                : 'border-border bg-card text-muted-foreground'
+            }`}
+          >
+            <Navigation size={13} />
+          </span>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span
+                className={`text-[11.5px] font-semibold ${
+                  location ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'
+                }`}
+              >
+                {isEn ? 'On-site GPS check-in' : 'Check-in GPS terrain'}
+              </span>
+              {location ? (
+                <span className="text-[11.5px] text-muted-foreground font-mono">
+                  {location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}
+                  {location.accuracy ? (
+                    <span
+                      className={`ml-1.5 font-semibold ${
+                        location.accuracy <= 50
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : location.accuracy <= 150
+                            ? 'text-amber-500'
+                            : 'text-muted-foreground'
+                      }`}
+                    >
+                      ±{location.accuracy}m
+                    </span>
+                  ) : null}
+                </span>
+              ) : isLocating && liveAccuracy !== null ? (
+                <span className="text-[11.5px] text-amber-500">
+                  {isEn ? 'Improving precision…' : 'Précision…'}{' '}
+                  <span className="font-semibold">±{liveAccuracy}m</span>
+                </span>
+              ) : (
+                <span className="text-[11.5px] text-muted-foreground">
+                  · {isEn ? 'Certify on-site visit' : 'Certifiez votre présence sur site'}
+                </span>
+              )}
             </div>
-            {location ? (
-              <div style={{ fontSize: 11.5, color: 'var(--foreground, #f1f5f9)' }}>
-                <strong>{isEn ? 'Certified:' : 'Certifié :'}</strong>{' '}
-                {location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}
-                {location.accuracy ? (
-                  <span
-                    style={{
-                      marginLeft: 4,
-                      fontWeight: 600,
-                      color: location.accuracy <= 50 ? '#10b981' : location.accuracy <= 150 ? '#f59e0b' : '#94a3b8'
-                    }}
-                  >
-                    ±{location.accuracy}m
-                  </span>
-                ) : null}
-              </div>
-            ) : isLocating && liveAccuracy !== null ? (
-              <div style={{ fontSize: 11.5, color: '#f59e0b' }}>
-                {isEn ? 'Improving precision…' : 'Amélioration de la précision…'}{' '}
-                <span style={{ fontWeight: 700 }}>±{liveAccuracy}m</span>
-                {liveAccuracy > 500 && (
-                  <span style={{ marginLeft: 5, opacity: 0.7, fontSize: 10.5 }}>
-                    ({isEn ? 'searching GPS signal' : 'recherche signal GPS'})
-                  </span>
-                )}
-              </div>
-            ) : (
-              <div style={{ fontSize: 11.5, color: 'var(--muted-foreground, #94a3b8)' }}>
-                {isEn
-                  ? "Certify your on-site visit at this prospect's location"
-                  : 'Certifiez votre présence sur site chez ce prospect'}
-              </div>
-            )}
-            {geoError && (
-              <div style={{ fontSize: 11, color: '#f87171', marginTop: 3 }}>{geoError}</div>
-            )}
+            {geoError ? (
+              <div className="text-[11px] text-red-500 mt-0.5">{geoError}</div>
+            ) : null}
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-          {location && (
+        <div className="flex items-center gap-1.5 shrink-0">
+          {(location || isLocating) && (
             <button
               type="button"
-              onClick={() => { stopWatch(); setLocation(null); setGeoError(null); setLiveAccuracy(null) }}
-              title={isEn ? 'Remove GPS check-in' : 'Retirer le check-in GPS'}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: 26,
-                height: 26,
-                borderRadius: 6,
-                border: '1px solid rgba(239, 68, 68, 0.3)',
-                background: 'rgba(239, 68, 68, 0.08)',
-                color: '#f87171',
-                cursor: 'pointer'
+              onClick={() => {
+                stopWatch()
+                setLocation(null)
+                setIsLocating(false)
+                setGeoError(null)
+                setLiveAccuracy(null)
               }}
-            >
-              <X size={12} />
-            </button>
-          )}
-          {/* Bouton Annuler pendant l'acquisition */}
-          {isLocating && (
-            <button
-              type="button"
-              onClick={() => { stopWatch(); setIsLocating(false); setLiveAccuracy(null) }}
-              title={isEn ? 'Cancel GPS acquisition' : "Annuler l'acquisition GPS"}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: 26,
-                height: 26,
-                borderRadius: 6,
-                border: '1px solid rgba(239, 68, 68, 0.3)',
-                background: 'rgba(239, 68, 68, 0.08)',
-                color: '#f87171',
-                cursor: 'pointer'
-              }}
+              title={
+                isLocating
+                  ? isEn
+                    ? 'Cancel GPS acquisition'
+                    : "Annuler l'acquisition GPS"
+                  : isEn
+                    ? 'Remove GPS check-in'
+                    : 'Retirer le check-in GPS'
+              }
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-red-500/30 bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-colors cursor-pointer"
             >
               <X size={12} />
             </button>
@@ -515,23 +536,13 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
             type="button"
             disabled={isLocating}
             onClick={handleGetLocation}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              padding: '5px 12px',
-              borderRadius: 7,
-              border: 'none',
-              background: location
-                ? 'rgba(16, 185, 129, 0.15)'
-                : isLocating ? 'rgba(47, 91, 234, 0.5)' : 'var(--primary, #2F5BEA)',
-              color: location ? '#10b981' : '#ffffff',
-              fontSize: 11.5,
-              fontWeight: 600,
-              cursor: isLocating ? 'not-allowed' : 'pointer',
-              opacity: isLocating ? 0.85 : 1,
-              whiteSpace: 'nowrap'
-            }}
+            className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[11.5px] font-medium transition-all cursor-pointer whitespace-nowrap ${
+              location
+                ? 'border border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25'
+                : isLocating
+                  ? 'bg-primary/60 text-primary-foreground cursor-not-allowed'
+                  : 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm'
+            }`}
           >
             {isLocating ? (
               <Loader2 size={12} className="animate-spin" />
@@ -544,7 +555,7 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
               {isLocating
                 ? (isEn ? 'Acquiring…' : 'Acquisition…')
                 : location
-                  ? (isEn ? 'Update GPS' : 'Actualiser GPS')
+                  ? (isEn ? 'Update GPS' : 'Actualiser')
                   : (isEn ? 'GPS Check-in' : 'Check-in GPS')}
             </span>
           </button>
@@ -552,126 +563,104 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
       </div>
 
       {/* ── 3. STATUT, ACTION & MONTANT ── */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-          gap: 12
-        }}
-      >
-        <FormField label={t('pipeline.status')}>
-          <div style={{ display: 'flex', gap: 8 }}>
-            {STATUS_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => setStatus(opt.value as typeof status)}
-                style={{
-                  flex: 1,
-                  padding: '8px 10px',
-                  borderRadius: 8,
-                  border: `1px solid ${status === opt.value ? 'rgba(47, 91, 234, 0.5)' : 'var(--border)'}`,
-                  background: status === opt.value ? 'rgba(47, 91, 234, 0.1)' : 'transparent',
-                  color: status === opt.value ? 'var(--primary, #2F5BEA)' : 'var(--muted-foreground)',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  fontFamily: 'inherit',
-                  transition: 'all 200ms ease'
-                }}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </FormField>
+      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+        <div className={status === 'conclue' ? 'sm:col-span-5' : 'sm:col-span-4'}>
+          <CompactField label={t('pipeline.status')}>
+            <div className="h-9 rounded-lg border border-border bg-secondary/60 p-0.5 grid grid-cols-3 gap-0.5">
+              {STATUS_OPTIONS.map((opt) => {
+                const isActive = status === opt.value
+                const isClosed = opt.value === 'conclue'
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setStatus(opt.value as typeof status)}
+                    className={`h-full rounded-md px-2 text-[12px] font-medium transition-all duration-150 cursor-pointer truncate ${
+                      isActive
+                        ? isClosed
+                          ? 'bg-card text-emerald-700 dark:text-emerald-400 shadow-sm border border-emerald-500/30 font-semibold'
+                          : 'bg-card text-primary shadow-sm border border-border/80 font-semibold'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                )
+              })}
+            </div>
+          </CompactField>
+        </div>
 
         {status !== 'conclue' && (
-          <FormField label={t('pipeline.nextAction')}>
-            <Input
-              placeholder={t('pipeline.placeholderNextAction')}
-              value={nextAction}
-              onChange={(e) => setNextAction(e.target.value)}
-            />
-          </FormField>
+          <div className="sm:col-span-3">
+            <CompactField label={t('pipeline.nextAction')}>
+              <CompactInput
+                icon={<Zap size={13} />}
+                placeholder={t('pipeline.placeholderNextAction')}
+                value={nextAction}
+                onChange={(e) => setNextAction(e.target.value)}
+              />
+            </CompactField>
+          </div>
         )}
 
-        <FormField
-          label={
-            status === 'conclue'
-              ? isEn
-                ? 'Closed lines'
-                : 'Nombre de lignes conclues'
-              : isEn
-                ? 'Number of lines'
-                : 'Nombre de lignes'
-          }
-        >
-          <Input
-            type="number"
-            min={1}
-            step={1}
-            placeholder="1"
-            value={lineCount}
-            onChange={(e) => setLineCount(e.target.value)}
-          />
-        </FormField>
+        <div className={status === 'conclue' ? 'sm:col-span-3' : 'sm:col-span-2'}>
+          <CompactField
+            label={
+              status === 'conclue'
+                ? isEn
+                  ? 'Closed lines'
+                  : 'Lignes conclues'
+                : isEn
+                  ? 'Lines'
+                  : 'Lignes'
+            }
+          >
+            <CompactInput
+              type="number"
+              min={1}
+              step={1}
+              icon={<Hash size={13} />}
+              placeholder="1"
+              value={lineCount}
+              onChange={(e) => setLineCount(e.target.value)}
+            />
+          </CompactField>
+        </div>
 
-        <FormField
-          label={
-            status === 'conclue'
-              ? isEn
-                ? `Closed amount (${currency || 'FCFA'})`
-                : `Montant conclu (${currency || 'FCFA'})`
-              : t('pipeline.estimatedValue') || `Montant estimé (${currency || 'FCFA'})`
-          }
-        >
-          <Input
-            type="number"
-            placeholder="Ex: 500000"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-          />
-        </FormField>
+        <div className={status === 'conclue' ? 'sm:col-span-4' : 'sm:col-span-3'}>
+          <CompactField
+            label={
+              status === 'conclue'
+                ? isEn
+                  ? `Closed (${currency || 'FCFA'})`
+                  : `Montant conclu (${currency || 'FCFA'})`
+                : t('pipeline.estimatedValue') || `Valeur estimée (${currency || 'FCFA'})`
+            }
+          >
+            <CompactInput
+              type="number"
+              icon={<Banknote size={13} />}
+              placeholder="Ex: 500000"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+            />
+          </CompactField>
+        </div>
       </div>
 
       {/* ── 4. NOTES COMMERCIALES / NATURE DE L'OFFRE (si Conclue) ── */}
-      <div
-        style={{
-          background: 'var(--card)',
-          border: '1px solid var(--border)',
-          borderRadius: 12,
-          padding: '12px 14px'
-        }}
-      >
-        <label
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            fontSize: 11,
-            fontWeight: 700,
-            textTransform: 'uppercase',
-            letterSpacing: '.07em',
-            color: 'var(--muted-foreground)',
-            marginBottom: 8
-          }}
-        >
-          <FileText size={13} style={{ flexShrink: 0 }} />
-          {status === 'conclue'
-            ? isEn
-              ? 'Offer nature'
-              : "Nature de l'offre"
-            : t('pipeline.notesLabel')}
-          <span
-            style={{
-              fontWeight: 400,
-              color: 'var(--muted-foreground)',
-              opacity: 0.75,
-              textTransform: 'none',
-              letterSpacing: 0
-            }}
-          >
+      <div className="flex flex-col gap-1">
+        <label className="text-[11.5px] font-medium text-muted-foreground leading-none flex items-center gap-1.5">
+          <FileText size={12} className="shrink-0 text-muted-foreground/80" />
+          <span>
+            {status === 'conclue'
+              ? isEn
+                ? 'Offer nature'
+                : "Nature de l'offre"
+              : t('pipeline.notesLabel')}
+          </span>
+          <span className="font-normal text-muted-foreground/70 truncate">
             –{' '}
             {status === 'conclue'
               ? isEn
@@ -694,40 +683,26 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
             setNote(e.target.value)
             const el = e.currentTarget
             el.style.height = 'auto'
-            el.style.height = `${Math.min(el.scrollHeight, 180)}px`
+            el.style.height = `${Math.min(el.scrollHeight, 160)}px`
           }}
-          rows={1}
-          style={{
-            width: '100%',
-            boxSizing: 'border-box',
-            background: 'var(--secondary)',
-            border: '1px solid var(--border)',
-            borderRadius: 8,
-            padding: '9px 12px',
-            fontSize: 13,
-            color: 'var(--foreground)',
-            resize: 'none',
-            overflowY: 'auto',
-            outline: 'none',
-            fontFamily: 'inherit',
-            lineHeight: 1.5,
-            transition: 'border-color 200ms ease',
-            minHeight: 42,
-            maxHeight: 180
-          }}
-          onFocus={(e) => {
-            e.currentTarget.style.borderColor = 'var(--primary, #2F5BEA)'
-          }}
-          onBlur={(e) => {
-            e.currentTarget.style.borderColor = 'var(--border)'
-          }}
+          rows={2}
+          className="w-full rounded-lg border border-border bg-secondary/40 px-3 py-2 text-[13px] text-foreground placeholder:text-muted-foreground/60 outline-none resize-none overflow-y-auto leading-relaxed transition-all duration-150 focus:bg-card focus:border-primary focus:ring-2 focus:ring-primary/15 min-h-[60px] max-h-[160px]"
         />
       </div>
 
-      {error ? <p style={{ fontSize: 13, color: '#f87171', margin: 0 }}>{error}</p> : null}
-
-      <div>
-        <Button type="submit" variant="primary" size="md" loading={mutation.isPending}>
+      {/* ── FOOTER ACTION ── */}
+      <div className="flex items-center justify-between gap-3 pt-1 border-t border-border/60">
+        <div className="min-w-0">
+          {error ? <p className="text-[12.5px] text-red-500 m-0">{error}</p> : null}
+        </div>
+        <Button
+          type="submit"
+          variant="primary"
+          size="sm"
+          loading={mutation.isPending}
+          className="h-9 px-4 text-[13px] font-medium shrink-0"
+        >
+          <Plus size={14} />
           {t('pipeline.addBtn')}
         </Button>
       </div>
