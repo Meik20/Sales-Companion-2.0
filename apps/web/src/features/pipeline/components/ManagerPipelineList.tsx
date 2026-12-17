@@ -394,13 +394,13 @@ function ProspectModal({
               isExecutive
                 ? undefined
                 : async (updates) => {
-                    await updateMutation.mutateAsync({ id: item.id, data: updates })
-                    onItemUpdate?.({ ...item, ...updates })
-                    pushToast({
-                      type: 'success',
-                      title: lang === 'en' ? 'Contact information updated' : 'Coordonnées mises à jour'
-                    })
-                  }
+                  await updateMutation.mutateAsync({ id: item.id, data: updates })
+                  onItemUpdate?.({ ...item, ...updates })
+                  pushToast({
+                    type: 'success',
+                    title: lang === 'en' ? 'Contact information updated' : 'Coordonnées mises à jour'
+                  })
+                }
             }
             extraRows={
               item.assignedTo &&

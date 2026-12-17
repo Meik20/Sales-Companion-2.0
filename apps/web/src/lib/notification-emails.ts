@@ -80,9 +80,8 @@ export async function sendProspectTransferEmail(params: ProspectTransferEmailPar
         Ces prospects sont désormais disponibles dans votre espace de gestion d'équipe. Vous pouvez dès à présent les consulter et les attribuer aux commerciaux de votre équipe terrain.
       </p>
 
-      ${
-        formattedDeadline
-          ? `
+      ${formattedDeadline
+      ? `
       <div style="background: #fffbeb; border: 1px solid #fef3c7; border-radius: 8px; padding: 14px 18px; margin-bottom: 24px;">
         <div style="font-size: 12px; font-weight: 700; color: #b45309; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">
           Échéance d'intervention fixée
@@ -92,8 +91,8 @@ export async function sendProspectTransferEmail(params: ProspectTransferEmailPar
         </div>
       </div>
       `
-          : ''
-      }
+      : ''
+    }
 
       <div style="text-align: center; margin: 28px 0;">
         <a href="${ctaLink}" target="_blank" style="display: inline-block; background-color: #185FA5; color: #ffffff; font-weight: 600; font-size: 15px; padding: 12px 28px; border-radius: 8px; text-decoration: none; box-shadow: 0 4px 6px -1px rgba(24, 95, 165, 0.2);">
@@ -168,9 +167,8 @@ export async function sendProspectAssignmentEmail(params: ProspectAssignmentEmai
         Une nouvelle opportunité commerciale vous attend dans votre colonne <strong>Prospection</strong>. Vous pouvez dès à présent consulter la fiche, enregistrer vos premiers comptes-rendus d'appels et faire progresser le deal.
       </p>
 
-      ${
-        hasDetails
-          ? `
+      ${hasDetails
+      ? `
       <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 18px; margin-bottom: 20px; font-size: 13px;">
         <div style="font-weight: 700; color: #0f172a; margin-bottom: 8px; font-size: 14px;">Informations du prospect :</div>
         ${details.sector ? `<div style="margin-bottom: 4px; color: #475569;"><strong>Secteur :</strong> ${details.sector}</div>` : ''}
@@ -179,12 +177,11 @@ export async function sendProspectAssignmentEmail(params: ProspectAssignmentEmai
         ${details.email ? `<div style="color: #475569;"><strong>Email :</strong> ${details.email}</div>` : ''}
       </div>
       `
-          : ''
-      }
+      : ''
+    }
 
-      ${
-        formattedDeadline
-          ? `
+      ${formattedDeadline
+      ? `
       <div style="background: #fffbeb; border: 1px solid #fef3c7; border-radius: 8px; padding: 14px 18px; margin-bottom: 24px;">
         <div style="font-size: 12px; font-weight: 700; color: #b45309; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">
           Échéance d'intervention recommandée
@@ -194,8 +191,8 @@ export async function sendProspectAssignmentEmail(params: ProspectAssignmentEmai
         </div>
       </div>
       `
-          : ''
-      }
+      : ''
+    }
 
       <div style="text-align: center; margin: 28px 0;">
         <a href="${ctaLink}" target="_blank" style="display: inline-block; background-color: #16a34a; color: #ffffff; font-weight: 600; font-size: 15px; padding: 12px 28px; border-radius: 8px; text-decoration: none; box-shadow: 0 4px 6px -1px rgba(22, 163, 74, 0.2);">
