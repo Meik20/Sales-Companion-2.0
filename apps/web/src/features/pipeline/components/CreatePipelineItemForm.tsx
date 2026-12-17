@@ -251,7 +251,7 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
         lineCount: parsedLineCount,
         currency: currency || 'FCFA',
         note: note.trim() || undefined,
-        nextAction: nextAction.trim() || undefined,
+        nextAction: status === 'conclue' ? undefined : (nextAction.trim() || undefined),
         nextDate: null,
         allowAdditionalOffer,
         lastVisitLocation: location
@@ -586,15 +586,27 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
           </div>
         </FormField>
 
-        <FormField label={t('pipeline.nextAction')}>
-          <Input
-            placeholder={t('pipeline.placeholderNextAction')}
-            value={nextAction}
-            onChange={(e) => setNextAction(e.target.value)}
-          />
-        </FormField>
+        {status !== 'conclue' && (
+          <FormField label={t('pipeline.nextAction')}>
+            <Input
+              placeholder={t('pipeline.placeholderNextAction')}
+              value={nextAction}
+              onChange={(e) => setNextAction(e.target.value)}
+            />
+          </FormField>
+        )}
 
-        <FormField label={isEn ? 'Number of lines' : 'Nombre de lignes'}>
+        <FormField
+          label={
+            status === 'conclue'
+              ? isEn
+                ? 'Closed lines'
+                : 'Nombre de lignes conclues'
+              : isEn
+                ? 'Number of lines'
+                : 'Nombre de lignes'
+          }
+        >
           <Input
             type="number"
             min={1}
@@ -605,7 +617,15 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
           />
         </FormField>
 
-        <FormField label={t('pipeline.estimatedValue') || `Montant estimé (${currency || 'FCFA'})`}>
+        <FormField
+          label={
+            status === 'conclue'
+              ? isEn
+                ? `Closed amount (${currency || 'FCFA'})`
+                : `Montant conclu (${currency || 'FCFA'})`
+              : t('pipeline.estimatedValue') || `Montant estimé (${currency || 'FCFA'})`
+          }
+        >
           <Input
             type="number"
             placeholder="Ex: 500000"
@@ -615,7 +635,7 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
         </FormField>
       </div>
 
-      {/* ── 4. NOTES COMMERCIALES – champ dédié, compact et extensible ── */}
+      {/* ── 4. NOTES COMMERCIALES / NATURE DE L'OFFRE (si Conclue) ── */}
       <div
         style={{
           background: 'var(--card)',
@@ -638,7 +658,11 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
           }}
         >
           <FileText size={13} style={{ flexShrink: 0 }} />
-          {t('pipeline.notesLabel')}
+          {status === 'conclue'
+            ? isEn
+              ? 'Offer nature'
+              : "Nature de l'offre"
+            : t('pipeline.notesLabel')}
           <span
             style={{
               fontWeight: 400,
@@ -648,12 +672,23 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
               letterSpacing: 0
             }}
           >
-            – {t('pipeline.notesHint')}
+            –{' '}
+            {status === 'conclue'
+              ? isEn
+                ? 'sold products, services, plan...'
+                : 'produit, service, forfait ou offre conclue...'
+              : t('pipeline.notesHint')}
           </span>
         </label>
         <textarea
           ref={noteTextareaRef}
-          placeholder={t('pipeline.placeholderNotes')}
+          placeholder={
+            status === 'conclue'
+              ? isEn
+                ? 'Specify the closed offer, subscribed plan, services or items sold...'
+                : "Précisez la nature de l'offre conclue, le forfait, les produits ou services vendus..."
+              : t('pipeline.placeholderNotes')
+          }
           value={note}
           onChange={(e) => {
             setNote(e.target.value)
