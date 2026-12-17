@@ -41,11 +41,11 @@ jobs:
       - name: Unit Tests
         run: npm run test:web
 
-      - name: Setup Java 21 for Firebase Emulators
+      - name: Setup Java 25 for Firebase Emulators
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '25'
 
       - name: Firestore Rules & Concurrency Emulator Tests
         run: npx --yes firebase-tools emulators:exec --only firestore,auth "npm --workspace apps/web run test:emulator"
