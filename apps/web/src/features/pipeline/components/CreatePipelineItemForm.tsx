@@ -20,7 +20,6 @@ import {
   Map,
   Briefcase,
   Zap,
-  Hash,
   Banknote,
   Plus
 } from 'lucide-react'
@@ -564,7 +563,7 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
 
       {/* ── 3. STATUT, ACTION & MONTANT ── */}
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
-        <div className={status === 'conclue' ? 'sm:col-span-5' : 'sm:col-span-4'}>
+        <div className={`min-w-0 ${status === 'conclue' ? 'sm:col-span-5' : 'sm:col-span-4'}`}>
           <CompactField label={t('pipeline.status')}>
             <div className="h-9 rounded-lg border border-border bg-secondary/60 p-0.5 grid grid-cols-3 gap-0.5">
               {STATUS_OPTIONS.map((opt) => {
@@ -604,7 +603,7 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
           </div>
         )}
 
-        <div className={status === 'conclue' ? 'sm:col-span-3' : 'sm:col-span-2'}>
+        <div className={`min-w-0 ${status === 'conclue' ? 'sm:col-span-3' : 'sm:col-span-2'}`}>
           <CompactField
             label={
               status === 'conclue'
@@ -620,7 +619,6 @@ export function CreatePipelineItemForm({ onSuccess }: Props) {
               type="number"
               min={1}
               step={1}
-              icon={<Hash size={13} />}
               placeholder="1"
               value={lineCount}
               onChange={(e) => setLineCount(e.target.value)}
